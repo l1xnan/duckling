@@ -21,7 +21,7 @@ import { useResolvedColorTheme } from '@/hooks/use-color-theme';
 import { i18n } from '@/i18n';
 import { CopyFormat, planCopy } from '@/lib/tableClipboard';
 import { OrderByType, SchemaType } from '@/stores/dataset';
-import { useTableFontFamily, useTableFontSize } from '@/stores/setting';
+import { useTableFontFamily, useTableFontSize, useTableRender } from '@/stores/setting';
 import { isDarkTheme, isNumberType, isNumericSqlType, uniqueArray } from '@/utils';
 
 import { formatHotkey, getHotkey } from '@/hotkeys';
@@ -47,6 +47,7 @@ import {
   iconSortDesc,
 } from './menuIcons';
 import { makeTableTheme } from './theme';
+import { DomSimpleTable } from './DomSimpleTable';
 
 export type ListTableProps = ComponentProps<typeof ListTable>;
 
@@ -74,6 +75,16 @@ export interface TableProps<T = unknown> {
   onOrderByColumn?: (columnName: string, options?: { desc?: boolean; clear?: boolean }) => void;
   /** Body cell: filter table by this cell value (drill-down). */
   onDrillDown?: (columnName: string, value: unknown) => void;
+  /** Body context menu: filter using the selected row. */
+  onFilterRow?: (row: Record<string, unknown>) => void;
+  /** Display-only formatters. Records stay raw for sorting and menus. */
+  fieldFormatters?: Record<string, (value: unknown) => unknown>;
+  /** Body context menu: open the selected row as a table tab. */
+  onOpenTable?: (row: Record<string, unknown>) => void;
+  /** When set, "Filter by this value" is shown only for this column. */
+  filterField?: string;
+  /** Header menu item that hides the column. Defaults to true. */
+  columnHiding?: boolean;
 }
 
 function useTableTheme() {
@@ -718,7 +729,7 @@ function bodyColumnField(
   return String(define?.field ?? '');
 }
 
-export function SimpleTable({
+function CanvasSimpleTable({
   data,
   hiddenColumns,
   setHiddenColumns,
@@ -902,4 +913,10 @@ export function SimpleTable({
       />
     </div>
   );
+}
+
+export function SimpleTable(props: SimpleTableProps) {
+  const render = useTableRender();
+  if (render === 'dom') return <DomSimpleTable {...props} />;
+  return <CanvasSimpleTable {...props} />;
 }

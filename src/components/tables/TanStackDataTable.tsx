@@ -125,6 +125,11 @@ function TanStackDataTableInner({
   onPivotColumn,
   onOrderByColumn,
   onDrillDown,
+  onFilterRow,
+  fieldFormatters,
+  onOpenTable,
+  filterField,
+  columnHiding = true,
 }: TableProps & { schema: SchemaType[] }) {
   const { t } = useLingui();
   const fontFamily = useTableFontFamily();
@@ -363,6 +368,11 @@ function TanStackDataTableInner({
     }
     const column = schemaByName.get(cell.field);
     const raw = cell.record ? cell.record[cell.field] : cell.value;
+    const formatter = fieldFormatters?.[cell.field];
+    if (formatter) {
+      const shown = formatter(raw);
+      return shown == null ? '' : String(shown);
+    }
     if (!column) return raw == null ? '' : String(raw);
     const formatted = formatCellForGrid(raw, column.dataType, {
       dataType: column.dataType,
@@ -758,9 +768,11 @@ function TanStackDataTableInner({
             >
               {t`Clear pinned`}
             </ContextMenuItem>
-            <ContextMenuItem onClick={() => setHiddenColumns(menuField, true)}>
-              {t`Hidden column`}
-            </ContextMenuItem>
+            {columnHiding ? (
+              <ContextMenuItem onClick={() => setHiddenColumns(menuField, true)}>
+                {t`Hidden column`}
+              </ContextMenuItem>
+            ) : null}
           </>
         ) : (
           <>
@@ -793,13 +805,34 @@ function TanStackDataTableInner({
                 </ContextMenuItem>
               </ContextMenuSubContent>
             </ContextMenuSub>
-            {onDrillDown && menuField && menuCell && menuCell.row > 0 ? (
+            {onOpenTable && menuCell && menuCell.row > 0 ? (
               <>
                 <ContextMenuSeparator />
                 <ContextMenuItem
                   onClick={() => {
                     const cell = readCell(menuCell.row, menuCell.col);
-                    onDrillDown(menuField, cell?.value);
+                    if (cell?.record) onOpenTable(cell.record);
+                  }}
+                >
+                  {t`Open table`}
+                </ContextMenuItem>
+              </>
+            ) : null}
+            {(onDrillDown || onFilterRow) &&
+            menuField &&
+            menuCell &&
+            menuCell.row > 0 &&
+            (!filterField || menuField === filterField) ? (
+              <>
+                <ContextMenuSeparator />
+                <ContextMenuItem
+                  onClick={() => {
+                    const cell = readCell(menuCell.row, menuCell.col);
+                    if (onFilterRow && cell?.record) {
+                      onFilterRow(cell.record);
+                      return;
+                    }
+                    if (onDrillDown) onDrillDown(menuField, cell?.value);
                   }}
                 >
                   {t`Filter by this value`}

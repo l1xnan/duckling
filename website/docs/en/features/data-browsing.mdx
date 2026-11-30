@@ -8,7 +8,7 @@ description: Result grid with Canvas or DOM rendering, pagination, transpose, fi
 The result grid pages through data. In **Appearance** settings, **Table renderer** chooses the implementation:
 
 - **Canvas (VTable)** — the default. Cells are drawn on a canvas.
-- **DOM (TanStack Table)** — a virtualized HTML grid with the same paging, column hiding, pinning, transpose, copy formats, column profile, pivot, and cell inspection.
+- **DOM (TanStack Table)** — a virtualized HTML grid with the same paging, column hiding, pinning, transpose, copy formats, column profile, pivot, and cell inspection. Database lists, column lists, file search results, and the column profile table use this renderer too.
 
 Both renderers share one page of rows (10, 100, 500, or 1000). The DOM grid keeps only the visible cells in the document.
 
