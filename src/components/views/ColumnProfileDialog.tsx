@@ -442,7 +442,7 @@ export function ColumnProfileDialog(props: ColumnProfileDialogProps) {
               </TabsList>
               <TabsContent
                 value="table"
-                className="min-h-0 flex-1 overflow-hidden rounded-md border mt-2"
+                className="mt-2 min-h-0 min-w-0 flex-1 overflow-hidden rounded-md border"
               >
                 {displayRows.length === 0 ? (
                   <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">

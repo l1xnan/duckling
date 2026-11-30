@@ -131,7 +131,7 @@ function SchemaToolbar({
   };
 
   return (
-    <div className="h-8 flex flex-row items-center gap-1 px-1">
+    <div className="flex h-8 shrink-0 flex-row items-center gap-1 px-1">
       <SearchInput
         value={search}
         onChange={(e) => {
@@ -259,7 +259,7 @@ export function DatabaseSchemaView({ context }: { context: SchemaContextType }) 
   );
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       <SchemaToolbar
         search={search}
         onSearchChange={setSearch}
@@ -268,7 +268,7 @@ export function DatabaseSchemaView({ context }: { context: SchemaContextType }) 
         hiddenColumns={hiddenColumns}
         setHiddenColumns={setHiddenColumns}
       />
-      <div className="h-full flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <Suspense fallback={<Loading />}>
           {loading ? (
             <Loading />
@@ -314,7 +314,7 @@ export function ColumnSchemaView({ context }: { context: TableContextType }) {
   }, []);
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       <SchemaToolbar
         search={search}
         onSearchChange={setSearch}
@@ -323,7 +323,7 @@ export function ColumnSchemaView({ context }: { context: TableContextType }) {
         hiddenColumns={hiddenColumns}
         setHiddenColumns={setHiddenColumns}
       />
-      <div className="h-full flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <Suspense fallback={<Loading />}>
           {loading ? (
             <Loading />
@@ -394,7 +394,7 @@ export function SearchView({ context }: { context: TableContextType }) {
   );
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
       <SchemaToolbar
         search={search}
         onSearchChange={setSearch}
@@ -403,7 +403,7 @@ export function SearchView({ context }: { context: TableContextType }) {
         hiddenColumns={hiddenColumns}
         setHiddenColumns={setHiddenColumns}
       />
-      <div className="h-full flex-1">
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <Suspense fallback={<Loading />}>
           {loading ? (
             <Loading />
