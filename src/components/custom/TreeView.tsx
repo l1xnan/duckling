@@ -72,7 +72,7 @@ export function ContextNode({
 
   return isRoot ? (
     <ConnectionContextMenu db={db}>{children}</ConnectionContextMenu>
-  ) : data.type == 'database' ? (
+  ) : data.type == 'database' || data.type == 'schema' ? (
     <SchemaContextMenu db={db} node={data}>
       {children}
     </SchemaContextMenu>
@@ -420,7 +420,7 @@ export function TreeView({
       tableId: path as string,
     };
 
-    const noDataTypes = ['path', 'database', 'root'];
+    const noDataTypes = ['path', 'database', 'schema', 'root'];
     if (node && !noDataTypes.includes(node.type ?? '')) {
       const item: TableContextType = {
         ...nodeContext,

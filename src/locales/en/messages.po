@@ -162,7 +162,7 @@ msgstr "Apply"
 msgid "Apply filter to WHERE"
 msgstr "Apply filter to WHERE"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:331
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:329
 msgid "Are you absolutely sure?"
 msgstr "Are you absolutely sure?"
 
@@ -233,7 +233,7 @@ msgstr "Calls the external <0>sqlfmt</0> binary via Tauri."
 #: src/pages/settings/AppSetting.tsx:1744
 #: src/pages/settings/EditorForm.tsx:257
 #: src/pages/settings/SshProfilesForm.tsx:537
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:341
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:135
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:282
 #: src/pages/sidebar/dialog/DatabaseDialog.tsx:1202
@@ -437,7 +437,7 @@ msgid "Configure dimensions and measures, then run"
 msgstr "Configure dimensions and measures, then run"
 
 #. placeholder {0}: node.path
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:334
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:332
 msgid "Confirm deletion of table: <0>{0}</0>"
 msgstr "Confirm deletion of table: <0>{0}</0>"
 
@@ -482,8 +482,8 @@ msgstr "Copied"
 #: src/components/tables/CanvasTable.tsx:114
 #: src/components/tables/TanStackDataTable.tsx:783
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:98
-#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:51
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:311
+#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:55
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:309
 msgid "Copy"
 msgstr "Copy"
 
@@ -645,7 +645,7 @@ msgstr "Default: {defaultPerPage}"
 #: src/components/PageTabs.tsx:243
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:153
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:101
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:307
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:305
 #: src/pages/sidebar/SqlCode.tsx:666
 msgid "Delete"
 msgstr "Delete"
@@ -678,7 +678,7 @@ msgstr "Delimiter"
 msgid "Dense operators"
 msgstr "Dense operators"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:259
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:257
 msgid "Describe table"
 msgstr "Describe table"
 
@@ -1581,7 +1581,7 @@ msgid "Open in tab"
 msgstr "Open in tab"
 
 #: src/components/PageTabs.tsx:232
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:288
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:286
 msgid "Open Path"
 msgstr "Open Path"
 
@@ -1820,7 +1820,7 @@ msgstr "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 #: src/hotkeys/registry.ts:135
 #: src/pages/settings/DiagnosticsPanel.tsx:197
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:129
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:316
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:314
 msgid "Refresh"
 msgstr "Refresh"
 
@@ -1974,7 +1974,7 @@ msgstr "Run SQL in new tab"
 msgid "Run with variables"
 msgstr "Run with variables"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:262
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:260
 msgid "Sample 100 rows"
 msgstr "Sample 100 rows"
 
@@ -2018,7 +2018,7 @@ msgstr "Saved"
 
 #: src/components/custom/search.tsx:50
 #: src/components/PageTabs.tsx:634
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:285
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:283
 msgid "Search"
 msgstr "Search"
 
@@ -2161,13 +2161,13 @@ msgstr "Shortcut updated"
 msgid "Shortcuts restored to defaults"
 msgstr "Shortcuts restored to defaults"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:278
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:297
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:276
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:295
 msgid "Show *.csv"
 msgstr "Show *.csv"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:275
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:294
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:273
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:292
 msgid "Show *.parquet"
 msgstr "Show *.parquet"
 
@@ -2181,17 +2181,17 @@ msgid "Show as"
 msgstr "Show as"
 
 #: src/components/PageTabs.tsx:644
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:256
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:254
 msgid "Show columns"
 msgstr "Show columns"
 
 #: src/components/PageTabs.tsx:642
-#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:46
+#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:49
 msgid "Show Database"
 msgstr "Show Database"
 
 #: src/components/PageTabs.tsx:641
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:267
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:265
 msgid "Show file list"
 msgstr "Show file list"
 
@@ -2204,11 +2204,15 @@ msgstr "Show file list"
 msgid "Show password"
 msgstr "Show password"
 
+#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:47
+msgid "Show schema"
+msgstr "Show schema"
+
 #: src/components/views/DataViewToolbar.tsx:245
 msgid "Show SQL"
 msgstr "Show SQL"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:250
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:248
 msgid "Show table"
 msgstr "Show table"
 
@@ -2691,6 +2695,6 @@ msgstr "Write as JSON array"
 msgid "WV"
 msgstr "WV"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:346
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:344
 msgid "Yes"
 msgstr "Yes"

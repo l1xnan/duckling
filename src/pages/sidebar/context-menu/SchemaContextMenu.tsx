@@ -43,7 +43,11 @@ export function SchemaContextMenu({
       <ContextMenuTrigger>{children}</ContextMenuTrigger>
       <ContextMenuContent className="w-64">
         <ContextMenuItem onSelect={handleShowDB}>
-          <Trans>Show Database</Trans>
+          {node.type === 'schema' ? (
+            <Trans>Show schema</Trans>
+          ) : (
+            <Trans>Show Database</Trans>
+          )}
         </ContextMenuItem>
         <ContextMenuSeparator />
 

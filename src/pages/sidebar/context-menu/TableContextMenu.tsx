@@ -23,7 +23,7 @@ import {
 import { formatHotkey, getHotkey } from '@/hotkeys';
 import { canDropTable, canFind, canMetadata } from '@/lib/capabilities';
 import { isBrowsablePathNode } from '@/lib/treeNode';
-import { quoteTableExpr } from '@/lib/sql/countByColumn';
+import { pgSchemaAndTable, quoteTableExpr } from '@/lib/sql/countByColumn';
 import { createScratchEditor } from '@/lib/scratchSql';
 import { buildSampleSql } from '@/lib/sql/sample';
 import { SearchDialog } from '@/pages/sidebar/dialog/SearchDialog';
@@ -215,9 +215,7 @@ export function TableContextMenu({
     if (d === 'mysql') {
       sql = `DESCRIBE ${t}`;
     } else if (d === 'postgres') {
-      const parts = (node.path || node.name).split('.');
-      const schema = parts.length > 1 ? parts[0] : 'public';
-      const table = parts.length > 1 ? parts[1] : parts[0];
+      const { schema, table } = pgSchemaAndTable(node.path || node.name);
       sql =
         `SELECT column_name, data_type, is_nullable, column_default` +
         ` FROM information_schema.columns` +

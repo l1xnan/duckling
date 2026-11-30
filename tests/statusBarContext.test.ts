@@ -72,6 +72,21 @@ describe('statusBarContext', () => {
     ).toBe('public');
   });
 
+  it('resolveStatusSchema uses the schema segment of database.schema.table', () => {
+    expect(
+      resolveStatusSchema(
+        {
+          id: 't1',
+          dbId: 'c1',
+          type: 'table',
+          displayName: 'orders',
+          tableId: 'app.sales.orders',
+        } as TabContextType,
+        db({ id: 'c1', dialect: 'postgres' }),
+      ),
+    ).toBe('sales');
+  });
+
   it('resolveStatusShortPath for file-like connections', () => {
     expect(
       resolveStatusShortPath(

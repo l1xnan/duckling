@@ -87,7 +87,12 @@ function classifyLeaf(
   node: NodeElementType,
 ): 'table' | 'view' | 'file' | null {
   const type = node.type;
-  if (SKIP_TYPES.has(type) || type === 'database' || type === 'path') {
+  if (
+    SKIP_TYPES.has(type) ||
+    type === 'database' ||
+    type === 'path' ||
+    type === 'schema'
+  ) {
     return null;
   }
   if (type === 'table') {

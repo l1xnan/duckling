@@ -61,7 +61,11 @@ export function resolveStatusSchema(
   if (tab && 'tableId' in tab && typeof tab.tableId === 'string') {
     const tid = tab.tableId.trim();
     if (tid.includes('.') && !tid.includes('/') && !tid.includes('\\')) {
-      const first = tid.split('.')[0]?.trim();
+      const parts = tid.split('.').filter((part) => part.length > 0);
+      if (parts.length >= 3) {
+        return parts[parts.length - 2];
+      }
+      const first = parts[0];
       if (first) {
         return first;
       }

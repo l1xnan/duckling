@@ -8,7 +8,7 @@ import {
   IconFolderOpen,
   IconTable,
 } from '@tabler/icons-react';
-import { DatabaseIcon, FileJsonIcon, FolderArchive } from 'lucide-react';
+import { DatabaseIcon, FileJsonIcon, FolderArchive, LayersIcon } from 'lucide-react';
 import * as React from 'react';
 
 export interface IconProps extends React.SVGAttributes<SVGElement> {
@@ -280,6 +280,9 @@ export const getTypeIcon = (type: string, expanded?: boolean) => {
   }
   if (type == 'database') {
     return <DatabaseIcon />;
+  }
+  if (type == 'schema') {
+    return <LayersIcon />;
   }
   if (type == 'table') {
     return <IconTable />;

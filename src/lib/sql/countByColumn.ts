@@ -15,10 +15,33 @@ export function quoteTableExpr(tableExpr: string, dialect: string): string {
   if (t.includes('(') || t.includes(' ') || t.startsWith('(')) {
     return t;
   }
-  return t
+  const parts = t.split('.').filter((part) => part.length > 0);
+  const relation =
+    dialect.toLowerCase() === 'postgres' && parts.length >= 3
+      ? parts.slice(1)
+      : parts;
+  return relation.map((part) => quoteIdent(part, dialect)).join('.');
+}
+
+/** Postgres `database.schema.table` (or `schema.table`) for catalog queries. */
+export function pgSchemaAndTable(qualified: string): {
+  schema: string;
+  table: string;
+} {
+  const parts = qualified
     .split('.')
-    .map((part) => quoteIdent(part, dialect))
-    .join('.');
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+  if (parts.length >= 3) {
+    return {
+      schema: parts[parts.length - 2] ?? 'public',
+      table: parts[parts.length - 1] ?? qualified,
+    };
+  }
+  if (parts.length === 2) {
+    return { schema: parts[0] ?? 'public', table: parts[1] ?? qualified };
+  }
+  return { schema: 'public', table: parts[0] ?? qualified };
 }
 
 export type CountByColumnSqlOptions = {

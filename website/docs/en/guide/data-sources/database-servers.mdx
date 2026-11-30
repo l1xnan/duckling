@@ -17,6 +17,8 @@ Opening a database (its table list) prioritizes the key `information_schema.tabl
 
 Host / port / database / user / password, plus **SSL mode** selection.
 
+The sidebar lists each database, then its schemas, then tables and views. System schemas (`pg_catalog`, `information_schema`, and temporary `pg_temp` / `pg_toast` schemas) are left out. A table path is `database.schema.table`. Opening a table connects to that database and queries `schema.table`. Showing a database lists every user schema; showing a schema lists only that schema.
+
 ## ClickHouse
 
 Host / port / database / user / password over the **HTTP interface** (usually port `8123`).

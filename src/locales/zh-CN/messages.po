@@ -162,7 +162,7 @@ msgstr "应用"
 msgid "Apply filter to WHERE"
 msgstr "应用到 WHERE"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:331
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:329
 msgid "Are you absolutely sure?"
 msgstr "确定要继续吗？"
 
@@ -233,7 +233,7 @@ msgstr "通过 Tauri 调用外部 <0>sqlfmt</0> 可执行文件。"
 #: src/pages/settings/AppSetting.tsx:1744
 #: src/pages/settings/EditorForm.tsx:257
 #: src/pages/settings/SshProfilesForm.tsx:537
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:341
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:135
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:282
 #: src/pages/sidebar/dialog/DatabaseDialog.tsx:1202
@@ -437,7 +437,7 @@ msgid "Configure dimensions and measures, then run"
 msgstr "配置维度与度量后运行"
 
 #. placeholder {0}: node.path
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:334
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:332
 msgid "Confirm deletion of table: <0>{0}</0>"
 msgstr "确认删除表：<0>{0}</0>"
 
@@ -482,8 +482,8 @@ msgstr "已复制"
 #: src/components/tables/CanvasTable.tsx:114
 #: src/components/tables/TanStackDataTable.tsx:783
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:98
-#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:51
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:311
+#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:55
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:309
 msgid "Copy"
 msgstr "复制"
 
@@ -645,7 +645,7 @@ msgstr "默认：{defaultPerPage}"
 #: src/components/PageTabs.tsx:243
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:153
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:101
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:307
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:305
 #: src/pages/sidebar/SqlCode.tsx:666
 msgid "Delete"
 msgstr "删除"
@@ -678,7 +678,7 @@ msgstr "分隔符"
 msgid "Dense operators"
 msgstr "紧凑运算符"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:259
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:257
 msgid "Describe table"
 msgstr "描述表"
 
@@ -1581,7 +1581,7 @@ msgid "Open in tab"
 msgstr "在标签页中打开"
 
 #: src/components/PageTabs.tsx:232
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:288
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:286
 msgid "Open Path"
 msgstr "打开路径"
 
@@ -1820,7 +1820,7 @@ msgstr "参考：<0>Shiki TextMate Grammar & Theme Playground</0>。"
 #: src/hotkeys/registry.ts:135
 #: src/pages/settings/DiagnosticsPanel.tsx:197
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:129
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:316
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:314
 msgid "Refresh"
 msgstr "刷新"
 
@@ -1974,7 +1974,7 @@ msgstr "在新标签页运行 SQL"
 msgid "Run with variables"
 msgstr "使用变量运行"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:262
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:260
 msgid "Sample 100 rows"
 msgstr "采样 100 行"
 
@@ -2018,7 +2018,7 @@ msgstr "已保存"
 
 #: src/components/custom/search.tsx:50
 #: src/components/PageTabs.tsx:634
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:285
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:283
 msgid "Search"
 msgstr "搜索"
 
@@ -2161,13 +2161,13 @@ msgstr "快捷键已更新"
 msgid "Shortcuts restored to defaults"
 msgstr "已恢复默认快捷键"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:278
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:297
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:276
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:295
 msgid "Show *.csv"
 msgstr "显示 *.csv"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:275
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:294
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:273
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:292
 msgid "Show *.parquet"
 msgstr "显示 *.parquet"
 
@@ -2181,17 +2181,17 @@ msgid "Show as"
 msgstr "显示为"
 
 #: src/components/PageTabs.tsx:644
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:256
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:254
 msgid "Show columns"
 msgstr "显示列"
 
 #: src/components/PageTabs.tsx:642
-#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:46
+#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:49
 msgid "Show Database"
 msgstr "显示数据库"
 
 #: src/components/PageTabs.tsx:641
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:267
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:265
 msgid "Show file list"
 msgstr "显示文件列表"
 
@@ -2204,11 +2204,15 @@ msgstr "显示文件列表"
 msgid "Show password"
 msgstr "显示密码"
 
+#: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:47
+msgid "Show schema"
+msgstr "显示模式"
+
 #: src/components/views/DataViewToolbar.tsx:245
 msgid "Show SQL"
 msgstr "显示 SQL"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:250
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:248
 msgid "Show table"
 msgstr "显示表"
 
@@ -2691,6 +2695,6 @@ msgstr "写入为 JSON 数组"
 msgid "WV"
 msgstr "WV"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:346
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:344
 msgid "Yes"
 msgstr "是"

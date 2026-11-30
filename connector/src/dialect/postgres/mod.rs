@@ -4,17 +4,16 @@ mod type_arrow;
 #[allow(dead_code)]
 mod type_json;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex};
 
-use arrow::datatypes::ArrowNativeType;
 use async_trait::async_trait;
 use futures_util::FutureExt;
 use tokio_postgres::{Client, NoTls};
 
 use crate::dialect::Connection;
 use crate::ssh_tunnel::{DbSshConfig, SshTunnel};
-use crate::utils::{FunctionMeta, RawArrowData, Table, TreeNode, build_tree};
+use crate::utils::{FunctionMeta, RawArrowData, Table, TreeNode};
 use anyhow::{Context, anyhow};
 
 /// TLS mode for Postgres connections.
@@ -145,7 +144,7 @@ impl Connection for PostgresConnection {
       path: self.host.clone(),
       node_type: "root".to_string(),
       schema: None,
-      children: Some(build_tree(tables)),
+      children: Some(build_postgres_tree(tables)),
       size: None,
       comment: None,
     })
@@ -168,27 +167,50 @@ impl Connection for PostgresConnection {
   }
 
   async fn show_schema(&self, schema: &str) -> anyhow::Result<RawArrowData> {
-    let sql = format!(
-      "
-    select * from information_schema.tables
-    where table_schema='{schema}'
-    order by table_type, table_name
-    "
-    );
-
-    self.query(&sql, 0, 0).await
+    // Database node path is the database name. Schema node path is `database.schema`.
+    let (db, schema_filter) = schema_list_target(schema, &self.database());
+    let sql = match schema_filter {
+      Some(name) => format!(
+        "
+        select * from information_schema.tables
+        where {USER_SCHEMA_PREDICATE}
+          and table_schema='{}'
+        order by table_type, table_name
+        ",
+        sql_literal(&name)
+      ),
+      None => show_schema_sql(),
+    };
+    self.query_on(&db, &sql).await
   }
 
   async fn show_column(&self, schema: Option<&str>, table: &str) -> anyhow::Result<RawArrowData> {
-    let (_db, tbl) = if schema.is_none() && table.contains('.') {
-      let parts: Vec<&str> = table.splitn(2, '.').collect();
-      (parts[0], parts[1])
-    } else {
-      ("", table)
-    };
-    let sql = format!("select * from information_schema.columns where table_name='{tbl}'");
+    let rel = parse_table_ref(schema, table);
+    let mut sql = format!(
+      "select * from information_schema.columns where table_name='{}'",
+      sql_literal(&rel.table)
+    );
+    if let Some(schema_name) = &rel.schema {
+      sql.push_str(&format!(
+        " and table_schema='{}'",
+        sql_literal(schema_name)
+      ));
+    }
+    sql.push_str(" order by ordinal_position");
     log::info!("show columns: {}", &sql);
-    self.query(&sql, 0, 0).await
+    let db = rel.database.unwrap_or_else(|| self.database());
+    self.query_on(&db, &sql).await
+  }
+
+  fn quote_table_ref(&self, table: &str) -> String {
+    // A connection is already bound to one database. Postgres rejects
+    // catalog.schema.table, so drop the catalog and query schema.table.
+    relation_name_for_query(table)
+      .split('.')
+      .filter(|part| !part.is_empty())
+      .map(|part| self.quote(part))
+      .collect::<Vec<_>>()
+      .join(".")
   }
 
   async fn table_row_count(&self, table: &str, r#where: &str) -> anyhow::Result<usize> {
@@ -208,8 +230,12 @@ impl Connection for PostgresConnection {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
     for row in client.query(sql, &[]).await? {
-      let name: String = row.get(0);
-      let return_type: Option<String> = row.get(1);
+      let name: String = row
+        .try_get(0)
+        .map_err(|e| anyhow!("postgres function name: {e}"))?;
+      let return_type: Option<String> = row
+        .try_get(1)
+        .map_err(|e| anyhow!("postgres function result: {e}"))?;
       if seen.insert(name.to_lowercase()) {
         out.push(FunctionMeta {
           name,
@@ -336,7 +362,10 @@ impl PostgresConnection {
 
     let mut names = vec![];
     for row in client.query(sql, &[]).await? {
-      names.push(row.get(0));
+      let name: String = row
+        .try_get(0)
+        .map_err(|e| anyhow!("postgres database name: {e}"))?;
+      names.push(name);
     }
     Ok(names)
   }
@@ -344,23 +373,26 @@ impl PostgresConnection {
   pub async fn get_tables(&self, db: &str) -> anyhow::Result<Vec<Table>> {
     let client = self.get_client(db).await?;
 
-    let sql = "
-      select
-        table_catalog as db_name,
-        table_schema as table_schema,
-        table_name as table_name,
-        table_type as table_type,
-        CASE WHEN table_type='BASE TABLE' THEN 'table' ELSE 'view' END as type
-      from information_schema.tables WHERE table_schema='public'
-      ";
+    let sql = list_tables_sql();
     let mut tables = vec![];
-    for row in client.query(sql, &[]).await? {
+    for row in client.query(&sql, &[]).await? {
       tables.push(Table {
-        db_name: row.get::<_, String>(0),
-        schema: Some(row.get::<_, String>(1)),
-        table_name: row.get::<_, String>(2),
-        table_type: row.get::<_, String>(3),
-        r#type: row.get::<_, String>(4),
+        db_name: row
+          .try_get(0)
+          .map_err(|e| anyhow!("postgres table catalog: {e}"))?,
+        schema: Some(
+          row.try_get(1)
+            .map_err(|e| anyhow!("postgres table schema: {e}"))?,
+        ),
+        table_name: row
+          .try_get(2)
+          .map_err(|e| anyhow!("postgres table name: {e}"))?,
+        table_type: row
+          .try_get(3)
+          .map_err(|e| anyhow!("postgres table type: {e}"))?,
+        r#type: row
+          .try_get(4)
+          .map_err(|e| anyhow!("postgres relation kind: {e}"))?,
         size: None,
       });
     }
@@ -395,8 +427,7 @@ impl PostgresConnection {
         .map_err(|e| anyhow::anyhow!(e))
     })
     .await?;
-    let total: u32 = row.get(0);
-    Ok(total as usize)
+    read_count(&row)
   }
 
   /// Run a query with optional cooperative cancellation (select races cancel token).
@@ -437,13 +468,30 @@ impl PostgresConnection {
     self.database.clone().unwrap_or("postgres".to_string())
   }
 
+  async fn query_on(&self, db: &str, sql: &str) -> anyhow::Result<RawArrowData> {
+    let mut conn = self.clone();
+    conn.database = Some(db.to_string());
+    conn.query(sql, 0, 0).await
+  }
+
   async fn _table_row_count(&self, table: &str, cond: &str) -> anyhow::Result<usize> {
     let client = self.get_client(&self.database()).await?;
     let sql = self._table_count_sql(table, cond);
     let row = client.query_one(&sql, &[]).await?;
-    let total: u32 = row.get::<_, u32>(0);
-    Ok(total.as_usize())
+    read_count(&row)
   }
+}
+
+/// `count(*)` is `bigint` (`i64`).
+fn read_count(row: &tokio_postgres::Row) -> anyhow::Result<usize> {
+  let value = if let Ok(value) = row.try_get::<_, i64>(0) {
+    value
+  } else {
+    i64::from(row.try_get::<_, i32>(0).map_err(|e| {
+      anyhow!("postgres count column is not an integer: {e}")
+    })?)
+  };
+  usize::try_from(value).map_err(|e| anyhow!("postgres count is negative: {e}"))
 }
 
 async fn connect_with_ssl(s: &str, ssl_mode: SslMode) -> anyhow::Result<Client> {
@@ -469,6 +517,254 @@ async fn connect_with_ssl(s: &str, ssl_mode: SslMode) -> anyhow::Result<Client> 
 
 #[tokio::test]
 async fn test_database() {}
+
+const USER_SCHEMA_PREDICATE: &str = "\
+table_schema <> 'information_schema' \
+AND table_schema <> 'pg_catalog' \
+AND table_schema NOT LIKE 'pg_toast%' \
+AND table_schema NOT LIKE 'pg_temp%'";
+
+fn list_tables_sql() -> String {
+  format!(
+    "
+      select
+        table_catalog::text as db_name,
+        table_schema::text as table_schema,
+        table_name::text as table_name,
+        table_type::text as table_type,
+        CASE WHEN table_type='BASE TABLE' THEN 'table' ELSE 'view' END as type
+      from information_schema.tables
+      where {USER_SCHEMA_PREDICATE}
+      order by table_schema, table_type, table_name
+    "
+  )
+}
+
+fn show_schema_sql() -> String {
+  format!(
+    "
+    select * from information_schema.tables
+    where {USER_SCHEMA_PREDICATE}
+    order by table_schema, table_type, table_name
+    "
+  )
+}
+
+fn sql_literal(value: &str) -> String {
+  value.replace('\'', "''")
+}
+
+struct PgTableRef {
+  database: Option<String>,
+  schema: Option<String>,
+  table: String,
+}
+
+fn parse_table_ref(explicit_schema: Option<&str>, qualified: &str) -> PgTableRef {
+  let parts: Vec<&str> = qualified.split('.').filter(|part| !part.is_empty()).collect();
+  match parts.as_slice() {
+    [db, schema, table, ..] => PgTableRef {
+      database: Some((*db).to_string()),
+      schema: Some((*schema).to_string()),
+      table: (*table).to_string(),
+    },
+    [schema, table] => PgTableRef {
+      database: None,
+      schema: Some(explicit_schema.unwrap_or(schema).to_string()),
+      table: (*table).to_string(),
+    },
+    [table] => PgTableRef {
+      database: None,
+      schema: explicit_schema.map(str::to_string),
+      table: (*table).to_string(),
+    },
+    _ => PgTableRef {
+      database: None,
+      schema: explicit_schema.map(str::to_string),
+      table: qualified.to_string(),
+    },
+  }
+}
+
+/// Drop the catalog from `database.schema.table`. A Postgres session cannot
+/// qualify a relation with another database name.
+fn relation_name_for_query(qualified: &str) -> String {
+  let parts: Vec<&str> = qualified.split('.').filter(|part| !part.is_empty()).collect();
+  if parts.len() >= 3 {
+    parts[1..].join(".")
+  } else {
+    parts.join(".")
+  }
+}
+
+/// `database` lists every user schema. `database.schema` lists that schema.
+fn schema_list_target(arg: &str, fallback_db: &str) -> (String, Option<String>) {
+  let arg = arg.trim();
+  if arg.is_empty() {
+    return (fallback_db.to_string(), None);
+  }
+  match arg.split_once('.') {
+    Some((db, schema)) if !db.is_empty() && !schema.is_empty() => {
+      (db.to_string(), Some(schema.to_string()))
+    }
+    _ => (arg.to_string(), None),
+  }
+}
+
+fn build_postgres_tree(tables: Vec<Table>) -> Vec<TreeNode> {
+  let mut databases: BTreeMap<String, BTreeMap<String, Vec<Table>>> = BTreeMap::new();
+  for table in tables {
+    let schema = table.schema.clone().unwrap_or_else(|| "public".to_string());
+    databases
+      .entry(table.db_name.clone())
+      .or_default()
+      .entry(schema)
+      .or_default()
+      .push(table);
+  }
+
+  databases
+    .into_iter()
+    .map(|(db, schemas)| {
+      let schema_nodes = schemas
+        .into_iter()
+        .map(|(schema, tables)| {
+          let mut table_nodes = Vec::new();
+          let mut view_nodes = Vec::new();
+          for table in tables {
+            let node_type = table.r#type.clone();
+            let node = TreeNode {
+              name: table.table_name.clone(),
+              path: format!("{db}.{schema}.{}", table.table_name),
+              node_type: node_type.clone(),
+              schema: Some(schema.clone()),
+              children: None,
+              size: table.size,
+              comment: None,
+            };
+            if node_type == "view" {
+              view_nodes.push(node);
+            } else {
+              table_nodes.push(node);
+            }
+          }
+          let key = format!("{db}.{schema}");
+          TreeNode {
+            name: schema.clone(),
+            path: key.clone(),
+            node_type: "schema".into(),
+            schema: Some(schema),
+            children: Some(vec![
+              TreeNode::new_tables(&key, Some(table_nodes)),
+              TreeNode::new_views(&key, Some(view_nodes)),
+            ]),
+            size: None,
+            comment: None,
+          }
+        })
+        .collect();
+      TreeNode {
+        name: db.clone(),
+        path: db.clone(),
+        node_type: "database".into(),
+        schema: None,
+        children: Some(schema_nodes),
+        size: None,
+        comment: None,
+      }
+    })
+    .collect()
+}
+
+#[test]
+fn lists_user_schemas_instead_of_public_only() {
+  let sql = list_tables_sql();
+  assert!(!sql.contains("table_schema='public'"));
+  assert!(sql.contains("table_catalog::text"));
+  assert!(sql.contains("table_schema <> 'information_schema'"));
+  assert!(sql.contains("table_schema <> 'pg_catalog'"));
+  assert!(show_schema_sql().contains("table_schema NOT LIKE 'pg_temp%'"));
+}
+
+#[test]
+fn query_relation_drops_catalog() {
+  assert_eq!(relation_name_for_query("app.sales.orders"), "sales.orders");
+  assert_eq!(relation_name_for_query("public.orders"), "public.orders");
+  assert_eq!(relation_name_for_query("orders"), "orders");
+}
+
+#[test]
+fn parse_qualified_table_keeps_schema() {
+  let rel = parse_table_ref(None, "appdb.sales.orders");
+  assert_eq!(rel.database.as_deref(), Some("appdb"));
+  assert_eq!(rel.schema.as_deref(), Some("sales"));
+  assert_eq!(rel.table, "orders");
+
+  let rel = parse_table_ref(Some("public"), "orders");
+  assert_eq!(rel.schema.as_deref(), Some("public"));
+  assert_eq!(rel.table, "orders");
+}
+
+#[test]
+fn postgres_tree_nests_database_schema_table() {
+  let tree = build_postgres_tree(vec![
+    Table {
+      db_name: "app".into(),
+      schema: Some("sales".into()),
+      table_name: "orders".into(),
+      table_type: "BASE TABLE".into(),
+      r#type: "table".into(),
+      size: None,
+    },
+    Table {
+      db_name: "app".into(),
+      schema: Some("sales".into()),
+      table_name: "order_totals".into(),
+      table_type: "VIEW".into(),
+      r#type: "view".into(),
+      size: None,
+    },
+    Table {
+      db_name: "app".into(),
+      schema: Some("public".into()),
+      table_name: "users".into(),
+      table_type: "BASE TABLE".into(),
+      r#type: "table".into(),
+      size: None,
+    },
+  ]);
+  assert_eq!(tree.len(), 1);
+  assert_eq!(tree[0].name, "app");
+  assert_eq!(tree[0].node_type, "database");
+  let schemas = tree[0].children.as_ref().unwrap();
+  assert_eq!(schemas.len(), 2);
+  assert_eq!(schemas[0].name, "public");
+  assert_eq!(schemas[0].path, "app.public");
+  assert_eq!(schemas[0].node_type, "schema");
+  assert_eq!(schemas[1].name, "sales");
+  let sales_tables = &schemas[1].children.as_ref().unwrap()[0];
+  assert_eq!(sales_tables.path, "app.sales-tables");
+  assert_eq!(
+    sales_tables.children.as_ref().unwrap()[0].path,
+    "app.sales.orders"
+  );
+}
+
+#[test]
+fn schema_list_target_splits_database_and_schema() {
+  assert_eq!(
+    schema_list_target("app", "postgres"),
+    ("app".into(), None)
+  );
+  assert_eq!(
+    schema_list_target("app.sales", "postgres"),
+    ("app".into(), Some("sales".into()))
+  );
+  assert_eq!(
+    schema_list_target("", "postgres"),
+    ("postgres".into(), None)
+  );
+}
 
 #[test]
 fn ssl_mode_parse() {

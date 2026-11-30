@@ -8,6 +8,7 @@ import {
   resolveAllRowsTotal,
   sumCountRows,
   withCountPercent,
+  pgSchemaAndTable,
   quoteIdent,
   quoteTableExpr,
 } from '@/lib/sql/countByColumn';
@@ -27,9 +28,20 @@ describe('countByColumn SQL', () => {
     expect(quoteTableExpr('public.items', 'postgres')).toBe(
       '"public"."items"',
     );
+    expect(quoteTableExpr('app.sales.orders', 'postgres')).toBe(
+      '"sales"."orders"',
+    );
     expect(
       quoteTableExpr("read_csv('a.csv', auto_detect=true)", 'duckdb'),
     ).toBe("read_csv('a.csv', auto_detect=true)");
+    expect(pgSchemaAndTable('app.sales.orders')).toEqual({
+      schema: 'sales',
+      table: 'orders',
+    });
+    expect(pgSchemaAndTable('public.items')).toEqual({
+      schema: 'public',
+      table: 'items',
+    });
   });
 
   it('builds group-by count SQL with where and limit', () => {

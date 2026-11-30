@@ -17,6 +17,8 @@ description: MySQL、PostgreSQL、ClickHouse 与实验性的 Doris / StarRocks �
 
 主机 / 端口 / 数据库 / 用户名 / 密码，外加 **SSL 模式**选择。
 
+侧边栏按数据库、模式、表和视图分层显示，不包括系统模式（`pg_catalog`、`information_schema`，以及临时的 `pg_temp` / `pg_toast`）。表路径是 `数据库.模式.表`。打开表时会连到该数据库，并按 `模式.表` 查询。显示数据库会列出该库的全部用户模式；显示模式只列出该模式。
+
 ## ClickHouse
 
 通过 **HTTP 接口**（端口一般为 `8123`）连接，填写主机 / 端口 / 数据库 / 用户名 / 密码。
