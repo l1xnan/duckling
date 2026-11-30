@@ -1,4 +1,5 @@
 import { Button } from '@/components/custom/ui/button';
+import { TabTypeIcon, tabListsFiles } from '@/components/tabTypeIcon';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { createScratchEditor } from '@/lib/scratchSql';
 import {
@@ -12,10 +13,6 @@ import { useLingui } from '@lingui/react/macro';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import {
   BookmarkIcon,
-  Code2Icon,
-  LayoutGridIcon,
-  SearchIcon,
-  TableIcon,
   Trash2Icon,
 } from 'lucide-react';
 import React, { PropsWithChildren, ReactNode } from 'react';
@@ -96,19 +93,17 @@ export function Favorite() {
   return (
     <Container title={t`Favorite`}>
       {items.map((item, i) => {
-        const Comp =
-          item.type == 'search'
-            ? SearchIcon
-            : item.type == 'editor'
-              ? Code2Icon
-              : item.type == 'pivot'
-                ? LayoutGridIcon
-                : TableIcon;
         return (
           <ItemLabel
             key={i}
             content={item.displayName}
-            icon={<Comp className="size-4 min-w-4 mr-1" />}
+            icon={
+              <TabTypeIcon
+                type={item.type}
+                files={tabListsFiles(item)}
+                className="size-4 min-w-4 mr-1"
+              />
+            }
             onClick={() => {
               handleClick(item);
             }}

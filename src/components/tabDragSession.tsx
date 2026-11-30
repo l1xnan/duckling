@@ -1,5 +1,4 @@
 import { DragOverlay, useDragDropMonitor } from '@dnd-kit/react';
-import { Code2Icon, LayoutGridIcon, SearchIcon, TableIcon } from 'lucide-react';
 import {
   createContext,
   useContext,
@@ -8,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { TabTypeIcon, tabListsFiles } from '@/components/tabTypeIcon';
 import { cn } from '@/lib/utils';
 import { findLeaf, type PaneDropZone } from '@/stores/tabLayout';
 import { useTabsStore, type TabContextType } from '@/stores/tabs';
@@ -257,11 +257,14 @@ export function resolveTabDrop(
   return null;
 }
 
-function OverlayIcon({ type }: { type: string }) {
-  if (type === 'search') return <SearchIcon className="size-4 shrink-0" />;
-  if (type === 'editor') return <Code2Icon className="size-4 shrink-0" />;
-  if (type === 'pivot') return <LayoutGridIcon className="size-4 shrink-0" />;
-  return <TableIcon className="size-4 shrink-0" />;
+function OverlayIcon({ tab }: { tab: TabContextType }) {
+  return (
+    <TabTypeIcon
+      type={tab.type}
+      files={tabListsFiles(tab)}
+      className="size-4 shrink-0"
+    />
+  );
 }
 
 /** Indicator + floating chip; bar order fixed until dragEnd. */
@@ -345,7 +348,7 @@ export function TabDragSessionProvider({ children }: { children: ReactNode }) {
               'pointer-events-none',
             )}
           >
-            <OverlayIcon type={activeTab.type} />
+            <OverlayIcon tab={activeTab} />
             <span className="max-w-40 truncate">{activeTab.displayName}</span>
           </div>
         ) : null}

@@ -9,6 +9,7 @@ import { getTypeIcon } from '@/components/custom/Icons';
 import { SearchInput } from '@/components/custom/search';
 import { Button } from '@/components/custom/ui/button';
 import { TabItemContextMenu, TabItemProps, TabTypeIcon } from '@/components/PageTabs';
+import { tabListsFiles } from '@/components/tabTypeIcon';
 import {
   applyVerticalTabDrop,
   resetVerticalTabGrabOffsetY,
@@ -90,7 +91,7 @@ export function Node({
         {showInsertBefore ? <VerticalTabInsertLine side="before" /> : null}
         {showInsertAfter ? <VerticalTabInsertLine side="after" /> : null}
         <div className="flex shrink-0 items-center px-1">
-          <TabTypeIcon type={tab.type} className="size-4" />
+          <TabTypeIcon type={tab.type} files={tabListsFiles(tab)} className="size-4" />
         </div>
         <div
           className={cn(
@@ -315,7 +316,7 @@ function VerticalTabDragLayer() {
     <DragOverlay dropAnimation={null}>
       {activeTab ? (
         <div className="flex h-6 items-center gap-1 bg-background/80 px-2 text-xs shadow-md opacity-80 pointer-events-none">
-          <TabTypeIcon type={activeTab.type} className="size-4" />
+          <TabTypeIcon type={activeTab.type} files={tabListsFiles(activeTab)} className="size-4" />
           <span className="max-w-48 truncate font-mono">{activeTab.displayName}</span>
         </div>
       ) : null}

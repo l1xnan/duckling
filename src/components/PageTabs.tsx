@@ -8,10 +8,6 @@ import { useSetAtom } from 'jotai';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  Code2Icon,
-  LayoutGridIcon,
-  SearchIcon,
-  TableIcon,
   XIcon,
 } from 'lucide-react';
 import {
@@ -45,6 +41,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel } from '@/components/
 import { Input } from '@/components/custom/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/custom/ui/tabs';
 import { useTabDragSession } from '@/components/tabDragSession';
+import { TabTypeIcon, tabListsFiles } from '@/components/tabTypeIcon';
 import { openPath } from '@/api';
 import { isLocatableTab } from '@/lib/revealInSidebar';
 import { isScratchPath, removeScratch } from '@/lib/scratchSql';
@@ -53,6 +50,8 @@ import { docsAtom, favoriteAtom } from '@/stores/app';
 import { useEditorDirtyStore } from '@/stores/editorDirty';
 import { EditorContextType, PivotContextType, TabContextType, useTabsStore } from '@/stores/tabs';
 import { toast } from 'sonner';
+
+export { TabTypeIcon };
 
 export interface PageTabsProps {
   items: { tab: TabContextType; children: ReactNode }[];
@@ -79,20 +78,6 @@ function TabInsertLine({ side }: { side: 'before' | 'after' }) {
     />
   );
 }
-
-export const TabTypeIcon = ({
-  type,
-  ...props
-}: { type: string } & React.ComponentProps<typeof SearchIcon>) =>
-  type == 'search' ? (
-    <SearchIcon {...props} />
-  ) : type == 'editor' ? (
-    <Code2Icon {...props} />
-  ) : type == 'pivot' ? (
-    <LayoutGridIcon {...props} />
-  ) : (
-    <TableIcon {...props} />
-  );
 
 export function TabItemContextMenu({
   tab,
@@ -652,12 +637,16 @@ export function CloseableItem({ tab, onRemove }: TabItemProps) {
         : tab.type === 'table'
           ? t`Table`
           : tab.type === 'schema'
-            ? t`Schema`
-            : tab.type === 'query'
-              ? t`Query`
-              : tab.type === 'pivot'
-                ? t`Pivot`
-                : tab.type;
+            ? tabListsFiles(tab)
+              ? t`Show file list`
+              : t`Show Database`
+            : tab.type === 'column'
+              ? t`Show columns`
+              : tab.type === 'query'
+                ? t`Query`
+                : tab.type === 'pivot'
+                  ? t`Pivot`
+                  : tab.type;
   const title =
     dirty && tab.type === 'editor'
       ? `${tab.displayName} *`
@@ -667,7 +656,11 @@ export function CloseableItem({ tab, onRemove }: TabItemProps) {
     <div className="flex items-center justify-between">
       <TitleTooltip title={`${typeLabel}: ${title}`}>
         <div className="flex">
-          <TabTypeIcon type={tab.type} className="size-4 mr-1" />
+          <TabTypeIcon
+            type={tab.type}
+            files={tabListsFiles(tab)}
+            className="size-4 mr-1"
+          />
           <div className="max-w-52 truncate">
             {dirty && tab.type === 'editor' ? (
               <span className="text-primary">*</span>
