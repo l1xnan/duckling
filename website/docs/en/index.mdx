@@ -11,7 +11,20 @@ import { HomePage } from '../../theme/components/HomePage';
   title="Browse data. Run SQL. Explore freely."
   tagline="A lightweight Tauri desktop app for browsing parquet/csv/json files and databases, with a built-in SQL editor, pivot tables, column profiling, and data export."
   primary={{ text: 'Quick Start', href: '/guide/' }}
-  secondary={{ text: 'GitHub', href: 'https://github.com/l1xnan/Duckling' }}
+  download={{
+    pending: 'Download',
+    template: 'Download for {name}',
+    menuLabel: 'Choose a platform',
+    options: [
+      { id: 'windows', label: 'Windows' },
+      { id: 'windows-msi', label: 'Windows (MSI)' },
+      { id: 'mac-arm', label: 'macOS (Apple Silicon)' },
+      { id: 'mac-intel', label: 'macOS (Intel)' },
+      { id: 'linux-appimage', label: 'Linux (AppImage)' },
+      { id: 'linux-deb', label: 'Linux (.deb)' },
+      { id: 'linux-rpm', label: 'Linux (.rpm)' },
+    ],
+  }}
   imageAlt="Duckling SQL editor and result grid"
   sourcesLabel="Works with"
   sources={[

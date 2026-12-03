@@ -11,7 +11,20 @@ import { HomePage } from '../../theme/components/HomePage';
   title="浏览数据，运行 SQL，自由探索"
   tagline="基于 Tauri 的轻量级桌面应用，用于浏览 parquet/csv/json 文件与数据库数据，内置 SQL 编辑器、透视表、列画像与数据导出。"
   primary={{ text: '快速开始', href: './guide/' }}
-  secondary={{ text: 'GitHub', href: 'https://github.com/l1xnan/Duckling' }}
+  download={{
+    pending: '下载',
+    template: '下载 {name}',
+    menuLabel: '选择平台',
+    options: [
+      { id: 'windows', label: 'Windows' },
+      { id: 'windows-msi', label: 'Windows (MSI)' },
+      { id: 'mac-arm', label: 'macOS (Apple Silicon)' },
+      { id: 'mac-intel', label: 'macOS (Intel)' },
+      { id: 'linux-appimage', label: 'Linux (AppImage)' },
+      { id: 'linux-deb', label: 'Linux (.deb)' },
+      { id: 'linux-rpm', label: 'Linux (.rpm)' },
+    ],
+  }}
   imageAlt="Duckling 的 SQL 编辑器与结果网格"
   sourcesLabel="支持"
   sources={[
