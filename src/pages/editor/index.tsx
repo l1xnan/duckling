@@ -577,8 +577,13 @@ export default function Editor({ context }: { context: EditorContextType }) {
     ],
   );
 
-  const handleClick = async (action?: string) => {
-    const got = getStmt({ previewCte: true });
+  const handleClick = async (
+    action?: string,
+    override?: { stmt: string; sourceRange: SqlSourceRange },
+  ) => {
+    const got = override
+      ? { ...override, cteName: undefined }
+      : getStmt({ previewCte: true });
     if (!got?.stmt?.trim()) {
       toast.error(t`Empty SQL`);
       return;
@@ -623,7 +628,7 @@ export default function Editor({ context }: { context: EditorContextType }) {
             writeSqlToEditor(
               next,
               sourceRange,
-              !!ref.current?.hasSelection(),
+              !!override || !!ref.current?.hasSelection(),
             );
             expandSource = next;
             overrides = undefined;
@@ -731,6 +736,9 @@ export default function Editor({ context }: { context: EditorContextType }) {
               functions: db?.functions?.map((f) => f.name),
             }}
             onRun={handleClick}
+            onRunStatement={(stmt, sourceRange) => {
+              void handleClick(undefined, { stmt, sourceRange });
+            }}
             statementSplitEnabled={splitStatements}
             onMount={(editor) => {
               syncSelectionState();

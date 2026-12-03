@@ -142,7 +142,7 @@ msgstr "Add SQL select items with an alias, for example <0>a + 1 AS a1</0>. Filt
 msgid "Advanced copy"
 msgstr "Advanced copy"
 
-#: src/stores/setting.ts:570
+#: src/stores/setting.ts:580
 msgid "After operator"
 msgstr "After operator"
 
@@ -182,7 +182,7 @@ msgstr "Background"
 msgid "Base"
 msgstr "Base"
 
-#: src/stores/setting.ts:569
+#: src/stores/setting.ts:579
 msgid "Before operator"
 msgstr "Before operator"
 
@@ -231,7 +231,7 @@ msgstr "Calls the external <0>sqlfmt</0> binary via Tauri."
 #: src/pages/settings/AppSetting.tsx:1317
 #: src/pages/settings/AppSetting.tsx:1617
 #: src/pages/settings/AppSetting.tsx:1744
-#: src/pages/settings/EditorForm.tsx:257
+#: src/pages/settings/EditorForm.tsx:289
 #: src/pages/settings/SshProfilesForm.tsx:537
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:135
@@ -357,7 +357,7 @@ msgstr "Click a shortcut to record a new combination. Built-in editor and table 
 msgid "Click to update"
 msgstr "Click to update"
 
-#: src/stores/setting.ts:578
+#: src/stores/setting.ts:588
 msgid "ClickHouse"
 msgstr "ClickHouse"
 
@@ -384,11 +384,11 @@ msgstr "Close tab"
 msgid "Code"
 msgstr "Code"
 
-#: src/pages/settings/EditorForm.tsx:86
+#: src/pages/settings/EditorForm.tsx:91
 msgid "Code Font Family"
 msgstr "Code Font Family"
 
-#: src/pages/settings/EditorForm.tsx:107
+#: src/pages/settings/EditorForm.tsx:112
 msgid "Code Font Size"
 msgstr "Code Font Size"
 
@@ -750,15 +750,15 @@ msgstr "e.g. Production bastion"
 msgid "Editor"
 msgstr "Editor"
 
-#: src/pages/settings/EditorForm.tsx:219
+#: src/pages/settings/EditorForm.tsx:251
 msgid "Editor Dark Theme"
 msgstr "Editor Dark Theme"
 
-#: src/pages/settings/EditorForm.tsx:189
+#: src/pages/settings/EditorForm.tsx:221
 msgid "Editor Light Theme"
 msgstr "Editor Light Theme"
 
-#: src/pages/settings/EditorForm.tsx:138
+#: src/pages/settings/EditorForm.tsx:143
 msgid "Editor Minimap"
 msgstr "Editor Minimap"
 
@@ -775,8 +775,8 @@ msgstr "elapsed: {elapsed}ms"
 #: src/pages/editor/index.tsx:358
 #: src/pages/editor/index.tsx:378
 #: src/pages/editor/index.tsx:440
-#: src/pages/editor/index.tsx:583
-#: src/pages/editor/index.tsx:638
+#: src/pages/editor/index.tsx:588
+#: src/pages/editor/index.tsx:643
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:48
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:67
 msgid "Empty SQL"
@@ -794,7 +794,7 @@ msgstr "Enable sampling"
 msgid "Enable SSH"
 msgstr "Enable SSH"
 
-#: src/pages/settings/EditorForm.tsx:162
+#: src/pages/settings/EditorForm.tsx:194
 msgid "Enable statement split by default"
 msgstr "Enable statement split by default"
 
@@ -883,7 +883,7 @@ msgstr "Exporting…"
 msgid "Expression width"
 msgstr "Expression width"
 
-#: src/stores/setting.ts:546
+#: src/stores/setting.ts:556
 msgid "External sqlfmt CLI (dbt-oriented, via Tauri)"
 msgstr "External sqlfmt CLI (dbt-oriented, via Tauri)"
 
@@ -976,7 +976,7 @@ msgstr "Follow the system language when available; otherwise fall back to Englis
 msgid "Font size in pixels for the data table (8–32)."
 msgstr "Font size in pixels for the data table (8–32)."
 
-#: src/pages/settings/EditorForm.tsx:126
+#: src/pages/settings/EditorForm.tsx:131
 msgid "Font size in pixels for the Monaco editor (8–32)."
 msgstr "Font size in pixels for the Monaco editor (8–32)."
 
@@ -1006,7 +1006,7 @@ msgstr "Format float columns using Float precision above in new results. You can
 msgid "Format selection"
 msgstr "Format selection"
 
-#: src/components/editor/MonacoEditor.tsx:304
+#: src/components/editor/MonacoEditor.tsx:403
 msgid "Format Selection"
 msgstr "Format Selection"
 
@@ -1015,7 +1015,7 @@ msgstr "Format Selection"
 msgid "Format selection ({0})"
 msgstr "Format selection ({0})"
 
-#: src/components/editor/MonacoEditor.tsx:293
+#: src/components/editor/MonacoEditor.tsx:392
 msgid "Format SQL"
 msgstr "Format SQL"
 
@@ -1035,7 +1035,7 @@ msgstr "Function case"
 msgid "General"
 msgstr "General"
 
-#: src/stores/setting.ts:536
+#: src/stores/setting.ts:546
 msgid "General-purpose SQL formatter"
 msgstr "General-purpose SQL formatter"
 
@@ -1282,7 +1282,7 @@ msgstr "Loading fonts..."
 msgid "Logical operator newline"
 msgstr "Logical operator newline"
 
-#: src/stores/setting.ts:552
+#: src/stores/setting.ts:562
 msgid "Lower"
 msgstr "Lower"
 
@@ -1690,7 +1690,7 @@ msgstr "Pivot: query"
 msgid "Place `;` on its own line"
 msgstr "Place `;` on its own line"
 
-#: src/stores/setting.ts:577
+#: src/stores/setting.ts:587
 msgid "Polyglot (default)"
 msgstr "Polyglot (default)"
 
@@ -1711,7 +1711,7 @@ msgstr "Port"
 msgid "Preferred maximum output width in display columns."
 msgstr "Preferred maximum output width in display columns."
 
-#: src/stores/setting.ts:553
+#: src/stores/setting.ts:563
 msgid "Preserve"
 msgstr "Preserve"
 
@@ -1812,7 +1812,7 @@ msgstr "Record"
 msgid "Recover on parse errors"
 msgstr "Recover on parse errors"
 
-#: src/pages/settings/EditorForm.tsx:241
+#: src/pages/settings/EditorForm.tsx:273
 msgid "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 msgstr "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 
@@ -1936,7 +1936,8 @@ msgstr "Rows"
 msgid "Rows per page for newly opened data views and preview dialogs."
 msgstr "Rows per page for newly opened data views and preview dialogs."
 
-#: src/components/editor/MonacoEditor.tsx:283
+#: src/components/editor/MonacoEditor.tsx:319
+#: src/components/editor/MonacoEditor.tsx:382
 #: src/components/views/MacroRunDialog.tsx:189
 #: src/components/views/PivotWorkbench.tsx:649
 msgid "Run"
@@ -2054,7 +2055,7 @@ msgstr "Search or type a font name..."
 
 #: src/pages/settings/AppSetting.tsx:254
 #: src/pages/settings/AppSetting.tsx:275
-#: src/pages/settings/EditorForm.tsx:91
+#: src/pages/settings/EditorForm.tsx:96
 msgid "Search system fonts"
 msgstr "Search system fonts"
 
@@ -2107,8 +2108,8 @@ msgstr "Select All"
 msgid "Select databases to display"
 msgstr "Select databases to display"
 
-#: src/pages/settings/EditorForm.tsx:198
-#: src/pages/settings/EditorForm.tsx:228
+#: src/pages/settings/EditorForm.tsx:230
+#: src/pages/settings/EditorForm.tsx:260
 msgid "Select editor theme"
 msgstr "Select editor theme"
 
@@ -2171,9 +2172,13 @@ msgstr "Show *.csv"
 msgid "Show *.parquet"
 msgstr "Show *.parquet"
 
-#: src/pages/settings/EditorForm.tsx:141
+#: src/pages/settings/EditorForm.tsx:146
 msgid "Show a minimap overview on the right side of the SQL editor."
 msgstr "Show a minimap overview on the right side of the SQL editor."
+
+#: src/pages/settings/EditorForm.tsx:170
+msgid "Show a run icon in the gutter at the start of each SQL statement."
+msgstr "Show a run icon in the gutter at the start of each SQL statement."
 
 #: src/components/views/PivotDialog.tsx:87
 #: src/components/views/PivotWorkbench.tsx:673
@@ -2256,7 +2261,7 @@ msgstr "Sidebar primary foreground"
 msgid "Sidebar ring"
 msgstr "Sidebar ring"
 
-#: src/stores/setting.ts:541
+#: src/stores/setting.ts:551
 msgid "Simon Holywell's sqlstyle.guide (river alignment)"
 msgstr "Simon Holywell's sqlstyle.guide (river alignment)"
 
@@ -2406,9 +2411,13 @@ msgstr "SSH User"
 msgid "SSL"
 msgstr "SSL"
 
-#: src/stores/setting.ts:560
+#: src/stores/setting.ts:570
 msgid "Standard"
 msgstr "Standard"
+
+#: src/pages/settings/EditorForm.tsx:167
+msgid "Statement run icons"
+msgstr "Statement run icons"
 
 #: src/pages/editor/EditorToolbar.tsx:149
 msgid "Statement split: current statement"
@@ -2472,11 +2481,11 @@ msgstr "Tables"
 msgid "Tabs"
 msgstr "Tabs"
 
-#: src/stores/setting.ts:561
+#: src/stores/setting.ts:571
 msgid "Tabular left"
 msgstr "Tabular left"
 
-#: src/stores/setting.ts:562
+#: src/stores/setting.ts:572
 msgid "Tabular right"
 msgstr "Tabular right"
 
@@ -2507,7 +2516,7 @@ msgid "This will permanently delete temporary SQL \"{pendingDisplayName}\". This
 msgstr "This will permanently delete temporary SQL \"{pendingDisplayName}\". This action cannot be undone."
 
 #. placeholder {0}: statements.length
-#: src/pages/editor/index.tsx:650
+#: src/pages/editor/index.tsx:655
 msgid "This will run {0} queries. Continue?"
 msgstr "This will run {0} queries. Continue?"
 
@@ -2530,7 +2539,7 @@ msgid "Token"
 msgstr "Token"
 
 #. placeholder {0}: statements.length
-#: src/pages/editor/index.tsx:644
+#: src/pages/editor/index.tsx:649
 msgid "Too many combinations ({0}); limit is {limit}"
 msgstr "Too many combinations ({0}); limit is {limit}"
 
@@ -2592,7 +2601,7 @@ msgstr "Unknown"
 #: src/pages/settings/AppSetting.tsx:1322
 #: src/pages/settings/AppSetting.tsx:1622
 #: src/pages/settings/AppSetting.tsx:1749
-#: src/pages/settings/EditorForm.tsx:262
+#: src/pages/settings/EditorForm.tsx:294
 msgid "Update"
 msgstr "Update"
 
@@ -2612,7 +2621,7 @@ msgstr "Update source"
 msgid "Updated @vars template"
 msgstr "Updated @vars template"
 
-#: src/stores/setting.ts:551
+#: src/stores/setting.ts:561
 msgid "Upper"
 msgstr "Upper"
 
@@ -2641,7 +2650,7 @@ msgstr "Used by Format Document / Format Selection in the SQL editor."
 msgid "Used by the data table. Custom names are allowed."
 msgstr "Used by the data table. Custom names are allowed."
 
-#: src/pages/settings/EditorForm.tsx:94
+#: src/pages/settings/EditorForm.tsx:99
 msgid "Used by the Monaco SQL editor and other code viewers. Prefer monospace fonts."
 msgstr "Used by the Monaco SQL editor and other code viewers. Prefer monospace fonts."
 
@@ -2675,7 +2684,7 @@ msgstr "Views"
 msgid "WebView"
 msgstr "WebView"
 
-#: src/pages/settings/EditorForm.tsx:165
+#: src/pages/settings/EditorForm.tsx:197
 msgid "When enabled, new SQL editor tabs run and highlight only the statement at the cursor. You can still toggle this per tab from the toolbar."
 msgstr "When enabled, new SQL editor tabs run and highlight only the statement at the cursor. You can still toggle this per tab from the toolbar."
 

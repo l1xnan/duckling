@@ -142,7 +142,7 @@ msgstr "添加带别名的 SQL 选择项，例如 <0>a + 1 AS a1</0>。过滤遵
 msgid "Advanced copy"
 msgstr "高级复制"
 
-#: src/stores/setting.ts:570
+#: src/stores/setting.ts:580
 msgid "After operator"
 msgstr "运算符之后"
 
@@ -182,7 +182,7 @@ msgstr "背景"
 msgid "Base"
 msgstr "基础"
 
-#: src/stores/setting.ts:569
+#: src/stores/setting.ts:579
 msgid "Before operator"
 msgstr "运算符之前"
 
@@ -231,7 +231,7 @@ msgstr "通过 Tauri 调用外部 <0>sqlfmt</0> 可执行文件。"
 #: src/pages/settings/AppSetting.tsx:1317
 #: src/pages/settings/AppSetting.tsx:1617
 #: src/pages/settings/AppSetting.tsx:1744
-#: src/pages/settings/EditorForm.tsx:257
+#: src/pages/settings/EditorForm.tsx:289
 #: src/pages/settings/SshProfilesForm.tsx:537
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:135
@@ -357,7 +357,7 @@ msgstr "点击快捷键开始录制新组合。编辑器与表格内置快捷键
 msgid "Click to update"
 msgstr "点击更新"
 
-#: src/stores/setting.ts:578
+#: src/stores/setting.ts:588
 msgid "ClickHouse"
 msgstr "ClickHouse"
 
@@ -384,11 +384,11 @@ msgstr "关闭标签页"
 msgid "Code"
 msgstr "代码"
 
-#: src/pages/settings/EditorForm.tsx:86
+#: src/pages/settings/EditorForm.tsx:91
 msgid "Code Font Family"
 msgstr "代码字体"
 
-#: src/pages/settings/EditorForm.tsx:107
+#: src/pages/settings/EditorForm.tsx:112
 msgid "Code Font Size"
 msgstr "代码字体大小"
 
@@ -750,15 +750,15 @@ msgstr "例如：生产跳板机"
 msgid "Editor"
 msgstr "编辑器"
 
-#: src/pages/settings/EditorForm.tsx:219
+#: src/pages/settings/EditorForm.tsx:251
 msgid "Editor Dark Theme"
 msgstr "编辑器深色主题"
 
-#: src/pages/settings/EditorForm.tsx:189
+#: src/pages/settings/EditorForm.tsx:221
 msgid "Editor Light Theme"
 msgstr "编辑器浅色主题"
 
-#: src/pages/settings/EditorForm.tsx:138
+#: src/pages/settings/EditorForm.tsx:143
 msgid "Editor Minimap"
 msgstr "编辑器缩略图"
 
@@ -775,8 +775,8 @@ msgstr "耗时：{elapsed}ms"
 #: src/pages/editor/index.tsx:358
 #: src/pages/editor/index.tsx:378
 #: src/pages/editor/index.tsx:440
-#: src/pages/editor/index.tsx:583
-#: src/pages/editor/index.tsx:638
+#: src/pages/editor/index.tsx:588
+#: src/pages/editor/index.tsx:643
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:48
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:67
 msgid "Empty SQL"
@@ -794,7 +794,7 @@ msgstr "启用采样"
 msgid "Enable SSH"
 msgstr "启用 SSH"
 
-#: src/pages/settings/EditorForm.tsx:162
+#: src/pages/settings/EditorForm.tsx:194
 msgid "Enable statement split by default"
 msgstr "默认启用语句分割"
 
@@ -883,7 +883,7 @@ msgstr "正在导出…"
 msgid "Expression width"
 msgstr "表达式宽度"
 
-#: src/stores/setting.ts:546
+#: src/stores/setting.ts:556
 msgid "External sqlfmt CLI (dbt-oriented, via Tauri)"
 msgstr "外部 sqlfmt CLI（面向 dbt，经由 Tauri）"
 
@@ -976,7 +976,7 @@ msgstr "有可用的系统语言时跟随系统，否则回退到 English。"
 msgid "Font size in pixels for the data table (8–32)."
 msgstr "数据表字体大小（像素，8–32）。"
 
-#: src/pages/settings/EditorForm.tsx:126
+#: src/pages/settings/EditorForm.tsx:131
 msgid "Font size in pixels for the Monaco editor (8–32)."
 msgstr "Monaco 编辑器字体大小（像素，8–32）。"
 
@@ -1006,7 +1006,7 @@ msgstr "在新结果中按上方的浮点精度格式化浮点列；仍可在各
 msgid "Format selection"
 msgstr "格式化选区"
 
-#: src/components/editor/MonacoEditor.tsx:304
+#: src/components/editor/MonacoEditor.tsx:403
 msgid "Format Selection"
 msgstr "格式化选区"
 
@@ -1015,7 +1015,7 @@ msgstr "格式化选区"
 msgid "Format selection ({0})"
 msgstr "格式化选区（{0}）"
 
-#: src/components/editor/MonacoEditor.tsx:293
+#: src/components/editor/MonacoEditor.tsx:392
 msgid "Format SQL"
 msgstr "格式化 SQL"
 
@@ -1035,7 +1035,7 @@ msgstr "函数大小写"
 msgid "General"
 msgstr "通用"
 
-#: src/stores/setting.ts:536
+#: src/stores/setting.ts:546
 msgid "General-purpose SQL formatter"
 msgstr "通用 SQL 格式化器"
 
@@ -1282,7 +1282,7 @@ msgstr "正在加载字体…"
 msgid "Logical operator newline"
 msgstr "逻辑运算符换行"
 
-#: src/stores/setting.ts:552
+#: src/stores/setting.ts:562
 msgid "Lower"
 msgstr "小写"
 
@@ -1690,7 +1690,7 @@ msgstr "透视：查询"
 msgid "Place `;` on its own line"
 msgstr "将 `;` 单独放在一行"
 
-#: src/stores/setting.ts:577
+#: src/stores/setting.ts:587
 msgid "Polyglot (default)"
 msgstr "Polyglot（默认）"
 
@@ -1711,7 +1711,7 @@ msgstr "端口"
 msgid "Preferred maximum output width in display columns."
 msgstr "首选最大输出宽度（按显示列计）。"
 
-#: src/stores/setting.ts:553
+#: src/stores/setting.ts:563
 msgid "Preserve"
 msgstr "保持原样"
 
@@ -1812,7 +1812,7 @@ msgstr "记录"
 msgid "Recover on parse errors"
 msgstr "解析错误时恢复"
 
-#: src/pages/settings/EditorForm.tsx:241
+#: src/pages/settings/EditorForm.tsx:273
 msgid "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 msgstr "参考：<0>Shiki TextMate Grammar & Theme Playground</0>。"
 
@@ -1936,7 +1936,8 @@ msgstr "行维"
 msgid "Rows per page for newly opened data views and preview dialogs."
 msgstr "新打开的数据视图与预览对话框的每页行数。"
 
-#: src/components/editor/MonacoEditor.tsx:283
+#: src/components/editor/MonacoEditor.tsx:319
+#: src/components/editor/MonacoEditor.tsx:382
 #: src/components/views/MacroRunDialog.tsx:189
 #: src/components/views/PivotWorkbench.tsx:649
 msgid "Run"
@@ -2054,7 +2055,7 @@ msgstr "搜索或输入字体名称…"
 
 #: src/pages/settings/AppSetting.tsx:254
 #: src/pages/settings/AppSetting.tsx:275
-#: src/pages/settings/EditorForm.tsx:91
+#: src/pages/settings/EditorForm.tsx:96
 msgid "Search system fonts"
 msgstr "搜索系统字体"
 
@@ -2107,8 +2108,8 @@ msgstr "全选"
 msgid "Select databases to display"
 msgstr "选择要显示的数据库"
 
-#: src/pages/settings/EditorForm.tsx:198
-#: src/pages/settings/EditorForm.tsx:228
+#: src/pages/settings/EditorForm.tsx:230
+#: src/pages/settings/EditorForm.tsx:260
 msgid "Select editor theme"
 msgstr "选择编辑器主题"
 
@@ -2171,9 +2172,13 @@ msgstr "显示 *.csv"
 msgid "Show *.parquet"
 msgstr "显示 *.parquet"
 
-#: src/pages/settings/EditorForm.tsx:141
+#: src/pages/settings/EditorForm.tsx:146
 msgid "Show a minimap overview on the right side of the SQL editor."
 msgstr "在 SQL 编辑器右侧显示代码缩略图。"
+
+#: src/pages/settings/EditorForm.tsx:170
+msgid "Show a run icon in the gutter at the start of each SQL statement."
+msgstr "在每条 SQL 语句首行的行号旁显示运行图标。"
 
 #: src/components/views/PivotDialog.tsx:87
 #: src/components/views/PivotWorkbench.tsx:673
@@ -2256,7 +2261,7 @@ msgstr "侧边栏主色前景"
 msgid "Sidebar ring"
 msgstr "侧边栏焦点环"
 
-#: src/stores/setting.ts:541
+#: src/stores/setting.ts:551
 msgid "Simon Holywell's sqlstyle.guide (river alignment)"
 msgstr "Simon Holywell 的 sqlstyle.guide（河式对齐）"
 
@@ -2406,9 +2411,13 @@ msgstr "SSH 用户"
 msgid "SSL"
 msgstr "SSL"
 
-#: src/stores/setting.ts:560
+#: src/stores/setting.ts:570
 msgid "Standard"
 msgstr "标准"
+
+#: src/pages/settings/EditorForm.tsx:167
+msgid "Statement run icons"
+msgstr "语句运行图标"
 
 #: src/pages/editor/EditorToolbar.tsx:149
 msgid "Statement split: current statement"
@@ -2472,11 +2481,11 @@ msgstr "表"
 msgid "Tabs"
 msgstr "标签页"
 
-#: src/stores/setting.ts:561
+#: src/stores/setting.ts:571
 msgid "Tabular left"
 msgstr "左对齐表格"
 
-#: src/stores/setting.ts:562
+#: src/stores/setting.ts:572
 msgid "Tabular right"
 msgstr "右对齐表格"
 
@@ -2507,7 +2516,7 @@ msgid "This will permanently delete temporary SQL \"{pendingDisplayName}\". This
 msgstr "将永久删除临时 SQL “{pendingDisplayName}”。此操作无法撤销。"
 
 #. placeholder {0}: statements.length
-#: src/pages/editor/index.tsx:650
+#: src/pages/editor/index.tsx:655
 msgid "This will run {0} queries. Continue?"
 msgstr "将执行 {0} 条查询，是否继续？"
 
@@ -2530,7 +2539,7 @@ msgid "Token"
 msgstr "令牌"
 
 #. placeholder {0}: statements.length
-#: src/pages/editor/index.tsx:644
+#: src/pages/editor/index.tsx:649
 msgid "Too many combinations ({0}); limit is {limit}"
 msgstr "组合过多（{0}）；上限为 {limit}"
 
@@ -2592,7 +2601,7 @@ msgstr "未知"
 #: src/pages/settings/AppSetting.tsx:1322
 #: src/pages/settings/AppSetting.tsx:1622
 #: src/pages/settings/AppSetting.tsx:1749
-#: src/pages/settings/EditorForm.tsx:262
+#: src/pages/settings/EditorForm.tsx:294
 msgid "Update"
 msgstr "更新"
 
@@ -2612,7 +2621,7 @@ msgstr "更新源"
 msgid "Updated @vars template"
 msgstr "已更新 @vars 模板"
 
-#: src/stores/setting.ts:551
+#: src/stores/setting.ts:561
 msgid "Upper"
 msgstr "大写"
 
@@ -2641,7 +2650,7 @@ msgstr "供 SQL 编辑器中的「格式化文档 / 格式化选区」使用。"
 msgid "Used by the data table. Custom names are allowed."
 msgstr "用于数据表格。也可以填写自定义字体名。"
 
-#: src/pages/settings/EditorForm.tsx:94
+#: src/pages/settings/EditorForm.tsx:99
 msgid "Used by the Monaco SQL editor and other code viewers. Prefer monospace fonts."
 msgstr "用于 Monaco SQL 编辑器及其他代码查看器，建议选择等宽字体。"
 
@@ -2675,7 +2684,7 @@ msgstr "视图"
 msgid "WebView"
 msgstr "WebView"
 
-#: src/pages/settings/EditorForm.tsx:165
+#: src/pages/settings/EditorForm.tsx:197
 msgid "When enabled, new SQL editor tabs run and highlight only the statement at the cursor. You can still toggle this per tab from the toolbar."
 msgstr "启用后，新建的 SQL 编辑器标签页将默认只运行并高亮光标所在的语句。仍可在工具栏中按标签页单独切换。"
 

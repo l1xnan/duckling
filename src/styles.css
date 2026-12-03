@@ -109,3 +109,15 @@ body .monaco-editor .sql-current-statement-top {
 body .monaco-editor .sql-current-statement-bottom {
   border-bottom: 1px solid color-mix(in oklch, var(--primary) 45%, transparent);
 }
+
+body .monaco-editor .sql-run-glyph {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%233c9f40' d='M5 2.8v10.4L13.2 8z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
+}
+
+body .monaco-editor .sql-run-glyph:hover {
+  background-color: color-mix(in srgb, #3c9f40 16%, transparent);
+}

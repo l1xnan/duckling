@@ -6,6 +6,7 @@ import {
   findStatementAtOffset,
   splitSqlBySemicolon,
   splitSqlStatements,
+  statementGutterAnchors,
   statementHighlightBounds,
 } from '@/lib/sql/splitStatements';
 
@@ -299,5 +300,34 @@ from read_parquet('/tmp/example/*_error.parquet', union_by_name = True)
     expect(slice?.text).toContain('pivot rank');
     expect(slice?.text).toContain('# note');
     expect(slice?.text).not.toContain('select distinct id');
+  });
+});
+
+describe('statementGutterAnchors', () => {
+  function positionAt(sql: string) {
+    return (offset: number) => ({
+      lineNumber: sql.slice(0, offset).split('\n').length,
+    });
+  }
+
+  it('anchors each statement on the line its text starts', () => {
+    const sql = 'SELECT 1;\n\n  SELECT 2';
+    const anchors = statementGutterAnchors(
+      splitSqlBySemicolon(sql),
+      positionAt(sql),
+    );
+    expect(anchors.map((a) => a.lineNumber)).toEqual([1, 3]);
+    expect(anchors.map((a) => a.slice.text)).toEqual(['SELECT 1', 'SELECT 2']);
+  });
+
+  it('keeps one anchor when two statements share a line', () => {
+    const sql = 'SELECT 1; SELECT 2';
+    const anchors = statementGutterAnchors(
+      splitSqlBySemicolon(sql),
+      positionAt(sql),
+    );
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]?.lineNumber).toBe(1);
+    expect(anchors[0]?.slice.text).toBe('SELECT 1');
   });
 });

@@ -434,3 +434,29 @@ export function statementHighlightBounds(
     endColumn: maxCol,
   };
 }
+
+export type StatementGutterAnchor = {
+  lineNumber: number;
+  slice: SqlStatementSlice;
+};
+
+/** One run-gutter anchor per line, on the first statement that starts there. */
+export function statementGutterAnchors(
+  slices: SqlStatementSlice[],
+  positionAt: (offset: number) => { lineNumber: number },
+): StatementGutterAnchor[] {
+  const seen = new Set<number>();
+  const anchors: StatementGutterAnchor[] = [];
+  for (const slice of slices) {
+    if (!slice.text) {
+      continue;
+    }
+    const lineNumber = positionAt(slice.trimmedStart).lineNumber;
+    if (seen.has(lineNumber)) {
+      continue;
+    }
+    seen.add(lineNumber);
+    anchors.push({ lineNumber, slice });
+  }
+  return anchors;
+}

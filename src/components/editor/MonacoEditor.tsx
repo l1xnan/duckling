@@ -20,7 +20,10 @@ import { i18n } from '@/i18n';
 import { cursorStateFromMonaco } from '@/lib/editorCursorFormat';
 import {
   findStatementAtOffset,
+  splitSqlBySemicolon,
+  statementGutterAnchors,
   statementHighlightBounds,
+  statementSliceToSourceRange,
 } from '@/lib/sql/splitStatements';
 import { DialectType } from '@/stores/dbList';
 import { useEditorCursorStore } from '@/stores/editorCursor';
@@ -30,6 +33,7 @@ import {
   useCodeFontFamily,
   useCodeFontSize,
   useEditorTheme,
+  useShowStatementRunIcons,
 } from '@/stores/setting';
 
 export interface EditorRef {
@@ -49,6 +53,16 @@ const MonacoEditor = forwardRef<
     completeMeta?: CompleteMetaType;
     dialect?: DialectType;
     onRun: () => void;
+    /** Run one statement from its gutter icon, ignoring selection and CTE preview. */
+    onRunStatement?: (
+      stmt: string,
+      sourceRange: {
+        startLineNumber: number;
+        startColumn: number;
+        endLineNumber: number;
+        endColumn: number;
+      },
+    ) => void;
     /** When set, cursor/selection is published for the status bar. */
     editorId?: string;
     /** When false, the editor tab is hidden; used to save/restore scroll. */
@@ -63,6 +77,7 @@ const MonacoEditor = forwardRef<
     editorId,
     editorActive = true,
     statementSplitEnabled = false,
+    onRunStatement,
     ...props
   },
   ref: ForwardedRef<EditorRef>,
@@ -78,6 +93,12 @@ const MonacoEditor = forwardRef<
   > | null>(null);
   const statementSplitEnabledRef = useRef(statementSplitEnabled);
   statementSplitEnabledRef.current = statementSplitEnabled;
+  const showRunIcons = useShowStatementRunIcons();
+  const showRunIconsRef = useRef(showRunIcons);
+  showRunIconsRef.current = showRunIcons;
+  const onRunStatementRef = useRef(onRunStatement);
+  onRunStatementRef.current = onRunStatement;
+  const refreshRunGlyphsRef = useRef<(() => void) | null>(null);
   const editorActiveRef = useRef(editorActive);
   editorActiveRef.current = editorActive;
 
@@ -278,6 +299,84 @@ const MonacoEditor = forwardRef<
       });
     }
 
+    const runGlyphs = editor.createDecorationsCollection([]);
+    const runGlyphsByLine = new Map<
+      number,
+      ReturnType<typeof splitSqlBySemicolon>[number]
+    >();
+    let glyphRaf = 0;
+    const updateRunGlyphs = () => {
+      const model = editor.getModel();
+      runGlyphsByLine.clear();
+      if (!showRunIconsRef.current || !model) {
+        runGlyphs.clear();
+        return;
+      }
+      const sql = model.getValue();
+      const anchors = statementGutterAnchors(splitSqlBySemicolon(sql), (offset) =>
+        model.getPositionAt(offset),
+      );
+      const hover = i18n._(msg`Run`);
+      runGlyphs.set(
+        anchors.map((anchor) => {
+          runGlyphsByLine.set(anchor.lineNumber, anchor.slice);
+          return {
+            range: new monaco.Range(anchor.lineNumber, 1, anchor.lineNumber, 1),
+            options: {
+              glyphMarginClassName: 'sql-run-glyph',
+              glyphMarginHoverMessage: { value: hover },
+              stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
+            },
+          };
+        }),
+      );
+    };
+    const scheduleRunGlyphs = () => {
+      if (glyphRaf) {
+        cancelAnimationFrame(glyphRaf);
+      }
+      glyphRaf = requestAnimationFrame(() => {
+        glyphRaf = 0;
+        updateRunGlyphs();
+      });
+    };
+    refreshRunGlyphsRef.current = updateRunGlyphs;
+    updateRunGlyphs();
+    const glyphContent = editor.onDidChangeModelContent(scheduleRunGlyphs);
+    const glyphMouse = editor.onMouseDown((e) => {
+      const targetEl = e.target.element;
+      const hit =
+        targetEl?.classList.contains('sql-run-glyph') ||
+        !!targetEl?.closest('.sql-run-glyph');
+      if (!hit) {
+        return;
+      }
+      const line = e.target.position?.lineNumber ?? e.target.range?.startLineNumber;
+      const slice = line ? runGlyphsByLine.get(line) : undefined;
+      const model = editor.getModel();
+      if (!slice || !model) {
+        return;
+      }
+      e.event.preventDefault();
+      e.event.stopPropagation();
+      onRunStatementRef.current?.(
+        slice.text,
+        statementSliceToSourceRange(model, slice),
+      );
+    });
+    editor.onDidDispose(() => {
+      if (glyphRaf) {
+        cancelAnimationFrame(glyphRaf);
+      }
+      glyphContent.dispose();
+      glyphMouse.dispose();
+      runGlyphs.clear();
+      runGlyphsByLine.clear();
+      if (refreshRunGlyphsRef.current === updateRunGlyphs) {
+        refreshRunGlyphsRef.current = null;
+      }
+    });
+
     editor.addAction({
       id: `${instanceId.current}.run`,
       label: i18n._(msg`Run`),
@@ -368,8 +467,10 @@ const MonacoEditor = forwardRef<
       fontFamily: codeFontFamily,
       fontSize: codeFontSize,
       minimap: { enabled: codeEditorMinimap },
+      glyphMargin: showRunIcons,
     });
-  }, [codeFontFamily, codeFontSize, codeEditorMinimap, editorRef]);
+    refreshRunGlyphsRef.current?.();
+  }, [codeFontFamily, codeFontSize, codeEditorMinimap, showRunIcons, editorRef]);
 
   return (
     <Editor
@@ -392,6 +493,7 @@ const MonacoEditor = forwardRef<
           verticalScrollbarSize: 10,
           horizontalScrollbarSize: 10,
         },
+        glyphMargin: showRunIcons,
         ...props.options,
       }}
       beforeMount={handleBeforeMount}

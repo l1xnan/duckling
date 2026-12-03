@@ -210,6 +210,7 @@ Click the **statement split** button (forked-arrows icon) next to Run:
 | **On** | Execute only the statement at the cursor | Rectangle around that statement (width follows the widest line of text, not full editor width) |
 
 - With a **non-empty selection**, the selection is executed (toggle ignored), except a single CTE identifier, which previews that CTE.
+- When **Statement run icons** is enabled in Editor settings (off by default), the gutter run icon at the first line of each statement executes that statement. It ignores this toggle and does not preview a CTE.
 - Toggle state applies to the current editor tab; refreshing the app resets to off.
 
 ### How statements are bounded

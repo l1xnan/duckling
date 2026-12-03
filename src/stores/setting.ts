@@ -140,6 +140,8 @@ export type SettingState = {
   code_font_size?: number;
   /** Whether Monaco shows the minimap. Default true. */
   code_editor_minimap?: boolean;
+  /** Whether the SQL editor shows a gutter run icon on each statement. Default false. */
+  show_statement_run_icons?: boolean;
   auto_update?: boolean;
   proxy?: string;
   debug?: string;
@@ -251,6 +253,7 @@ export const defaultSettings: SettingState = {
   code_font_family: "Consolas, 'Courier New', monospace",
   code_font_size: 13,
   code_editor_minimap: true,
+  show_statement_run_icons: false,
   main_font_family: [
     '-apple-system, BlinkMacSystemFont, PingFang SC, Hiragino Sans GB',
     'Segoe WPC, Segoe UI, Microsoft YaHei',
@@ -503,6 +506,13 @@ export const useCodeFontSize = () =>
 export const useCodeEditorMinimap = () =>
   useSettingStore(
     (s) => s.code_editor_minimap ?? defaultSettings.code_editor_minimap!,
+  );
+
+export const useShowStatementRunIcons = () =>
+  useSettingStore(
+    (s) =>
+      s.show_statement_run_icons ??
+      defaultSettings.show_statement_run_icons!,
   );
 
 export const useAutoUpdate = () => useSettingStore((s) => s.auto_update);

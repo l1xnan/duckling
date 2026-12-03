@@ -42,6 +42,7 @@ type EditorSettings = Pick<
   | 'code_font_family'
   | 'code_font_size'
   | 'code_editor_minimap'
+  | 'show_statement_run_icons'
   | 'default_statement_split'
   | 'editor_theme'
 >;
@@ -56,6 +57,9 @@ export function EditorForm() {
       code_font_size: settings.code_font_size ?? defaultSettings.code_font_size,
       code_editor_minimap:
         settings.code_editor_minimap ?? defaultSettings.code_editor_minimap,
+      show_statement_run_icons:
+        settings.show_statement_run_icons ??
+        defaultSettings.show_statement_run_icons,
       default_statement_split:
         settings.default_statement_split ?? defaultSettings.default_statement_split,
       editor_theme: settings.editor_theme ?? defaultSettings.editor_theme,
@@ -68,6 +72,7 @@ export function EditorForm() {
       code_font_family: data.code_font_family,
       code_font_size: data.code_font_size,
       code_editor_minimap: data.code_editor_minimap ?? true,
+      show_statement_run_icons: data.show_statement_run_icons ?? false,
       default_statement_split: data.default_statement_split ?? false,
       editor_theme: data.editor_theme,
     }));
@@ -146,6 +151,33 @@ export function EditorForm() {
                 <FormControl>
                   <Switch
                     checked={field.value ?? true}
+                    onCheckedChange={field.onChange}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="show_statement_run_icons"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center justify-between gap-4 rounded-lg border p-3">
+                <div className="space-y-0.5">
+                  <FormLabel>
+                    <Trans>Statement run icons</Trans>
+                  </FormLabel>
+                  <FormDescription>
+                    <Trans>
+                      Show a run icon in the gutter at the start of each SQL
+                      statement.
+                    </Trans>
+                  </FormDescription>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={
+                      field.value ?? defaultSettings.show_statement_run_icons
+                    }
                     onCheckedChange={field.onChange}
                   />
                 </FormControl>
