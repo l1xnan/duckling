@@ -41,6 +41,7 @@ import {
 } from '@/components/custom/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/custom/ui/tabs';
+import { resolveSchemaRefreshMinutes } from '@/lib/schemaRefresh';
 import { DialectConfig, DialectType, useDBListStore } from '@/stores/dbList';
 import { useSshProfileStore } from '@/stores/sshProfileList';
 import { TreeNode } from '@/types';
@@ -51,6 +52,8 @@ import { toast } from 'sonner';
 export type ConnectionFormValues = DialectConfig & {
   displayName?: string;
   visibleDatabases?: string[];
+  /** Minutes between automatic catalog refreshes. `0` means off. */
+  schemaRefreshMinutes?: number;
 };
 
 /** Derive a default connection name from the current form / config fields. */
@@ -98,7 +101,12 @@ export function resolveConnectionDisplayName(
 }
 
 export function toDialectConfig(values: ConnectionFormValues): DialectConfig {
-  const { displayName: _name, visibleDatabases: _visible, ...configFields } = values;
+  const {
+    displayName: _name,
+    visibleDatabases: _visible,
+    schemaRefreshMinutes: _refresh,
+    ...configFields
+  } = values;
   return configFields as DialectConfig;
 }
 
@@ -263,6 +271,42 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
                       placeholder={namePlaceholder}
                     />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="schemaRefreshMinutes"
+              render={({ field }) => (
+                <FormItem className="w-[62.5%]">
+                  <div className="flex items-center">
+                    <FormLabel className="w-2/5 mr-2 mt-2">
+                      <Trans>Refresh databases and tables (minutes)</Trans>
+                    </FormLabel>
+                    <FormControl className="w-3/5">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={24 * 60}
+                        value={field.value ?? 0}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          field.onChange(
+                            Number.isFinite(n)
+                              ? resolveSchemaRefreshMinutes(n)
+                              : 0,
+                          );
+                        }}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormDescription className="pl-[40%] text-xs text-muted-foreground">
+                    <Trans>
+                      Use 0 to keep the current list. A positive number reloads
+                      databases, schemas, and tables on that interval.
+                    </Trans>
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -1115,6 +1159,7 @@ export function DatabaseDialog() {
       disable_ssl: true,
       displayName: '',
       dialect: undefined,
+      schemaRefreshMinutes: 0,
     },
   });
   const appendDB = useDBListStore((state) => state.append);
@@ -1129,13 +1174,21 @@ export function DatabaseDialog() {
       dialect: config.dialect,
       config,
       displayName,
+      schemaRefreshMinutes: resolveSchemaRefreshMinutes(
+        values.schemaRefreshMinutes,
+      ),
       data: { name: displayName, path: displayName } as TreeNode,
       loading: true,
     };
     // Await register so registry is ready before tree refresh.
     await appendDB(initData);
     setOpen(false);
-    form.reset({ disable_ssl: true, displayName: '', dialect: undefined });
+    form.reset({
+      disable_ssl: true,
+      displayName: '',
+      dialect: undefined,
+      schemaRefreshMinutes: 0,
+    });
     await updateDB(id, config);
   }
 

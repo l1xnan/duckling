@@ -11,6 +11,7 @@ import {
   normalizeDialectConfig,
   stripSecrets,
 } from '@/lib/connectionConfig';
+import { resolveSchemaRefreshMinutes } from '@/lib/schemaRefresh';
 import {
   ConnectionFormValues,
   DatabaseForm,
@@ -39,6 +40,9 @@ export function ConfigDialog({
           ...stripSecrets(normalizeDialectConfig(db.config)),
           displayName: db.displayName,
           visibleDatabases: db.visibleDatabases,
+          schemaRefreshMinutes: resolveSchemaRefreshMinutes(
+            db.schemaRefreshMinutes,
+          ),
         }
       : undefined,
   });
@@ -50,10 +54,19 @@ export function ConfigDialog({
             ...stripSecrets(normalizeDialectConfig(db.config)),
             displayName: db.displayName,
             visibleDatabases: db.visibleDatabases,
+            schemaRefreshMinutes: resolveSchemaRefreshMinutes(
+              db.schemaRefreshMinutes,
+            ),
           }
         : undefined,
     );
-  }, [db?.id, db?.displayName, db?.visibleDatabases, form]);
+  }, [
+    db?.id,
+    db?.displayName,
+    db?.visibleDatabases,
+    db?.schemaRefreshMinutes,
+    form,
+  ]);
 
   async function handleSubmit(values: ConnectionFormValues) {
     try {
@@ -64,12 +77,14 @@ export function ConfigDialog({
       if (nextName && nextName !== db!.displayName) {
         rename(db!.id, nextName);
       }
-      // Save visibleDatabases filter
-      if (values.visibleDatabases !== undefined) {
-        useDBListStore.getState().update(db!.id, {
-          visibleDatabases: values.visibleDatabases,
-        });
-      }
+      useDBListStore.getState().update(db!.id, {
+        ...(values.visibleDatabases !== undefined
+          ? { visibleDatabases: values.visibleDatabases }
+          : {}),
+        schemaRefreshMinutes: resolveSchemaRefreshMinutes(
+          values.schemaRefreshMinutes,
+        ),
+      });
       props.onOpenChange?.(false);
     } catch (error) {
       console.error(error);

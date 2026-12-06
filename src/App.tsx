@@ -19,6 +19,7 @@ import Home from './Home';
 import { ColorThemeApplicator } from './hooks/use-color-theme';
 import { ThemeProvider } from './hooks/theme-provider';
 import { useMemoryDiagnostics } from './hooks/useMemoryDiagnostics';
+import { useSchemaRefresh } from './hooks/useSchemaRefresh';
 
 function App() {
   const tableFontFamily = useTableFontFamily();
@@ -28,6 +29,7 @@ function App() {
     (s) => s.session_idle_ttl_minutes,
   );
   useMemoryDiagnostics();
+  useSchemaRefresh();
 
   useEffect(() => {
     const rootElement = document.documentElement;

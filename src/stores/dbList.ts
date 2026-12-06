@@ -15,6 +15,7 @@ import {
   syncConnectionsBackend,
   unregisterConnectionBackend,
 } from '@/lib/connectionRef';
+import { resolveSchemaRefreshMinutes } from '@/lib/schemaRefresh';
 import { removeTreeNode } from '@/lib/treeNode';
 import { TreeNode } from '@/types';
 
@@ -146,6 +147,10 @@ export type DBType = {
   loading?: boolean;
   /** List of database names to display (whitelist filter). */
   visibleDatabases?: string[];
+  /**
+   * Minutes between automatic catalog refreshes. `0` or omitted means off.
+   */
+  schemaRefreshMinutes?: number;
 };
 
 export type PersistedConnection = {
@@ -154,6 +159,8 @@ export type PersistedConnection = {
   displayName: string;
   config?: DialectConfig;
   visibleDatabases?: string[];
+  /** Minutes between automatic catalog refreshes. `0` means off. */
+  schemaRefreshMinutes?: number;
 };
 
 type DBListState = {
@@ -173,7 +180,11 @@ type DBListAction = {
     config: DialectConfig,
     options?: { clearSecrets?: boolean },
   ) => Promise<void>;
-  updateByConfig: (id: string, config: DialectConfig) => Promise<void>;
+  updateByConfig: (
+    id: string,
+    config: DialectConfig,
+    options?: { silent?: boolean },
+  ) => Promise<void>;
   importConnections: (
     items: Array<{
       id: string;
@@ -432,7 +443,7 @@ export const useDBListStore = create<DBListStore>()(
           ),
         })),
 
-      updateByConfig: async (id: string, config: DialectConfig) => {
+      updateByConfig: async (id: string, config: DialectConfig, options) => {
         const updateDB = get().update;
         try {
           const normalized = normalizeDialectConfig(config);
@@ -449,10 +460,14 @@ export const useDBListStore = create<DBListStore>()(
           updateDB(id, { data, meta, functions, defaultDatabase, loading: false });
           await setDbCache(id, { data, meta, functions, defaultDatabase });
         } catch (error) {
-          console.error(error);
-          toast.error(
-            errorMessage(error, 'Failed to refresh connection'),
-          );
+          if (options?.silent) {
+            console.warn(error);
+          } else {
+            console.error(error);
+            toast.error(
+              errorMessage(error, 'Failed to refresh connection'),
+            );
+          }
         } finally {
           updateDB(id, { loading: false });
         }
@@ -574,6 +589,9 @@ export const useDBListStore = create<DBListStore>()(
                 ? stripSecrets(normalizeDialectConfig(db.config))
                 : undefined,
               visibleDatabases: db.visibleDatabases,
+              schemaRefreshMinutes: resolveSchemaRefreshMinutes(
+                db.schemaRefreshMinutes,
+              ),
             }),
           ),
         }) as unknown as DBListStore,
@@ -588,6 +606,9 @@ export const useDBListStore = create<DBListStore>()(
             config: db.config
               ? stripSecrets(normalizeDialectConfig(db.config))
               : undefined,
+            schemaRefreshMinutes: resolveSchemaRefreshMinutes(
+              db.schemaRefreshMinutes,
+            ),
           })),
         };
       },
