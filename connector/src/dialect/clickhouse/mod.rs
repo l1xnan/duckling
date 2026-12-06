@@ -316,6 +316,7 @@ impl ClickhouseConnection {
     } in rows.into_iter()
     {
       metadata.push(Metadata {
+        schema: None,
         database,
         table,
         columns: columns.clone(),

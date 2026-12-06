@@ -7,6 +7,7 @@ import { indexDBStorage } from './indexdb';
 export type DbCacheEntry = {
   data: TreeNode;
   meta?: Record<string, Record<string, { name: string; type: string }[]>>;
+  tableSchemas?: Record<string, Record<string, Record<string, { name: string; type: string }[]>>>;
   functions?: FunctionMetaDto[];
   defaultDatabase?: string;
   defaultSchema?: string;
@@ -38,6 +39,7 @@ export async function setDbCache(
   const value: DbCacheEntry = {
     data: entry.data,
     meta: entry.meta,
+    tableSchemas: entry.tableSchemas,
     functions: entry.functions,
     defaultDatabase: entry.defaultDatabase,
     defaultSchema: entry.defaultSchema,

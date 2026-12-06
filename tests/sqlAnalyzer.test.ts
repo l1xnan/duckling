@@ -1,33 +1,51 @@
-// tests/sqlAnalyzer.test.js
-// import _Parser, { Language, Query, SyntaxNode, Tree } from 'tree-sitter';
-// import SQL from '@l1xnan/tree-sitter-sql';
-// export class Parser extends _Parser {
-//   constructor() {
-//     super();
-//   }
-
-//   query(source: string) {
-//     return new Query(SQL as Language, source);
-//   }
-// }
-// parser = new Parser();
-// parser.setLanguage(SQL as Language);
-import { beforeAll, beforeEach, describe, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { Parser } from '@/ast';
-import { analyzeContext, formatNodeTree } from '@/ast/analyze';
-import { Node, Tree } from 'web-tree-sitter';
+import {
+  ContextType,
+  analyzeContext,
+  classifyQualifier,
+  makeSuggestions,
+  quoteIdent,
+  refineContext,
+  type CompleteMetaType,
+} from '@/ast/analyze';
+import { completionSortText } from '@/components/editor/dialectSuggestions';
 
-// --- Test Data ---
-
-type CurrentContext = {
-  sql: string;
-  tree: Tree;
-  rootNode: Node;
-  position: number;
+const meta: CompleteMetaType = {
+  defaultDatabase: 'app',
+  tables: {
+    app: {
+      users: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'name', type: 'VARCHAR' },
+      ],
+      orders: [
+        { name: 'id', type: 'INTEGER' },
+        { name: 'user_id', type: 'INTEGER' },
+      ],
+    },
+    other: {
+      logs: [{ name: 'id', type: 'INTEGER' }],
+    },
+  },
+  tableSchemas: {
+    memory: {
+      main: {
+        users: [{ name: 'id', type: 'INTEGER' }],
+      },
+      analytics: {
+        events: [{ name: 'id', type: 'BIGINT' }],
+      },
+    },
+    public: {
+      public: {
+        accounts: [{ name: 'id', type: 'INTEGER' }],
+      },
+    },
+  },
 };
 
-// --- Test Suite ---
 describe('analyzeSqlContext', () => {
   let parser: Parser;
   beforeAll(async () => {
@@ -36,111 +54,198 @@ describe('analyzeSqlContext', () => {
     );
   });
 
-  let current: CurrentContext;
-
-  beforeEach((ctx) => {
-    const sql = ctx.task.name;
-    const tree = parser.parse(sql)!;
-    const rootNode = tree!.rootNode;
+  function at(sql: string) {
     const position = sql.indexOf('_');
-    console.log('root:\n', rootNode.toString());
-    console.log(
-      'root:\n',
-      formatNodeTree(rootNode as unknown as Node, { includeText: true }),
+    return analyzeContext(parser, sql, position);
+  }
+
+  it('select * from db1._ qualifies the schema', () => {
+    const ctx = at('select * from db1._');
+    expect(ctx?.type).toBe(ContextType.TABLE);
+    expect(ctx?.qualified).toBe(true);
+    expect(ctx?.schema).toBe('db1');
+  });
+
+  it('select * from db1.schema1._ keeps catalog and schema', () => {
+    const ctx = at('select * from db1.schema1._');
+    expect(ctx?.type).toBe(ContextType.TABLE);
+    expect(ctx?.database).toBe('db1');
+    expect(ctx?.schema).toBe('schema1');
+    expect(ctx?.qualified).toBe(true);
+  });
+
+  it('select * from tbl0 join tbl1 as t1 on _ suggests columns', () => {
+    const ctx = at('select * from tbl0 join tbl1 as t1 on _');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    expect(ctx?.stmt).toBe('join_condition');
+    expect(ctx?.tablesInScope?.map((table) => table.name ?? table.alias)).toEqual(
+      expect.arrayContaining(['tbl0', 'tbl1']),
     );
-    current = {
-      sql,
-      tree,
-      rootNode,
-      position,
-    };
-  });
-  // Basic check - Vitest will ensure async tests are handled
-  it('select from _', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
-  });
-  it('select * from _', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
-  });
-  it('select _ from tbl0, tbl1 as t1, tbl2 t2', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
-  });
-  it('select t1._ from tbl0, tbl1 as t1, tbl2 t2', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
-  });
-  it('select * from tbl0 join _', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
-  });
-  it('select * from tbl0 join tbl1 as t1 on _', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
-  });
-  it('select * from tbl0 join tbl1 as t1 on t1._', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
   });
 
-  it('select * from db1._', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+  it('select * from tbl0 join tbl1 as t1 on t1._ filters to the alias', () => {
+    const ctx = at('select * from tbl0 join tbl1 as t1 on t1._');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    expect(ctx?.qualified).toBe(true);
+    expect(ctx?.tablesInScope).toHaveLength(1);
+    expect(ctx?.tablesInScope?.[0].alias).toBe('t1');
   });
 
-  it('select * from db1.schema1.tbl1 as t1, db2.tbl2, tbl3 where _', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+  it('select a as total from t group by a having _ is a having column context', () => {
+    const ctx = at('select a as total from t group by a having _');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    expect(ctx?.stmt).toBe('having');
+    expect(ctx?.selectAliases).toEqual(['total']);
   });
 
-  it('select * from tbl1, db2.tbl2 where a=1 and _', async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+  it('select a as total from t group by _ keeps the select alias', () => {
+    const ctx = at('select a as total from t group by _');
+    expect(ctx?.stmt).toBe('group_by');
+    expect(ctx?.selectAliases).toEqual(['total']);
   });
 
-  it(`select * from tbl1, '_'`, async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+  it('insert into users (_) suggests that table\'s columns', () => {
+    const ctx = at('insert into users (_)');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    expect(ctx?.stmt).toBe('insert');
+    expect(ctx?.tablesInScope?.[0].name).toBe('users');
   });
 
-  it(`select * from tbl1 order by _`, async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+  it('insert into _ suggests tables', () => {
+    const ctx = at('insert into _');
+    expect(ctx?.type).toBe(ContextType.TABLE);
+    expect(ctx?.stmt).toBe('insert');
   });
 
-  it(`select * from tbl1 where a=1 order by _`, async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+  it('update users set _ = 1 suggests columns', () => {
+    const ctx = at('update users set _ = 1');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    expect(ctx?.stmt).toBe('update');
+    expect(ctx?.tablesInScope?.[0].name).toBe('users');
   });
 
-  it(`select * from tbl1 where a=1 group by _`, async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+  it('delete from _ suggests tables', () => {
+    const ctx = at('delete from _');
+    expect(ctx?.type).toBe(ContextType.TABLE);
+    expect(ctx?.stmt).toBe('delete');
   });
-  it(`with a as (select * from _)`, async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+
+  it('delete from users where _ suggests columns of users', () => {
+    const ctx = at('delete from users where _');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    expect(ctx?.tablesInScope?.[0].name).toBe('users');
   });
-  it(`select * from  tbl _`, async () => {
-    const { sql, position } = current;
-    const sqlContext = analyzeContext(parser, sql, position);
-    console.log('sqlContext:', sqlContext);
+
+  it('with cte as (select id from users) select _ from cte exposes cte columns', () => {
+    const ctx = at('with cte as (select id from users) select _ from cte');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    const cte = ctx?.tablesInScope?.find((table) => table.name === 'cte');
+    expect(cte?.cteColumns?.map((column) => column.name)).toEqual(['id']);
+  });
+
+  it('select _ from (select id from inner_t) s stays in the subquery scope', () => {
+    const ctx = at('select _ from (select id from inner_t) s');
+    expect(ctx?.type).toBe(ContextType.COLUMN);
+    const names = ctx?.tablesInScope?.map((table) => table.name).filter(Boolean);
+    expect(names).not.toContain('inner_t');
+    const sub = ctx?.tablesInScope?.find((table) => table.alias === 's');
+    expect(sub?.cteColumns?.map((column) => column.name)).toEqual(['id']);
+  });
+
+  it('select * from users u where _ includes the alias', () => {
+    const ctx = at('select * from users u where _');
+    expect(ctx?.tablesInScope?.[0].alias).toBe('u');
+    expect(ctx?.tablesInScope?.[0].name).toBe('users');
+  });
+});
+
+describe('makeSuggestions qualifiers and columns', () => {
+  it('lists only the qualifier database after a dot', () => {
+    const items = makeSuggestions(
+      { type: ContextType.TABLE, stmt: 'from', schema: 'app', qualified: true },
+      meta,
+    );
+    expect(items.map((item) => item.label).sort()).toEqual(['orders', 'users']);
+  });
+
+  it('lists schemas when a catalog has more than one', () => {
+    const ctx = refineContext(
+      {
+        type: ContextType.TABLE,
+        stmt: 'from',
+        schema: 'memory',
+        qualified: true,
+      },
+      meta,
+    );
+    expect(ctx.type).toBe(ContextType.SCHEMA);
+    const items = makeSuggestions(ctx, meta);
+    expect(items.map((item) => item.label).sort()).toEqual(['analytics', 'main']);
+    expect(items.every((item) => item.type === ContextType.SCHEMA)).toBe(true);
+  });
+
+  it('lists tables under a non-default schema', () => {
+    const items = makeSuggestions(
+      {
+        type: ContextType.TABLE,
+        stmt: 'from',
+        schema: 'analytics',
+        qualified: true,
+      },
+      meta,
+    );
+    expect(items.map((item) => item.label)).toEqual(['events']);
+  });
+
+  it('ranks the current database ahead of other catalogs', () => {
+    const items = makeSuggestions(
+      { type: ContextType.TABLE, stmt: 'from', qualified: false },
+      meta,
+    );
+    const users = items.find((item) => item.label === 'app.users');
+    const logs = items.find((item) => item.label === 'other.logs');
+    const events = items.find((item) => item.label === 'memory.analytics.events');
+    expect(users?.sortGroup).toBe('1');
+    expect(logs?.sortGroup).toBe('2');
+    expect(events?.sortGroup).toBe('2');
+    expect(completionSortText(users!)).toBe('1-app.users');
+    expect(completionSortText(logs!)).toBe('2-other.logs');
+  });
+
+  it('qualifies ambiguous columns with the alias', () => {
+    const items = makeSuggestions(
+      {
+        type: ContextType.COLUMN,
+        stmt: 'select',
+        tablesInScope: [
+          { name: 'users', alias: 'u' },
+          { name: 'orders', alias: 'o' },
+        ],
+      },
+      meta,
+    );
+    const ids = items.filter((item) => item.label === 'id');
+    expect(ids.map((item) => item.insertText).sort()).toEqual(['o.id', 'u.id']);
+    expect(ids.map((item) => item.detail).sort()).toEqual([
+      'orders.id · INTEGER',
+      'users.id · INTEGER',
+    ]);
+    expect(items.some((item) => item.type === ContextType.ALIAS_TABLE && item.label === 'u')).toBe(
+      true,
+    );
+  });
+
+  it('quotes identifiers that need it for the dialect', () => {
+    expect(quoteIdent('user name', 'postgres')).toBe('"user name"');
+    expect(quoteIdent('user name', 'mysql')).toBe('`user name`');
+    expect(quoteIdent('id', 'postgres')).toBe('id');
+  });
+
+  it('classifies an echoed postgres schema as tables', () => {
+    expect(classifyQualifier(meta, 'public')).toEqual({
+      kind: 'tables',
+      database: 'public',
+      schema: 'public',
+    });
   });
 });

@@ -121,26 +121,28 @@ impl DuckDbSyncConnection {
 
     let rows = stmt.query_map([], |row| {
       Ok((
-        row.get::<_, String>(0)?, // database
+        row.get::<_, String>(0)?, // table_catalog
+        row.get::<_, String>(1)?, // table_schema
         row.get::<_, String>(2)?, // table_name
         row.get::<_, String>(3)?, // column_name
         row.get::<_, String>(4)?, // column_type
       ))
     })?;
 
-    let mut table_map: HashMap<(String, String), Vec<(String, String)>> = HashMap::new();
+    let mut table_map: HashMap<(String, String, String), Vec<(String, String)>> = HashMap::new();
     for row in rows {
-      let (db, table, column, r#type) = row?;
+      let (catalog, schema, table, column, r#type) = row?;
       table_map
-        .entry((db.clone(), table.clone()))
+        .entry((catalog, schema, table))
         .or_default()
         .push((column, r#type));
     }
 
     let metadata = table_map
       .into_iter()
-      .map(|((database, table), columns)| Metadata {
+      .map(|((database, schema, table), columns)| Metadata {
         database,
+        schema: Some(schema),
         table,
         columns,
       })

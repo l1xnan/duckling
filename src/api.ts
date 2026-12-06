@@ -388,27 +388,51 @@ export async function exportCsv(
 
 export type MetadataType = {
   database: string;
+  /** Schema inside `database`. Absent for dialects that key `database` by schema or catalog only. */
+  schema?: string | null;
   table: string;
   columns: [string, string][];
 };
+
+export type ColumnInfo = { name: string; type: string };
+export type TableSchemaMap = Record<string, Record<string, Record<string, ColumnInfo[]>>>;
+
+const PREFERRED_SCHEMAS = new Set(['main', 'public']);
+
+function schemaWins(schema: string | null | undefined, database: string): boolean {
+  if (!schema) return true;
+  return schema === database || PREFERRED_SCHEMAS.has(schema);
+}
 
 export type FunctionMetaDto = {
   name: string;
   kind?: string | null;
 };
 
-const convertMeta = (data: MetadataType[]) => {
-  return data.reduce(
-    (acc, { database, table, columns }) => {
-      acc[database] ??= {};
-      acc[database][table] ??= [];
-      const _columns = columns.map(([name, type]) => ({ name, type }));
-      acc[database][table].push(..._columns);
-      return acc;
-    },
-    {} as Record<string, Record<string, { name: string; type: string }[]>>,
-  );
-};
+export function convertMeta(data: MetadataType[]): {
+  tables: Record<string, Record<string, ColumnInfo[]>>;
+  tableSchemas: TableSchemaMap;
+} {
+  const tables: Record<string, Record<string, ColumnInfo[]>> = {};
+  const tableSchemas: TableSchemaMap = {};
+  const flatSchema: Record<string, string> = {};
+  for (const { database, schema, table, columns } of data) {
+    const cols = columns.map(([name, type]) => ({ name, type }));
+    if (schema) {
+      tableSchemas[database] ??= {};
+      tableSchemas[database][schema] ??= {};
+      tableSchemas[database][schema][table] = cols;
+    }
+    const previous = flatSchema[`${database}\0${table}`];
+    const replace = !previous || schemaWins(schema, database);
+    if (replace) {
+      tables[database] ??= {};
+      tables[database][table] = cols;
+      if (schema) flatSchema[`${database}\0${table}`] = schema;
+    }
+  }
+  return { tables, tableSchemas };
+}
 
 /**
  * Lightweight connectivity check (does not load full schema for SQL dialects).
@@ -477,7 +501,7 @@ export async function getDB(
     if (uniqBy(colMeta, (item) => item.database).length == 1) {
       defaultDatabase = colMeta[0].database;
     }
-    const meta = convertMeta(colMeta);
+    const { tables: meta, tableSchemas } = convertMeta(colMeta);
     return {
       id,
       dialect: full.dialect,
@@ -485,6 +509,7 @@ export async function getDB(
       // Never return plaintext secrets to frontend state.
       config: stripSecrets(full),
       meta,
+      tableSchemas,
       functions,
       displayName: tree.name,
       defaultDatabase,
@@ -502,7 +527,7 @@ export async function getDB(
   if (uniqBy(colMeta, (item) => item.database).length == 1) {
     defaultDatabase = colMeta[0].database;
   }
-  const meta = convertMeta(colMeta);
+  const { tables: meta, tableSchemas } = convertMeta(colMeta);
   const dialectName =
     'dialect' in dialect && dialect.dialect
       ? (dialect.dialect as DBType['dialect'])
@@ -516,6 +541,7 @@ export async function getDB(
         ? stripSecrets(dialect as DialectConfig)
         : undefined,
     meta,
+    tableSchemas,
     functions,
     displayName: tree.name,
     defaultDatabase,

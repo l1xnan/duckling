@@ -1,11 +1,11 @@
 ---
 title: SQL 编辑器
-description: 基于 Monaco 的编辑器，具备表/列感知自动补全、运行、格式化、EXPLAIN、书签与语句分割。
+description: 基于 Monaco 的编辑器，具备按子句补全、运行、格式化、EXPLAIN、书签与语句分割。
 ---
 
 # SQL 编辑器
 
-编辑器基于 [Monaco](https://microsoft.github.io/monaco-editor/)，具备**表/列感知的自动补全**：输入时自动提示所连数据源的表与列。
+编辑器基于 [Monaco](https://microsoft.github.io/monaco-editor/)，具备**按子句感知的自动补全**。`FROM` / `JOIN` / `INTO` 后提示表和 schema，`SELECT`、`WHERE`、`HAVING`、`ON`、`SET` 中提示列和表别名，`INSERT` 的列清单提示该表的列。`db.` 或 `schema.` 只列出下一级对象。作用域里多张表都有的列会按 `别名.列` 插入。连接 Postgres 时会加载 schema；DuckDB 会区分 catalog 和 schema，因此 `schema.table` 能对上列。
 
 ## 操作
 

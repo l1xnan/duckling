@@ -138,6 +138,8 @@ export type DBType = {
   displayName: string;
   data: TreeNode;
   meta?: Record<string, Record<string, { name: string; type: string }[]>>;
+  /** catalog → schema → table → columns. Completion only; the sidebar tree is unchanged. */
+  tableSchemas?: Record<string, Record<string, Record<string, { name: string; type: string }[]>>>;
   /** Functions reported by the connected database (editor completion). */
   functions?: FunctionMetaDto[];
   /** Non-secret connection profile only (passwords live in backend registry). */
@@ -254,6 +256,7 @@ async function hydrateCaches(list: DBType[]): Promise<DBType[]> {
       ...db,
       data: cache.data ?? db.data,
       meta: cache.meta ?? db.meta,
+      tableSchemas: cache.tableSchemas ?? db.tableSchemas,
       functions: cache.functions ?? db.functions,
       defaultDatabase: cache.defaultDatabase ?? db.defaultDatabase,
       defaultSchema: cache.defaultSchema ?? db.defaultSchema,
@@ -453,12 +456,12 @@ export const useDBListStore = create<DBListStore>()(
           await registerConnectionBackend(id, profile, secrets);
           updateDB(id, { loading: true, config: profile });
           // Query by connection id only — backend supplies credentials.
-          const { data, meta, functions, defaultDatabase } = await getDB(
+          const { data, meta, tableSchemas, functions, defaultDatabase } = await getDB(
             { connectionId: id },
             id,
           );
-          updateDB(id, { data, meta, functions, defaultDatabase, loading: false });
-          await setDbCache(id, { data, meta, functions, defaultDatabase });
+          updateDB(id, { data, meta, tableSchemas, functions, defaultDatabase, loading: false });
+          await setDbCache(id, { data, meta, tableSchemas, functions, defaultDatabase });
         } catch (error) {
           if (options?.silent) {
             console.warn(error);

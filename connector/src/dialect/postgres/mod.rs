@@ -13,7 +13,7 @@ use tokio_postgres::{Client, NoTls};
 
 use crate::dialect::Connection;
 use crate::ssh_tunnel::{DbSshConfig, SshTunnel};
-use crate::utils::{FunctionMeta, RawArrowData, Table, TreeNode};
+use crate::utils::{FunctionMeta, Metadata, RawArrowData, Table, TreeNode};
 use anyhow::{Context, anyhow};
 
 /// TLS mode for Postgres connections.
@@ -215,6 +215,36 @@ impl Connection for PostgresConnection {
 
   async fn table_row_count(&self, table: &str, r#where: &str) -> anyhow::Result<usize> {
     self._table_row_count(table, r#where).await
+  }
+
+  async fn all_columns(&self) -> anyhow::Result<Vec<Metadata>> {
+    let client = self.get_client(&self.database()).await?;
+    let sql = all_columns_sql();
+    let mut groups: HashMap<(String, String), Vec<(String, String)>> = HashMap::new();
+    for row in client.query(&sql, &[]).await? {
+      let schema: String = row
+        .try_get(0)
+        .map_err(|e| anyhow!("postgres column schema: {e}"))?;
+      let table: String = row
+        .try_get(1)
+        .map_err(|e| anyhow!("postgres column table: {e}"))?;
+      let column: String = row
+        .try_get(2)
+        .map_err(|e| anyhow!("postgres column name: {e}"))?;
+      let data_type: String = row
+        .try_get(3)
+        .map_err(|e| anyhow!("postgres column type: {e}"))?;
+      groups.entry((schema, table)).or_default().push((column, data_type));
+    }
+    Ok(groups
+      .into_iter()
+      .map(|((schema, table), columns)| Metadata {
+        database: schema.clone(),
+        schema: Some(schema),
+        table,
+        columns,
+      })
+      .collect())
   }
 
   async fn functions(&self) -> anyhow::Result<Vec<FunctionMeta>> {
@@ -540,6 +570,21 @@ fn list_tables_sql() -> String {
   )
 }
 
+fn all_columns_sql() -> String {
+  format!(
+    "
+    select
+      table_schema::text,
+      table_name::text,
+      column_name::text,
+      data_type::text
+    from information_schema.columns
+    where {USER_SCHEMA_PREDICATE}
+    order by table_schema, table_name, ordinal_position
+    "
+  )
+}
+
 fn show_schema_sql() -> String {
   format!(
     "
@@ -674,6 +719,17 @@ fn build_postgres_tree(tables: Vec<Table>) -> Vec<TreeNode> {
       }
     })
     .collect()
+}
+
+#[test]
+fn all_columns_skips_system_schemas() {
+  let sql = all_columns_sql();
+  assert!(sql.contains("table_schema::text"));
+  assert!(sql.contains("column_name::text"));
+  assert!(sql.contains("data_type::text"));
+  assert!(sql.contains("table_schema <> 'information_schema'"));
+  assert!(sql.contains("table_schema <> 'pg_catalog'"));
+  assert!(sql.contains("order by table_schema, table_name, ordinal_position"));
 }
 
 #[test]

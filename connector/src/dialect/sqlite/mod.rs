@@ -191,6 +191,7 @@ impl SqliteConnection {
       let columns = rows.flatten().collect();
       metadata.push(Metadata {
         database: String::new(),
+        schema: None,
         table: table_name.clone(),
         columns,
       });

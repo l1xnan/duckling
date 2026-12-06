@@ -346,6 +346,7 @@ impl MySqlConnection {
       .into_iter()
       .map(|((database, table), columns)| Metadata {
         database,
+        schema: None,
         table,
         columns,
       })

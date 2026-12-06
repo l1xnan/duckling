@@ -8,23 +8,58 @@ export const SQL_KEYWORDS: string[] = [
   'SELECT', 'FROM', 'WHERE', 'GROUP', 'BY', 'ORDER', 'HAVING', 'LIMIT',
   'OFFSET', 'JOIN', 'INNER', 'LEFT', 'RIGHT', 'FULL', 'CROSS', 'OUTER', 'ON',
   'USING', 'AS', 'DISTINCT', 'ALL', 'UNION', 'EXCEPT', 'INTERSECT', 'AND',
-  'OR', 'NOT', 'NULL', 'IS', 'IN', 'LIKE', 'ILIKE', 'BETWEEN', 'EXISTS',
+  'OR', 'NOT', 'NULL', 'IS', 'IN', 'LIKE', 'BETWEEN', 'EXISTS',
   'ANY', 'SOME', 'TRUE', 'FALSE', 'CASE', 'WHEN', 'THEN', 'ELSE', 'END',
   'CAST', 'ASC', 'DESC', 'WITH', 'RECURSIVE', 'CREATE', 'TABLE', 'VIEW',
   'SCHEMA', 'DATABASE', 'INDEX', 'ALTER', 'ADD', 'DROP', 'TRUNCATE', 'INSERT',
   'INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE', 'MERGE', 'REPLACE', 'GRANT',
   'REVOKE', 'PRIMARY', 'KEY', 'FOREIGN', 'REFERENCES', 'UNIQUE', 'CHECK',
   'CONSTRAINT', 'DEFAULT', 'COLLATE', 'ANALYZE', 'EXPLAIN', 'DESCRIBE',
-  'SHOW', 'PRAGMA', 'CALL', 'COPY', 'EXPORT', 'IMPORT', 'INSTALL', 'LOAD',
-  'ATTACH', 'DETACH', 'CHECKPOINT', 'SUMMARIZE', 'PIVOT', 'UNPIVOT',
-  'QUALIFY', 'WINDOW', 'OVER', 'PARTITION', 'RANGE', 'ROWS', 'PRECEDING',
-  'FOLLOWING', 'FETCH', 'FIRST', 'NEXT', 'RETURNING', 'DO', 'BEGIN', 'COMMIT',
-  'ROLLBACK', 'TRANSACTION', 'MACRO', 'FUNCTION', 'SECRET', 'TEMPORARY',
-  'TEMP', 'STRUCT', 'MAP', 'LIST', 'ARRAY', 'BOTH', 'LEADING', 'TRAILING',
-  'SIMILAR', 'CONCURRENTLY', 'DECLARE', 'GLOB', 'PERSISTENT', 'MATERIALIZED',
-  'IF', 'NOTNULL', 'ISNULL', 'CURRENT_DATE', 'CURRENT_TIME',
+  'SHOW', 'CALL', 'COPY', 'EXPORT', 'IMPORT', 'INSTALL', 'LOAD',
+  'ATTACH', 'DETACH', 'CHECKPOINT', 'SUMMARIZE', 'WINDOW', 'OVER', 'PARTITION',
+  'RANGE', 'ROWS', 'PRECEDING', 'FOLLOWING', 'FETCH', 'FIRST', 'NEXT', 'DO',
+  'BEGIN', 'COMMIT', 'ROLLBACK', 'TRANSACTION', 'MACRO', 'FUNCTION', 'SECRET',
+  'TEMPORARY', 'TEMP', 'STRUCT', 'MAP', 'LIST', 'ARRAY', 'BOTH', 'LEADING',
+  'TRAILING', 'SIMILAR', 'CONCURRENTLY', 'DECLARE', 'GLOB', 'PERSISTENT',
+  'MATERIALIZED', 'IF', 'NOTNULL', 'ISNULL', 'CURRENT_DATE', 'CURRENT_TIME',
   'CURRENT_TIMESTAMP', 'CURRENT_USER', 'CURRENT_CATALOG', 'CURRENT_SCHEMA',
 ];
+
+/**
+ * Keywords that are not universal. DuckDB-family connections (quack, folder,
+ * file) use the duckdb list.
+ */
+export const DIALECT_KEYWORDS: Record<string, string[]> = {
+  duckdb: ['ILIKE', 'QUALIFY', 'PIVOT', 'UNPIVOT', 'RETURNING'],
+  postgres: ['ILIKE', 'RETURNING'],
+  sqlite: ['PRAGMA', 'RETURNING'],
+};
+
+const STATEMENT_KEYWORDS = new Set([
+  'SELECT',
+  'WITH',
+  'INSERT',
+  'UPDATE',
+  'DELETE',
+  'CREATE',
+  'ALTER',
+  'DROP',
+  'EXPLAIN',
+  'SHOW',
+]);
+
+function keywordDialect(dialect?: string): string {
+  const name = dialect ?? 'duckdb';
+  if (name === 'quack' || name === 'folder' || name === 'file') return 'duckdb';
+  return name;
+}
+
+/** Universal keywords plus the extras for one dialect. An override replaces both. */
+export function keywordsForDialect(dialect?: string, override?: string[]): string[] {
+  if (override && override.length > 0) return override;
+  const extra = DIALECT_KEYWORDS[keywordDialect(dialect)] ?? [];
+  return [...SQL_KEYWORDS, ...extra];
+}
 
 /** Curated per-dialect function lists (fallback when the DB cannot be queried). */
 export const DIALECT_FUNCTIONS: Record<string, string[]> = {
@@ -192,12 +227,32 @@ const NO_TRAILING_SPACE = new Set([
   'CURRENT_TIME',
 ]);
 
-export function buildKeywordSuggestions(keywords?: string[]): SuggestionType[] {
+export function buildKeywordSuggestions(
+  keywords?: string[],
+  options?: { promoteStatements?: boolean },
+): SuggestionType[] {
   const list = keywords && keywords.length > 0 ? keywords : SQL_KEYWORDS;
   return list.map((kw) => ({
     type: ContextType.KEYWORD,
     label: kw,
     insertText: NO_TRAILING_SPACE.has(kw) ? kw : `${kw} `,
+    sortGroup:
+      options?.promoteStatements && STATEMENT_KEYWORDS.has(kw) ? '0' : 'z',
+  }));
+}
+
+const DEFAULT_OPERATORS = ['=', '<>', '>', '<', '>=', '<=', 'AND', 'OR', 'IN', 'LIKE'];
+
+const OPERATOR_WORDS = new Set(['AND', 'OR', 'IN', 'LIKE']);
+
+/** Comparison and boolean operators, ranked just after in-scope columns. */
+export function buildOperatorSuggestions(operators?: string[]): SuggestionType[] {
+  const list = operators && operators.length > 0 ? operators : DEFAULT_OPERATORS;
+  return list.map((op) => ({
+    type: ContextType.KEYWORD,
+    label: op,
+    insertText: OPERATOR_WORDS.has(op) ? `${op} ` : op,
+    sortGroup: '1',
   }));
 }
 
@@ -216,10 +271,37 @@ export function buildFunctionSuggestions(functions: string[]): SuggestionType[] 
     label: name,
     insertText: `${name}($0)`,
     snippet: true,
+    sortGroup: '3',
   }));
 }
 
-/** Merge keeping the first occurrence per case-insensitive label (DB results first). */
+/** Monaco `sortText`. Lower buckets are offered first. */
+export function completionSortText(
+  item: Pick<SuggestionType, 'type' | 'label' | 'sortGroup'>,
+): string {
+  const group =
+    item.sortGroup ??
+    (item.type === ContextType.COLUMN ||
+    item.type === ContextType.ALIAS_TABLE ||
+    item.type === ContextType.ALIAS_COLUMN
+      ? '0'
+      : item.type === ContextType.TABLE ||
+          item.type === ContextType.SCHEMA ||
+          item.type === ContextType.DATABASE
+        ? '1'
+        : item.type === ContextType.FUNCTION
+          ? '3'
+          : item.type === ContextType.KEYWORD
+            ? 'z'
+            : '5');
+  return `${group}-${item.label}`;
+}
+
+/**
+ * Merge items. Columns keep every distinct source (label + detail + insert).
+ * Other kinds still collapse on a case-insensitive label, and the first column
+ * of a name suppresses a later keyword with that label.
+ */
 export function unionSuggestions(
   base: SuggestionType[],
   extra: SuggestionType[],
@@ -227,11 +309,17 @@ export function unionSuggestions(
   const seen = new Set<string>();
   const out: SuggestionType[] = [];
   for (const item of [...base, ...extra]) {
-    const key = item.label.toLowerCase();
+    const key =
+      item.type === ContextType.COLUMN
+        ? `col\0${item.label.toLowerCase()}\0${item.detail ?? ''}\0${item.insertText ?? ''}`
+        : item.label.toLowerCase();
     if (seen.has(key)) {
       continue;
     }
     seen.add(key);
+    if (item.type === ContextType.COLUMN) {
+      seen.add(item.label.toLowerCase());
+    }
     out.push(item);
   }
   return out;

@@ -1,11 +1,11 @@
 ---
 title: SQL Editor
-description: Monaco-based editor with schema-aware autocomplete, run, format, EXPLAIN, bookmarks, and statement split.
+description: Monaco-based editor with clause-aware autocomplete, run, format, EXPLAIN, bookmarks, and statement split.
 ---
 
 # SQL Editor
 
-The editor is based on [Monaco](https://microsoft.github.io/monaco-editor/) and includes schema-aware autocomplete so tables and columns from the connected source are suggested as you type.
+The editor is based on [Monaco](https://microsoft.github.io/monaco-editor/) and includes schema-aware autocomplete. Suggestions follow the clause under the cursor: tables and schemas after `FROM` / `JOIN` / `INTO`, columns (and table aliases) in `SELECT`, `WHERE`, `HAVING`, `ON`, and `SET`, and the column list of `INSERT`. A qualifier such as `db.` or `schema.` lists only the next level. Columns that appear on more than one table in scope are inserted as `alias.column`. Postgres schemas are loaded with the connection, and DuckDB keeps catalog and schema apart so `schema.table` resolves.
 
 ## Actions
 

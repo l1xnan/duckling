@@ -494,6 +494,7 @@ const MonacoEditor = forwardRef<
           horizontalScrollbarSize: 10,
         },
         glyphMargin: showRunIcons,
+        wordBasedSuggestions: 'off',
         ...props.options,
       }}
       beforeMount={handleBeforeMount}

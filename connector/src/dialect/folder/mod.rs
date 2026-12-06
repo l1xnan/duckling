@@ -275,6 +275,7 @@ impl FolderConnection {
         .replace('\\', "/");
       data.push(Metadata {
         database: String::new(),
+        schema: None,
         table: format!("./{}", path),
         columns: vec![],
       });

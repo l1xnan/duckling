@@ -2,6 +2,8 @@ import {
   analyzeContext,
   insertUnderscore,
   makeSuggestions,
+  quoteIdent,
+  refineContext,
   ContextType as SqlContextType,
 } from '@/ast/analyze';
 import { getSqlParser } from '@/ast/parserSingleton';
@@ -9,8 +11,11 @@ import { showColumns } from '@/api';
 import {
   buildFunctionSuggestions,
   buildKeywordSuggestions,
+  buildOperatorSuggestions,
+  completionSortText,
   functionsForDialect,
   isCompletionFunctionName,
+  keywordsForDialect,
   unionSuggestions,
 } from '@/components/editor/dialectSuggestions';
 import { completionRegistry, dialectRegistry } from '@/components/editor/monacoConfig';
@@ -111,19 +116,25 @@ export async function handleProvideCompletionItems(
     (completeMeta?.dialect as { dialect?: string } | undefined)?.dialect ??
     'duckdb';
 
-  const keywords =
+  const keywordOverride =
     completeMeta?.keywords && completeMeta.keywords.length > 0
       ? completeMeta.keywords
       : undefined;
-  const keywordItems = buildKeywordSuggestions(keywords);
+
+  const analyzed = analyzeContext(parser, sql, offset);
+  const ctx = analyzed ? refineContext(analyzed, completeMeta ?? {}) : null;
+
+  const keywordItems = buildKeywordSuggestions(
+    keywordsForDialect(dialect, keywordOverride),
+    { promoteStatements: !ctx },
+  );
   const functionItems = buildFunctionSuggestions(
     unionFunctions(completeMeta, dialect),
   );
 
-  const ctx = analyzeContext(parser, sql, offset);
-
   // No recognizable clause context (statement start, bare keyword, etc.) →
   // fall back to keywords + functions so typing `SEL` / `read_` still pops.
+  // Statement keywords sort ahead of the function list.
   if (!ctx) {
     // Avoid auto-popping on Enter/space on an empty line (no word to match);
     // explicit Ctrl+Space still shows the fallback list.
@@ -141,7 +152,7 @@ export async function handleProvideCompletionItems(
     };
   }
 
-  const items = makeSuggestions(ctx, completeMeta ?? {});
+  const items = makeSuggestions(ctx, completeMeta ?? {}, dialect);
 
   // Append columns from file references (read_xxx('...')) if any
   if (ctx.type === SqlContextType.COLUMN && completeMeta?.dialect) {
@@ -152,19 +163,32 @@ export async function handleProvideCompletionItems(
       );
       for (const cols of fileCols) {
         for (const { name, type } of cols) {
-          items.push({ label: name, type: SqlContextType.COLUMN, insertText: name, detail: type });
+          items.push({
+            label: name,
+            type: SqlContextType.COLUMN,
+            insertText: quoteIdent(name, dialect),
+            detail: type ? `${name} · ${type}` : name,
+            sortGroup: '0',
+          });
         }
       }
     }
   }
 
+  const expressionStmt =
+    ctx.stmt === 'select' ||
+    ctx.stmt === 'where' ||
+    ctx.stmt === 'having' ||
+    ctx.stmt === 'order_by' ||
+    ctx.stmt === 'update';
+  const operatorStmt =
+    ctx.stmt === 'where' || ctx.stmt === 'having' || ctx.stmt === 'join_condition';
+
   const merged = unionSuggestions(items, [
+    ...(operatorStmt ? buildOperatorSuggestions(completeMeta?.operators) : []),
     ...keywordItems,
-    ...(ctx.type === SqlContextType.COLUMN
-      ? functionItems
-      : ctx.type === SqlContextType.TABLE
-        ? buildFileFunctionItems(dialect)
-        : []),
+    ...(ctx.type === SqlContextType.COLUMN && expressionStmt ? functionItems : []),
+    ...(ctx.type === SqlContextType.TABLE ? buildFileFunctionItems(dialect) : []),
   ]);
 
   return { suggestions: toCompletionItems(merged, range) };
@@ -217,20 +241,17 @@ function toCompletionItems(
   items: ReturnType<typeof unionSuggestions>,
   range: { startLineNumber: number; endLineNumber: number; startColumn: number; endColumn: number },
 ) {
-  return items.map(({ label, type, insertText, detail, snippet }) => {
+  return items.map(({ label, type, insertText, detail, snippet, sortGroup }) => {
     const item: monaco.languages.CompletionItem = {
       label,
       kind: convertKind(type),
       insertText: insertText ?? label,
       detail,
       range,
+      sortText: completionSortText({ type, label, sortGroup }),
     };
     if (snippet) {
       item.insertTextRules = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
-    }
-    if (type === SqlContextType.KEYWORD) {
-      // Keep identifiers (tables/columns) ranked above keywords.
-      item.sortText = `z-${label}`;
     }
     return item;
   });
@@ -249,8 +270,11 @@ function convertKind(type: SqlContextType) {
   if (type == SqlContextType.FUNCTION) {
     return monaco.languages.CompletionItemKind.Function;
   }
-  if (type == SqlContextType.DATABASE) {
+  if (type == SqlContextType.DATABASE || type == SqlContextType.SCHEMA) {
     return monaco.languages.CompletionItemKind.Module;
+  }
+  if (type == SqlContextType.ALIAS_TABLE || type == SqlContextType.ALIAS_COLUMN) {
+    return monaco.languages.CompletionItemKind.Variable;
   }
   return monaco.languages.CompletionItemKind.Field;
 }

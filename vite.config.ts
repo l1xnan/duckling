@@ -39,6 +39,15 @@ export default defineConfig({
     // Vitest configuration options
     globals: true, // Use global APIs like describe, it, expect
     environment: 'node', // Important for tree-sitter which needs Node APIs
+    // Default Vitest excludes, plus local worktrees that would re-run stale copies.
+    exclude: [
+      '**/.delta/**',
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/cypress/**',
+      '**/.{idea,git,cache,output,temp}/**',
+      '**/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*',
+    ],
   },
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

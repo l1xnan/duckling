@@ -731,6 +731,7 @@ export default function Editor({ context }: { context: EditorContextType }) {
             dialect={db?.dialect}
             completeMeta={{
               tables: tableSchema,
+              tableSchemas: db?.tableSchemas,
               defaultDatabase: db?.defaultDatabase,
               dialect: connectionRef(dbId),
               functions: db?.functions?.map((f) => f.name),

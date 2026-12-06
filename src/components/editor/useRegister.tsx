@@ -43,7 +43,14 @@ function completionMetaFingerprint(meta: CompleteMetaType): string {
   }
   parts.sort();
   const funcs = (meta.functions ?? []).join(',');
-  return `${meta.prefixCode ?? ''}|${parts.join('|')}|${funcs}`;
+  const schemas: string[] = [];
+  for (const [db, bySchema] of Object.entries(meta.tableSchemas ?? {})) {
+    for (const [schema, tables] of Object.entries(bySchema)) {
+      schemas.push(`${db}\0${schema}\0${Object.keys(tables).join(',')}`);
+    }
+  }
+  schemas.sort();
+  return `${meta.prefixCode ?? ''}|${parts.join('|')}|${schemas.join('|')}|${funcs}`;
 }
 
 export function useRegister({

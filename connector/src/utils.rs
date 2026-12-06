@@ -76,6 +76,10 @@ pub struct Title {
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct Metadata {
   pub database: String,
+  /// Schema inside `database` when the dialect has both (DuckDB catalog + schema).
+  /// Postgres stores the schema in `database` and repeats it here.
+  #[serde(default)]
+  pub schema: Option<String>,
   pub table: String,
   pub columns: Vec<(String, String)>,
 }

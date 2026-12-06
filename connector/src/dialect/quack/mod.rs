@@ -508,25 +508,27 @@ impl QuackConnection {
     let rows = stmt.query_map([], |row| {
       Ok((
         row.get::<_, String>(0)?,
+        row.get::<_, String>(1)?,
         row.get::<_, String>(2)?,
         row.get::<_, String>(3)?,
         row.get::<_, String>(4)?,
       ))
     })?;
 
-    let mut table_map: HashMap<(String, String), Vec<(String, String)>> = HashMap::new();
+    let mut table_map: HashMap<(String, String, String), Vec<(String, String)>> = HashMap::new();
     for row in rows {
-      let (db, table, column, r#type) = row?;
+      let (catalog, schema, table, column, r#type) = row?;
       table_map
-        .entry((db.clone(), table.clone()))
+        .entry((catalog, schema, table))
         .or_default()
         .push((column, r#type));
     }
 
     Ok(table_map
       .into_iter()
-      .map(|((database, table), columns)| Metadata {
+      .map(|((database, schema, table), columns)| Metadata {
         database,
+        schema: Some(schema),
         table,
         columns,
       })
