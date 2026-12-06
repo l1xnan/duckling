@@ -4,7 +4,7 @@ use arrow::array::{
 };
 use arrow::datatypes::{DataType, Field};
 use itertools::izip;
-use rusqlite::{types::Value, Statement};
+use rusqlite::{Statement, types::Value};
 
 use crate::utils::{
   finalize_preview_batch, record_batch_from_arrays, truncate_bytes_for_preview,
@@ -42,7 +42,9 @@ fn make_builder(data_type: &DataType) -> Box<dyn ArrayBuilder> {
 }
 
 /// Every row/column must append exactly once (value or null).
-pub fn db_result_to_arrow(stmt: &mut Statement) -> anyhow::Result<arrow::record_batch::RecordBatch> {
+pub fn db_result_to_arrow(
+  stmt: &mut Statement,
+) -> anyhow::Result<arrow::record_batch::RecordBatch> {
   let data_types: Vec<DataType> = stmt
     .columns()
     .map(|col| db_to_arrow_type(col.decl_type()))

@@ -76,9 +76,9 @@ fn value_to_cell(val: &Value, kind: LogicalKind) -> PreviewCell {
         _ => PreviewCell::Text(truncate_utf8_for_preview(&String::from_utf8_lossy(&t))),
       }
     }
-    Value::Date(y, m, d, h, mi, s, us) => {
-      PreviewCell::Text(format!("{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}.{us:06}"))
-    }
+    Value::Date(y, m, d, h, mi, s, us) => PreviewCell::Text(format!(
+      "{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}.{us:06}"
+    )),
     Value::Time(neg, d, h, mi, s, us) => {
       let sign = if *neg { "-" } else { "" };
       PreviewCell::Text(format!("{sign}{d} {h:02}:{mi:02}:{s:02}.{us:06}"))
@@ -106,11 +106,7 @@ impl ColumnMeta {
 }
 
 /// Build a [`PreviewGrid`] from owned column meta + column-oriented values.
-pub fn columns_to_grid(
-  metas: &[ColumnMeta],
-  tables: Vec<Vec<Value>>,
-  sql: &str,
-) -> PreviewGrid {
+pub fn columns_to_grid(metas: &[ColumnMeta], tables: Vec<Vec<Value>>, sql: &str) -> PreviewGrid {
   let mut cols: Vec<PreviewColumn> = metas
     .iter()
     .map(|m| PreviewColumn::new(m.name.clone(), m.native_type.clone(), m.kind))

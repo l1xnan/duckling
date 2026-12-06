@@ -68,10 +68,7 @@ pub fn collect_files(dir: &Path) -> Vec<FileEntry> {
 
 /// Row-count query for a file, plus whether running it reads the whole file.
 fn count_sql(filename: &str) -> Option<(String, bool)> {
-  let ext = Path::new(filename)
-    .extension()?
-    .to_str()?
-    .to_lowercase();
+  let ext = Path::new(filename).extension()?.to_str()?.to_lowercase();
   let literal = filename.replace('\'', "''");
   let (sql, scans) = match ext.as_str() {
     // Footer only — no data is read, whatever the file size.
@@ -109,7 +106,9 @@ pub fn count_rows(
   if scans && entry.size > MAX_SCAN_BYTES {
     return None;
   }
-  conn.query_row(&wrap(&sql), [], |row| row.get::<_, i64>(0)).ok()
+  conn
+    .query_row(&wrap(&sql), [], |row| row.get::<_, i64>(0))
+    .ok()
 }
 
 /// Fill in `rows` for every entry, leaving it `None` where counting fails.
@@ -261,7 +260,10 @@ mod tests {
     write(&dir.join("b.csv"), "id\n1\n2\n");
     write(&dir.join("skip.md"), "not a table");
     fs::create_dir_all(dir.join("nested")).unwrap();
-    write(&dir.join("nested").join("a.parquet"), "not really a parquet");
+    write(
+      &dir.join("nested").join("a.parquet"),
+      "not really a parquet",
+    );
 
     let entries = collect_files(&dir);
 
@@ -292,7 +294,8 @@ mod tests {
       .map(|entry| (entry.filename.as_str(), entry.rows))
       .collect();
     let by_suffix = |suffix: &str| {
-      rows.iter()
+      rows
+        .iter()
         .find(|(filename, _)| filename.ends_with(suffix))
         .and_then(|(_, rows)| *rows)
     };
@@ -310,10 +313,11 @@ mod tests {
     let file = dir.join("data.parquet");
     let literal = normalize(&file);
     let conn = duckdb::Connection::open_in_memory().unwrap();
-    conn.execute_batch(&format!(
-      "copy (select range as id from range(7)) to '{literal}' (format parquet)"
-    ))
-    .unwrap();
+    conn
+      .execute_batch(&format!(
+        "copy (select range as id from range(7)) to '{literal}' (format parquet)"
+      ))
+      .unwrap();
 
     let entries = collect_files(&dir);
     assert_eq!(entries.len(), 1);

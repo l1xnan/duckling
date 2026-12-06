@@ -8,8 +8,8 @@ use tokio_postgres::types::Type;
 use tokio_postgres::{Column, Row};
 
 use crate::utils::{
-  finalize_preview_batch, record_batch_from_arrays, truncate_bytes_for_preview,
-  truncate_utf8_for_preview, Title,
+  Title, finalize_preview_batch, record_batch_from_arrays, truncate_bytes_for_preview,
+  truncate_utf8_for_preview,
 };
 
 pub fn col_to_arrow_type(column: &Column) -> DataType {

@@ -130,8 +130,7 @@ impl Connection for QuackConnection {
     crate::dialect::run_blocking(move || {
       let conn = this.connect()?;
       let wrap = |sql: &str| this.wrap_sql(sql);
-      let mut entries =
-        crate::dialect::file_list::remote_files(&conn.inner, &dir, &wrap)?;
+      let mut entries = crate::dialect::file_list::remote_files(&conn.inner, &dir, &wrap)?;
       crate::dialect::file_list::fill_row_counts(&mut entries, &conn.inner, &wrap);
       crate::dialect::file_list::entries_to_raw_data(&entries)
     })
@@ -238,12 +237,13 @@ impl Connection for QuackConnection {
 
 /// Recursively count leaf (file) nodes in a tree.
 fn count_file_leaves(nodes: &[TreeNode]) -> usize {
-  nodes.iter().map(|n| {
-    match &n.children {
+  nodes
+    .iter()
+    .map(|n| match &n.children {
       Some(children) => count_file_leaves(children),
       None => 1,
-    }
-  }).sum()
+    })
+    .sum()
 }
 
 /// Map a file extension to a stable node_type string for icon matching.
@@ -281,10 +281,7 @@ fn build_file_tree(paths: Vec<String>) -> Vec<TreeNode> {
         .to_string()
     })
     .collect();
-  let split: Vec<Vec<&str>> = normalized
-    .iter()
-    .map(|p| p.split('/').collect())
-    .collect();
+  let split: Vec<Vec<&str>> = normalized.iter().map(|p| p.split('/').collect()).collect();
   build_tree_from_segments(&split, &normalized, "")
 }
 
@@ -407,7 +404,9 @@ fn is_read_function(table: &str) -> bool {
 impl QuackConnection {
   pub(crate) fn connect(&self) -> anyhow::Result<DuckDbSyncConnection> {
     let conn = DuckDbSyncConnection::new(None, None)?;
-    conn.inner.execute("INSTALL quack; LOAD quack;", duckdb::params![])?;
+    conn
+      .inner
+      .execute("INSTALL quack; LOAD quack;", duckdb::params![])?;
     Ok(conn)
   }
 
@@ -418,10 +417,7 @@ impl QuackConnection {
 
     if let Some(token) = &self.token {
       if !token.is_empty() {
-        args.push(format!(
-          "token => '{}'",
-          escape_sql_string(token)
-        ));
+        args.push(format!("token => '{}'", escape_sql_string(token)));
       }
     }
 
@@ -454,8 +450,8 @@ impl QuackConnection {
           size: None,
         })
       })?
-        .flatten()
-        .collect();
+      .flatten()
+      .collect();
     Ok(tables)
   }
 
@@ -467,10 +463,7 @@ impl QuackConnection {
     ";
     let wrapped = self.wrap_sql(sql);
     let mut stmt = conn.inner.prepare(&wrapped)?;
-    let names = stmt
-      .query_map([], |row| row.get(0))?
-      .flatten()
-      .collect();
+    let names = stmt.query_map([], |row| row.get(0))?.flatten().collect();
     Ok(names)
   }
 
@@ -488,10 +481,7 @@ impl QuackConnection {
     let sql = format!("SELECT * FROM glob({glob_expr})");
     let wrapped = self.wrap_sql(&sql);
     let mut stmt = conn.inner.prepare(&wrapped)?;
-    let paths: Vec<String> = stmt
-      .query_map([], |row| row.get(0))?
-      .flatten()
-      .collect();
+    let paths: Vec<String> = stmt.query_map([], |row| row.get(0))?.flatten().collect();
     Ok(build_file_tree(paths))
   }
 
@@ -524,15 +514,17 @@ impl QuackConnection {
         .push((column, r#type));
     }
 
-    Ok(table_map
-      .into_iter()
-      .map(|((database, schema, table), columns)| Metadata {
-        database,
-        schema: Some(schema),
-        table,
-        columns,
-      })
-      .collect())
+    Ok(
+      table_map
+        .into_iter()
+        .map(|((database, schema, table), columns)| Metadata {
+          database,
+          schema: Some(schema),
+          table,
+          columns,
+        })
+        .collect(),
+    )
   }
 }
 
@@ -671,10 +663,7 @@ mod tests {
 
   #[test]
   fn test_build_file_tree_flat() {
-    let paths = vec![
-      "a.parquet".to_string(),
-      "b.csv".to_string(),
-    ];
+    let paths = vec!["a.parquet".to_string(), "b.csv".to_string()];
     let tree = build_file_tree(paths);
     assert_eq!(tree.len(), 2);
     assert_eq!(tree[0].name, "a.parquet");

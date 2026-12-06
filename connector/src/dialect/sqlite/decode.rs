@@ -1,6 +1,6 @@
 //! SQLite → [`PreviewGrid`] decoder (Phase 3 IR).
 
-use rusqlite::{types::Value, Statement};
+use rusqlite::{Statement, types::Value};
 
 use crate::preview::{LogicalKind, PreviewCell, PreviewColumn, PreviewGrid};
 use crate::utils::{truncate_bytes_for_preview, truncate_utf8_for_preview};

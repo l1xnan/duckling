@@ -305,10 +305,7 @@ pub(crate) fn list_functions(conn: &duckdb::Connection) -> anyhow::Result<Vec<Fu
   ";
   let mut stmt = conn.prepare(sql)?;
   let rows = stmt.query_map([], |row| {
-    Ok((
-      row.get::<_, String>(0)?,
-      row.get::<_, String>(1)?,
-    ))
+    Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
   })?;
 
   let mut seen = std::collections::HashSet::new();
@@ -396,9 +393,7 @@ pub(crate) fn build_copy_sql(
   let format_lower = format.to_ascii_lowercase();
   Ok(match format_lower.as_str() {
     "xlsx" => {
-      format!(
-        "INSTALL excel; LOAD excel; COPY ({sql}) TO '{file}' (FORMAT xlsx, HEADER true)"
-      )
+      format!("INSTALL excel; LOAD excel; COPY ({sql}) TO '{file}' (FORMAT xlsx, HEADER true)")
     }
     "parquet" => {
       let compression = options
@@ -411,10 +406,7 @@ pub(crate) fn build_copy_sql(
         format!("COMPRESSION '{compression}'"),
       ];
       if let Some(level) = options.compression_level {
-        let supports_level = matches!(
-          compression.as_str(),
-          "ZSTD" | "GZIP" | "BROTLI"
-        );
+        let supports_level = matches!(compression.as_str(), "ZSTD" | "GZIP" | "BROTLI");
         if supports_level {
           opts.push(format!("COMPRESSION_LEVEL {level}"));
         }
@@ -436,10 +428,7 @@ pub(crate) fn build_copy_sql(
           .clone()
           .unwrap_or_else(|| "\\t".to_string())
       } else {
-        options
-          .delimiter
-          .clone()
-          .unwrap_or_else(|| ",".to_string())
+        options.delimiter.clone().unwrap_or_else(|| ",".to_string())
       };
       let delim = match delimiter.as_str() {
         "\\t" | "\t" | "tab" | "TAB" => "\\t".to_string(),
@@ -484,8 +473,7 @@ fn test_duckdb_functions_lists_builtins() {
   let conn = DuckDbSyncConnection::new(None, None).unwrap();
   let fns = conn.functions().unwrap();
   assert!(fns.len() > 50);
-  let names: std::collections::HashSet<&str> =
-    fns.iter().map(|f| f.name.as_str()).collect();
+  let names: std::collections::HashSet<&str> = fns.iter().map(|f| f.name.as_str()).collect();
   for required in ["sum", "count", "strftime", "date_diff", "read_parquet"] {
     assert!(
       names.contains(required),

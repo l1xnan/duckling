@@ -97,7 +97,6 @@ pub fn limit_stmt(
   }
 }
 
-
 /// Map connector dialect names to sqlparser dialect implementations.
 pub fn convert_dialect(d: &str) -> Box<dyn sqlparser::dialect::Dialect> {
   match d {
@@ -143,10 +142,7 @@ pub fn locate_sql_parse_error(dialect: &str, sql: &str) -> Option<SqlParseLocati
 /// Extract `at Line: N, Column: M` from sqlparser error Display text.
 pub fn parse_location_from_message(message: &str) -> Option<(u64, u64)> {
   // sqlparser Location Display: " at Line: {line}, Column: {column}"
-  let re = regex::Regex::new(
-    r"(?i)at\s+Line:\s*(\d+)\s*,\s*Column:\s*(\d+)",
-  )
-  .ok()?;
+  let re = regex::Regex::new(r"(?i)at\s+Line:\s*(\d+)\s*,\s*Column:\s*(\d+)").ok()?;
   let caps = re.captures(message)?;
   let line = caps.get(1)?.as_str().parse().ok()?;
   let column = caps.get(2)?.as_str().parse().ok()?;
@@ -220,10 +216,7 @@ mod tests {
 
   #[test]
   fn locate_sql_parse_error_returns_none_for_valid_sql() {
-    assert!(
-      locate_sql_parse_error("generic", "select 1 as a")
-        .is_none()
-    );
+    assert!(locate_sql_parse_error("generic", "select 1 as a").is_none());
   }
 
   #[test]

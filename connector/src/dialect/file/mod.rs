@@ -2,9 +2,9 @@ use std::path::PathBuf;
 
 use async_trait::async_trait;
 
-use crate::utils::RawArrowData;
 use crate::dialect::Connection;
 use crate::dialect::duckdb::duckdb_sync;
+use crate::utils::RawArrowData;
 use crate::utils::{FunctionMeta, TreeNode, get_file_name};
 
 #[derive(Debug, Default)]

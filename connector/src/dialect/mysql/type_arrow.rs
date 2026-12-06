@@ -26,9 +26,9 @@ fn convert_to_str(unknown_val: &Value) -> Option<String> {
     Value::UInt(u) => Some(u.to_string()),
     Value::Float(f) => Some(f.to_string()),
     Value::Double(f) => Some(f.to_string()),
-    Value::Date(y, m, d, h, mi, s, us) => {
-      Some(format!("{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}.{us:06}"))
-    }
+    Value::Date(y, m, d, h, mi, s, us) => Some(format!(
+      "{y:04}-{m:02}-{d:02} {h:02}:{mi:02}:{s:02}.{us:06}"
+    )),
     Value::Time(neg, d, h, mi, s, us) => {
       let sign = if *neg { "-" } else { "" };
       Some(format!("{sign}{d} {h:02}:{mi:02}:{s:02}.{us:06}"))

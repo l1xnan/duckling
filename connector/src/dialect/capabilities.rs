@@ -16,13 +16,8 @@ impl Caps {
   pub const TABLE_BROWSE: Caps = Caps(1 << 7);
 
   /// Common SQL dialect set: query + metadata + paging + export + table browse.
-  pub const SQL_CORE: Caps = Caps(
-    Self::QUERY.0
-      | Self::METADATA.0
-      | Self::PAGING.0
-      | Self::EXPORT.0
-      | Self::TABLE_BROWSE.0,
-  );
+  pub const SQL_CORE: Caps =
+    Caps(Self::QUERY.0 | Self::METADATA.0 | Self::PAGING.0 | Self::EXPORT.0 | Self::TABLE_BROWSE.0);
 
   pub const fn empty() -> Self {
     Caps(0)

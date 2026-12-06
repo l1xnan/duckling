@@ -149,7 +149,9 @@ fn decode_text(ty: &Type, row: &Row, col_i: usize) -> PreviewCell {
         return v.map(text_cell).unwrap_or(PreviewCell::Null);
       }
       if let Ok(v) = row.try_get::<_, Option<serde_json::Value>>(col_i) {
-        return v.map(|j| text_cell(j.to_string())).unwrap_or(PreviewCell::Null);
+        return v
+          .map(|j| text_cell(j.to_string()))
+          .unwrap_or(PreviewCell::Null);
       }
       if let Ok(v) = row.try_get::<_, Option<Vec<u8>>>(col_i) {
         return v
@@ -180,8 +182,22 @@ fn format_uuid(bytes: &[u8]) -> Option<String> {
   }
   Some(format!(
     "{:02x}{:02x}{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
-    bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7], bytes[8],
-    bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15],
+    bytes[0],
+    bytes[1],
+    bytes[2],
+    bytes[3],
+    bytes[4],
+    bytes[5],
+    bytes[6],
+    bytes[7],
+    bytes[8],
+    bytes[9],
+    bytes[10],
+    bytes[11],
+    bytes[12],
+    bytes[13],
+    bytes[14],
+    bytes[15],
   ))
 }
 
@@ -261,15 +277,15 @@ fn format_money(raw: &[u8]) -> Option<String> {
 struct PgRaw(Vec<u8>);
 
 impl<'a> FromSql<'a> for PgRaw {
-  fn from_sql(
-    _: &Type,
-    raw: &'a [u8],
-  ) -> Result<PgRaw, Box<dyn std::error::Error + Sync + Send>> {
+  fn from_sql(_: &Type, raw: &'a [u8]) -> Result<PgRaw, Box<dyn std::error::Error + Sync + Send>> {
     Ok(PgRaw(raw.to_vec()))
   }
 
   fn accepts(ty: &Type) -> bool {
-    matches!(*ty, Type::UUID | Type::INTERVAL | Type::TIMETZ | Type::MONEY)
+    matches!(
+      *ty,
+      Type::UUID | Type::INTERVAL | Type::TIMETZ | Type::MONEY
+    )
   }
 }
 

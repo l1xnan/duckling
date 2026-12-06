@@ -424,7 +424,6 @@ fn exist_glob(pattern: &str) -> bool {
   false
 }
 
-
 #[tokio::test]
 #[ignore = "requires local parquet-testing fixtures"]
 async fn test_table() {
