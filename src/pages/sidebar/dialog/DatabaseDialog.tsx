@@ -277,42 +277,6 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
             />
             <FormField
               control={form.control}
-              name="schemaRefreshMinutes"
-              render={({ field }) => (
-                <FormItem className="w-[62.5%]">
-                  <div className="flex items-center">
-                    <FormLabel className="w-2/5 mr-2 mt-2">
-                      <Trans>Refresh databases and tables (minutes)</Trans>
-                    </FormLabel>
-                    <FormControl className="w-3/5">
-                      <Input
-                        type="number"
-                        min={0}
-                        max={24 * 60}
-                        value={field.value ?? 0}
-                        onChange={(e) => {
-                          const n = Number(e.target.value);
-                          field.onChange(
-                            Number.isFinite(n)
-                              ? resolveSchemaRefreshMinutes(n)
-                              : 0,
-                          );
-                        }}
-                      />
-                    </FormControl>
-                  </div>
-                  <FormDescription className="pl-[40%] text-xs text-muted-foreground">
-                    <Trans>
-                      Use 0 to keep the current list. A positive number reloads
-                      databases, schemas, and tables on that interval.
-                    </Trans>
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
               name="dialect"
               render={({ field }) => (
                 <FormItem className="flex items-center w-[62.5%]">
@@ -637,6 +601,42 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
                 />
               </>
             ) : null}
+            <FormField
+              control={form.control}
+              name="schemaRefreshMinutes"
+              render={({ field }) => (
+                <FormItem className="w-[62.5%]">
+                  <div className="flex items-center">
+                    <FormLabel className="w-1/5 mr-2 mt-2">
+                      <Trans>Refresh (min)</Trans>
+                    </FormLabel>
+                    <FormControl className="w-4/5">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={24 * 60}
+                        value={field.value ?? 0}
+                        onChange={(e) => {
+                          const n = Number(e.target.value);
+                          field.onChange(
+                            Number.isFinite(n)
+                              ? resolveSchemaRefreshMinutes(n)
+                              : 0,
+                          );
+                        }}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormDescription className="pl-[calc(20%+0.5rem)] text-xs text-muted-foreground">
+                    <Trans>
+                      Use 0 to keep the current list. A positive number reloads
+                      databases, schemas, and tables on that interval.
+                    </Trans>
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </TabsContent>
 
           {supportsSsh ? (
