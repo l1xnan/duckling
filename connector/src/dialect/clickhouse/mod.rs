@@ -368,28 +368,74 @@ impl ClickhouseConnection {
 }
 
 #[tokio::test]
-#[ignore = "requires network access to play.clickhouse.com"]
-async fn test_clickhouse() {
-  use arrow::util::pretty::print_batches;
-  let conn = ClickhouseConnection::new("https://play.clickhouse.com", "", "play", "");
-  let res = conn
-    .fetch_all("SELECT * FROM system.tables limit 10")
+async fn core_contract_when_configured() {
+  use std::sync::{Arc, Mutex};
+
+  use tokio::sync::OnceCell;
+
+  use crate::dialect::contract::{
+    ContractFixture, contract_table_name, parse_db_url, run_core_contract,
+  };
+
+  static SHARED: OnceCell<ClickhouseConnection> = OnceCell::const_new();
+
+  let Ok(url) = std::env::var("DUCKLING_CH_URL") else {
+    return;
+  };
+  if url.trim().is_empty() {
+    return;
+  }
+  let conn = SHARED
+    .get_or_try_init(|| {
+      let url = url.clone();
+      async move {
+        let parsed = parse_db_url(&url)?;
+        Ok::<_, anyhow::Error>(ClickhouseConnection {
+          host: parsed.host,
+          port: parsed.port,
+          username: parsed.username,
+          password: parsed.password,
+          database: parsed.database,
+          ssh: None,
+          live: Some(Arc::new(Mutex::new(None))),
+        })
+      }
+    })
+    .await
+    .expect("DUCKLING_CH_URL")
+    .clone();
+
+  let table = contract_table_name();
+  let database = conn
+    .database
+    .clone()
+    .unwrap_or_else(|| "default".to_string());
+  let show_column = format!("{database}.{table}");
+  let client = conn.get_client().unwrap();
+  client
+    .query(&format!(
+      "CREATE TABLE {table} (id Int32, name String, score Float64) ENGINE = MergeTree ORDER BY id"
+    ))
+    .execute()
     .await
     .unwrap();
-  let batch = res.batch;
-  let _ = print_batches(&[batch]);
-}
-
-#[tokio::test]
-#[ignore = "requires network access to play.clickhouse.com"]
-async fn test_tables() {
-  let conn = ClickhouseConnection::new("https://play.clickhouse.com", "", "play", "");
-  let _ = conn.get_tables().await;
-}
-
-#[tokio::test]
-#[ignore = "requires network access to play.clickhouse.com"]
-async fn test_columns() {
-  let conn = ClickhouseConnection::new("https://play.clickhouse.com", "", "play", "");
-  let _ = conn.all_columns().await;
+  client
+    .query(&format!(
+      "INSERT INTO {table} (id, name, score) VALUES (1, 'a', 1.5), (2, 'b', 2.5)"
+    ))
+    .execute()
+    .await
+    .unwrap();
+  run_core_contract(
+    &conn,
+    &ContractFixture {
+      table: &table,
+      show_column: &show_column,
+    },
+  )
+  .await;
+  let _ = client
+    .query(&format!("DROP TABLE IF EXISTS {table}"))
+    .execute()
+    .await;
 }

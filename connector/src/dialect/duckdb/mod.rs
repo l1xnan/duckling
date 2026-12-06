@@ -28,6 +28,16 @@ pub fn is_file_function(table: &str) -> bool {
     && t.ends_with(')')
 }
 
+fn read_count_value(row: &duckdb::Row<'_>) -> duckdb::Result<usize> {
+  if let Ok(value) = row.get::<_, i64>(0) {
+    return Ok(value as usize);
+  }
+  if let Ok(value) = row.get::<_, i128>(0) {
+    return Ok(value as usize);
+  }
+  row.get(0)
+}
+
 #[async_trait]
 impl Connection for DuckDbConnection {
   async fn get_db(&self) -> anyhow::Result<TreeNode> {
@@ -67,7 +77,7 @@ impl Connection for DuckDbConnection {
       let total = this
         .connect()?
         .inner
-        .query_row(&sql, [], |row| row.get::<_, usize>(0))?;
+        .query_row(&sql, [], read_count_value)?;
       Ok(total)
     })
     .await
@@ -154,7 +164,7 @@ impl Connection for DuckDbConnection {
       let total = this
         .connect()?
         .inner
-        .query_row(&sql, [], |row| row.get::<_, usize>(0))?;
+        .query_row(&sql, [], read_count_value)?;
       Ok(total)
     })
     .await
@@ -223,6 +233,39 @@ impl DuckDbConnection {
       self.cwd.clone(),
     )?)
   }
+}
+
+#[tokio::test]
+async fn core_contract_on_temp_file() {
+  use crate::dialect::contract::{ContractFixture, run_core_contract};
+  // Each Connection call opens a new session. DuckDB only shares a file-backed
+  // database across those sessions, so a private `:memory:` database would
+  // drop the table between calls.
+  let path = std::env::temp_dir().join(format!("duckling_duckdb_{}.db", nanoid::nanoid!(8)));
+  let path_str = path.to_string_lossy().to_string();
+  {
+    let setup = DuckDbSyncConnection::new(Some(path_str.clone()), None).unwrap();
+    setup
+      .inner
+      .execute_batch(
+        "CREATE TABLE items (id INTEGER, name VARCHAR, score DOUBLE);
+         INSERT INTO items VALUES (1, 'a', 1.5), (2, 'b', 2.5);",
+      )
+      .unwrap();
+  }
+  let conn = DuckDbConnection {
+    path: path_str,
+    cwd: None,
+  };
+  run_core_contract(
+    &conn,
+    &ContractFixture {
+      table: "items",
+      show_column: "main.items",
+    },
+  )
+  .await;
+  let _ = std::fs::remove_file(path);
 }
 
 #[tokio::test]

@@ -7,6 +7,8 @@ use itertools::Itertools;
 pub mod ast;
 pub mod capabilities;
 pub mod clickhouse;
+#[cfg(test)]
+pub mod contract;
 pub mod duckdb;
 pub mod file;
 /// File listings shared by the file-backed dialects (folder, quack).
@@ -42,12 +44,12 @@ pub trait Connection: Sync + Send {
   }
 
   async fn get_db(&self) -> anyhow::Result<TreeNode>;
-  
+
   /// List available database/schema names (lightweight, no table/column metadata).
   async fn list_databases(&self) -> anyhow::Result<Vec<String>> {
     Err(unsupported("list_databases"))
   }
-  
+
   async fn query(&self, _sql: &str, _limit: usize, _offset: usize) -> anyhow::Result<RawArrowData> {
     Err(unsupported("query"))
   }
@@ -180,10 +182,7 @@ pub trait Connection: Sync + Send {
 
   /// Quote a possibly-qualified table reference (`schema.table`).
   fn quote_table_ref(&self, table: &str) -> String {
-    table
-      .split('.')
-      .map(|item| self.quote(item))
-      .join(".")
+    table.split('.').map(|item| self.quote(item)).join(".")
   }
 
   fn _table_query_sql(
@@ -221,7 +220,9 @@ pub trait Connection: Sync + Send {
       t.check()?;
     }
     if crate::utils::format_supports_streaming(format) {
-      self.export_batched(sql, file, format, options, cancel).await
+      self
+        .export_batched(sql, file, format, options, cancel)
+        .await
     } else {
       if let Some(t) = cancel {
         t.check()?;
@@ -257,9 +258,8 @@ pub trait Connection: Sync + Send {
         t.check()?;
       }
       let page_sql = if let Some(ref s) = stmt {
-        ast::limit_stmt(dialect, s, Some(page), Some(offset)).unwrap_or_else(|| {
-          format!("select * from ({sql}) ____ limit {page} offset {offset}")
-        })
+        ast::limit_stmt(dialect, s, Some(page), Some(offset))
+          .unwrap_or_else(|| format!("select * from ({sql}) ____ limit {page} offset {offset}"))
       } else {
         // Unparsed SQL: wrap as subquery (works for most engines).
         format!("select * from ({sql}) ____ export_page limit {page} offset {offset}")

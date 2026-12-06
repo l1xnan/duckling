@@ -131,8 +131,8 @@ impl Connection for MySqlConnection {
     let sql = sql.to_string();
     crate::dialect::run_blocking(move || {
       let mut conn = this.get_conn()?;
-      if let Some(total) = conn.query_first::<usize, _>(sql)? {
-        Ok(total)
+      if let Some(total) = conn.query_first::<i64, _>(sql)? {
+        Ok(total as usize)
       } else {
         Err(anyhow::anyhow!("null"))
       }
@@ -195,7 +195,9 @@ impl Connection for MySqlConnection {
     cancel: Option<&crate::cancel::CancelToken>,
   ) -> anyhow::Result<()> {
     // Batched LIMIT/OFFSET export to bound peak memory for large result sets.
-    self.export_batched(sql, file, format, options, cancel).await
+    self
+      .export_batched(sql, file, format, options, cancel)
+      .await
   }
 
   fn start_quote(&self) -> &'static str {
@@ -433,4 +435,65 @@ impl MySqlConnection {
 }
 
 #[tokio::test]
-async fn test_query() {}
+async fn core_contract_when_configured() {
+  use tokio::sync::OnceCell;
+
+  use crate::dialect::contract::{
+    ContractFixture, contract_table_name, parse_db_url, run_core_contract,
+  };
+
+  static SHARED: OnceCell<MySqlConnection> = OnceCell::const_new();
+
+  let Ok(url) = std::env::var("DUCKLING_MYSQL_URL") else {
+    return;
+  };
+  if url.trim().is_empty() {
+    return;
+  }
+  let conn = SHARED
+    .get_or_try_init(|| {
+      let url = url.clone();
+      async move {
+        let parsed = parse_db_url(&url)?;
+        Ok::<_, anyhow::Error>(MySqlConnection::new(
+          parsed.host,
+          parsed.port,
+          parsed.username,
+          parsed.password,
+          parsed.database.clone(),
+          None,
+        ))
+      }
+    })
+    .await
+    .expect("DUCKLING_MYSQL_URL")
+    .clone();
+
+  let table = contract_table_name();
+  let database = conn.database.clone().unwrap_or_else(|| "mysql".to_string());
+  let show_column = format!("{database}.{table}");
+  {
+    let mut session = conn.get_conn().unwrap();
+    session
+      .query_drop(format!(
+        "CREATE TABLE {table} (id INT PRIMARY KEY, name VARCHAR(32), score DOUBLE)"
+      ))
+      .unwrap();
+    session
+      .query_drop(format!(
+        "INSERT INTO {table} (id, name, score) VALUES (1, 'a', 1.5), (2, 'b', 2.5)"
+      ))
+      .unwrap();
+  }
+  run_core_contract(
+    &conn,
+    &ContractFixture {
+      table: &table,
+      show_column: &show_column,
+    },
+  )
+  .await;
+  if let Ok(mut session) = conn.get_conn() {
+    let _ = session.query_drop(format!("DROP TABLE IF EXISTS {table}"));
+  }
+}

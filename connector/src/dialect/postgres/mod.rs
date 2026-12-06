@@ -83,7 +83,15 @@ impl PostgresConnection {
     database: Option<String>,
     ssh: Option<DbSshConfig>,
   ) -> Self {
-    Self::with_ssl(host, port, username, password, database, ssh, SslMode::Disable)
+    Self::with_ssl(
+      host,
+      port,
+      username,
+      password,
+      database,
+      ssh,
+      SslMode::Disable,
+    )
   }
 
   pub fn with_ssl(
@@ -191,10 +199,7 @@ impl Connection for PostgresConnection {
       sql_literal(&rel.table)
     );
     if let Some(schema_name) = &rel.schema {
-      sql.push_str(&format!(
-        " and table_schema='{}'",
-        sql_literal(schema_name)
-      ));
+      sql.push_str(&format!(" and table_schema='{}'", sql_literal(schema_name)));
     }
     sql.push_str(" order by ordinal_position");
     log::info!("show columns: {}", &sql);
@@ -234,17 +239,22 @@ impl Connection for PostgresConnection {
       let data_type: String = row
         .try_get(3)
         .map_err(|e| anyhow!("postgres column type: {e}"))?;
-      groups.entry((schema, table)).or_default().push((column, data_type));
+      groups
+        .entry((schema, table))
+        .or_default()
+        .push((column, data_type));
     }
-    Ok(groups
-      .into_iter()
-      .map(|((schema, table), columns)| Metadata {
-        database: schema.clone(),
-        schema: Some(schema),
-        table,
-        columns,
-      })
-      .collect())
+    Ok(
+      groups
+        .into_iter()
+        .map(|((schema, table), columns)| Metadata {
+          database: schema.clone(),
+          schema: Some(schema),
+          table,
+          columns,
+        })
+        .collect(),
+    )
   }
 
   async fn functions(&self) -> anyhow::Result<Vec<FunctionMeta>> {
@@ -285,7 +295,9 @@ impl Connection for PostgresConnection {
     cancel: Option<&crate::cancel::CancelToken>,
   ) -> anyhow::Result<()> {
     // Batched LIMIT/OFFSET export to bound peak memory for large result sets.
-    self.export_batched(sql, file, format, options, cancel).await
+    self
+      .export_batched(sql, file, format, options, cancel)
+      .await
   }
 
   fn start_quote(&self) -> &'static str {
@@ -411,7 +423,8 @@ impl PostgresConnection {
           .try_get(0)
           .map_err(|e| anyhow!("postgres table catalog: {e}"))?,
         schema: Some(
-          row.try_get(1)
+          row
+            .try_get(1)
             .map_err(|e| anyhow!("postgres table schema: {e}"))?,
         ),
         table_name: row
@@ -517,9 +530,11 @@ fn read_count(row: &tokio_postgres::Row) -> anyhow::Result<usize> {
   let value = if let Ok(value) = row.try_get::<_, i64>(0) {
     value
   } else {
-    i64::from(row.try_get::<_, i32>(0).map_err(|e| {
-      anyhow!("postgres count column is not an integer: {e}")
-    })?)
+    i64::from(
+      row
+        .try_get::<_, i32>(0)
+        .map_err(|e| anyhow!("postgres count column is not an integer: {e}"))?,
+    )
   };
   usize::try_from(value).map_err(|e| anyhow!("postgres count is negative: {e}"))
 }
@@ -546,7 +561,68 @@ async fn connect_with_ssl(s: &str, ssl_mode: SslMode) -> anyhow::Result<Client> 
 }
 
 #[tokio::test]
-async fn test_database() {}
+async fn core_contract_when_configured() {
+  use tokio::sync::OnceCell;
+
+  use crate::dialect::contract::{
+    ContractFixture, contract_table_name, parse_db_url, run_core_contract,
+  };
+
+  static SHARED: OnceCell<PostgresConnection> = OnceCell::const_new();
+
+  let Ok(url) = std::env::var("DUCKLING_PG_URL") else {
+    return;
+  };
+  if url.trim().is_empty() {
+    return;
+  }
+  let conn = SHARED
+    .get_or_try_init(|| {
+      let url = url.clone();
+      async move {
+        let parsed = parse_db_url(&url)?;
+        Ok::<_, anyhow::Error>(PostgresConnection::new(
+          parsed.host,
+          parsed.port,
+          parsed.username,
+          parsed.password,
+          parsed.database,
+          None,
+        ))
+      }
+    })
+    .await
+    .expect("DUCKLING_PG_URL")
+    .clone();
+
+  let table = contract_table_name();
+  let client = conn.get_client(&conn.database()).await.unwrap();
+  client
+    .execute(
+      &format!("CREATE TABLE {table} (id integer primary key, name text, score double precision)"),
+      &[],
+    )
+    .await
+    .unwrap();
+  client
+    .execute(
+      &format!("INSERT INTO {table} (id, name, score) VALUES (1, 'a', 1.5), (2, 'b', 2.5)"),
+      &[],
+    )
+    .await
+    .unwrap();
+  run_core_contract(
+    &conn,
+    &ContractFixture {
+      table: &table,
+      show_column: &table,
+    },
+  )
+  .await;
+  let _ = client
+    .execute(&format!("DROP TABLE IF EXISTS {table}"), &[])
+    .await;
+}
 
 const USER_SCHEMA_PREDICATE: &str = "\
 table_schema <> 'information_schema' \
@@ -606,7 +682,10 @@ struct PgTableRef {
 }
 
 fn parse_table_ref(explicit_schema: Option<&str>, qualified: &str) -> PgTableRef {
-  let parts: Vec<&str> = qualified.split('.').filter(|part| !part.is_empty()).collect();
+  let parts: Vec<&str> = qualified
+    .split('.')
+    .filter(|part| !part.is_empty())
+    .collect();
   match parts.as_slice() {
     [db, schema, table, ..] => PgTableRef {
       database: Some((*db).to_string()),
@@ -634,7 +713,10 @@ fn parse_table_ref(explicit_schema: Option<&str>, qualified: &str) -> PgTableRef
 /// Drop the catalog from `database.schema.table`. A Postgres session cannot
 /// qualify a relation with another database name.
 fn relation_name_for_query(qualified: &str) -> String {
-  let parts: Vec<&str> = qualified.split('.').filter(|part| !part.is_empty()).collect();
+  let parts: Vec<&str> = qualified
+    .split('.')
+    .filter(|part| !part.is_empty())
+    .collect();
   if parts.len() >= 3 {
     parts[1..].join(".")
   } else {
@@ -808,10 +890,7 @@ fn postgres_tree_nests_database_schema_table() {
 
 #[test]
 fn schema_list_target_splits_database_and_schema() {
-  assert_eq!(
-    schema_list_target("app", "postgres"),
-    ("app".into(), None)
-  );
+  assert_eq!(schema_list_target("app", "postgres"), ("app".into(), None));
   assert_eq!(
     schema_list_target("app.sales", "postgres"),
     ("app".into(), Some("sales".into()))

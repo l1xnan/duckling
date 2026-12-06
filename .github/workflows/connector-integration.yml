@@ -1,0 +1,42 @@
+name: Connector integration
+
+on:
+  workflow_dispatch:
+
+jobs:
+  servers:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: duckling
+          POSTGRES_PASSWORD: duckling
+          POSTGRES_DB: duckling
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U duckling"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: duckling
+          MYSQL_DATABASE: duckling
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -pduckling"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DUCKLING_PG_URL: postgres://duckling:duckling@127.0.0.1:5432/duckling
+      DUCKLING_MYSQL_URL: mysql://root:duckling@127.0.0.1:3306/duckling
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Contract tests
+        run: cargo test -p connector

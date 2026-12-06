@@ -116,10 +116,7 @@ impl Connection for SqliteConnection {
       let mut out = Vec::new();
       for name in rows.flatten() {
         if seen.insert(name.to_lowercase()) {
-          out.push(FunctionMeta {
-            name,
-            kind: None,
-          });
+          out.push(FunctionMeta { name, kind: None });
         }
       }
       Ok(out)
@@ -257,7 +254,7 @@ impl SqliteConnection {
 #[cfg(test)]
 mod contract_tests {
   use super::*;
-  use crate::dialect::Caps;
+  use crate::dialect::contract::{ContractFixture, run_core_contract};
 
   fn temp_db() -> (SqliteConnection, std::path::PathBuf) {
     let path = std::env::temp_dir().join(format!("duckling_sqlite_{}.db", nanoid::nanoid!(8)));
@@ -284,110 +281,17 @@ mod contract_tests {
   }
 
   #[tokio::test]
-  async fn query_select_and_types() {
+  async fn core_contract() {
     let (db, path) = temp_db();
-    let res = db
-      .query("SELECT id, name, score FROM items ORDER BY id", 0, 0)
-      .await
-      .unwrap();
-    assert_eq!(res.batch.num_rows(), 2);
-    assert_eq!(res.batch.num_columns(), 3);
-    assert!(db.capabilities().contains(Caps::QUERY));
-    assert!(db.capabilities().contains(Caps::METADATA));
-    let _ = std::fs::remove_file(path);
-  }
-
-  #[tokio::test]
-  async fn paging_and_count() {
-    let (db, path) = temp_db();
-    let page = db
-      .paging_query("SELECT id, name FROM items ORDER BY id", Some(1), Some(0))
-      .await
-      .unwrap();
-    assert_eq!(page.batch.num_rows(), 1);
-    assert_eq!(page.total, 2);
-
-    let count = db
-      .query_count("SELECT count(*) FROM items")
-      .await
-      .unwrap();
-    assert_eq!(count, 2);
-    let _ = std::fs::remove_file(path);
-  }
-
-  #[tokio::test]
-  async fn schema_tree_and_columns() {
-    let (db, path) = temp_db();
-    let tree = db.get_db().await.unwrap();
-    assert_eq!(tree.node_type, "root");
-    let children = tree.children.unwrap_or_default();
-    assert!(!children.is_empty());
-
-    let cols = db.show_column(None, "items").await.unwrap();
-    assert!(cols.batch.num_rows() >= 3);
-
-    let meta = db.all_columns().await.unwrap();
-    assert!(meta.iter().any(|m| m.table == "items"));
-    let _ = std::fs::remove_file(path);
-  }
-
-  #[tokio::test]
-  async fn table_row_count_with_where() {
-    let (db, path) = temp_db();
-    let n = db.table_row_count("items", "id = 1").await.unwrap();
-    assert_eq!(n, 1);
-    let _ = std::fs::remove_file(path);
-  }
-
-  #[tokio::test]
-  async fn batched_export_csv() {
-    let (db, path) = temp_db();
-    let out = std::env::temp_dir().join(format!("duckling_sqlite_export_{}.csv", nanoid::nanoid!(6)));
-    db.export(
-      "SELECT id, name, score FROM items ORDER BY id",
-      out.to_str().unwrap(),
-      "csv",
-      &crate::utils::ExportOptions {
-        header: Some(true),
-        ..Default::default()
+    run_core_contract(
+      &db,
+      &ContractFixture {
+        table: "items",
+        show_column: "items",
       },
-      None,
     )
-    .await
-    .unwrap();
-    let content = std::fs::read_to_string(&out).unwrap();
-    assert!(content.contains("id") || content.contains("1"));
-    assert!(content.contains("a"));
+    .await;
     let _ = std::fs::remove_file(path);
-    let _ = std::fs::remove_file(out);
-  }
-
-  #[tokio::test]
-  async fn export_respects_pre_cancel() {
-    use crate::cancel::CancelToken;
-    let (db, path) = temp_db();
-    let out = std::env::temp_dir().join(format!("duckling_sqlite_cancel_{}.csv", nanoid::nanoid!(6)));
-    let token = CancelToken::new();
-    token.cancel();
-    let err = match db
-      .export(
-        "SELECT id, name FROM items",
-        out.to_str().unwrap(),
-        "csv",
-        &crate::utils::ExportOptions::default(),
-        Some(&token),
-      )
-      .await
-    {
-      Ok(_) => panic!("expected cancelled"),
-      Err(e) => e,
-    };
-    assert!(
-      err.to_string().to_ascii_lowercase().contains("cancel"),
-      "got {err}"
-    );
-    let _ = std::fs::remove_file(path);
-    let _ = std::fs::remove_file(out);
   }
 }
 
