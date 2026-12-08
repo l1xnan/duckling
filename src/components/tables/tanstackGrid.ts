@@ -19,6 +19,18 @@ export function columnPinningFor(
   return { start, end };
 }
 
+/**
+ * Numeric body cells align right. Headers stay left, including the field-name
+ * column that transpose moves to the left edge.
+ */
+export function cellTextAlign(options: {
+  numeric: boolean;
+  header: boolean;
+}): 'left' | 'right' {
+  if (options.header || !options.numeric) return 'left';
+  return 'right';
+}
+
 export type TransposeRow = Record<string, unknown> & { __field: string };
 
 /** One row per field, one column (`r0`, `r1`, …) per source record. */

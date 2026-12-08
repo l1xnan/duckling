@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveTableRender } from '@/stores/setting';
 import {
+  cellTextAlign,
   columnPinningFor,
   estimateColumnWidth,
   selectionBounds,
@@ -49,6 +50,13 @@ describe('tanstack grid model', () => {
       r1: 4,
       c1: 3,
     });
+  });
+
+  it('keeps headers left and numeric values right', () => {
+    expect(cellTextAlign({ numeric: true, header: false })).toBe('right');
+    expect(cellTextAlign({ numeric: false, header: false })).toBe('left');
+    expect(cellTextAlign({ numeric: true, header: true })).toBe('left');
+    expect(cellTextAlign({ numeric: false, header: true })).toBe('left');
   });
 
   it('caps estimated column width at 200', () => {

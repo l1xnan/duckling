@@ -37,6 +37,7 @@ import {
 } from '@/components/custom/ui/context-menu';
 import { columnWidthSample, formatCellForGrid } from '@/components/tables/format';
 import {
+  cellTextAlign,
   columnPinningFor,
   estimateColumnWidth,
   selectionBounds,
@@ -503,6 +504,11 @@ function TanStackDataTableInner({
     const raw = cell?.field && cell.record ? cell.record[cell.field] : cell?.value;
     const isHeader = displayRow === 0;
     const isSeries = column.id === '#';
+    const isFieldLabel = Boolean(transpose && column.id === '__field');
+    const align = cellTextAlign({
+      numeric,
+      header: isHeader || isFieldLabel,
+    });
     const striped = !isHeader && displayRow % 2 === 0;
     return (
       <div
@@ -512,7 +518,7 @@ function TanStackDataTableInner({
         data-col={displayCol}
         className={cn(
           'absolute box-border overflow-hidden border-r border-b border-border px-1.5 whitespace-nowrap',
-          numeric && !isHeader && 'text-right',
+          align === 'right' && 'text-right',
           isSeries && 'text-center text-muted-foreground/70',
           isHeader && 'bg-muted font-medium',
           !isHeader && !isSeries && raw == null && 'text-muted-foreground',

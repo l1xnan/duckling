@@ -27,6 +27,7 @@ import { isDarkTheme, isNumberType, isNumericSqlType, uniqueArray } from '@/util
 import { formatHotkey, getHotkey } from '@/hotkeys';
 
 import { handleFieldFormat } from './format';
+import { cellTextAlign } from './tanstackGrid';
 import { HighlightHeaderWhenSelectCellPlugin } from './highlight-header-when-select-cell';
 import {
   iconCopy,
@@ -266,7 +267,15 @@ const handleColumnStyle = (
   { dataType, type }: FieldFormatParamsType,
 ) => {
   const style: Record<string, string> = {};
-  if (isNumberType(dataType) || isNumericSqlType(type)) {
+  const transposedHeader =
+    Boolean(arg.table.internalProps?.transpose) &&
+    arg.col < (arg.table.rowHeaderLevelCount ?? 0);
+  if (
+    cellTextAlign({
+      numeric: isNumberType(dataType) || isNumericSqlType(type),
+      header: transposedHeader,
+    }) === 'right'
+  ) {
     style['textAlign'] = 'right';
   }
   if (arg.dataValue === null || arg.dataValue === undefined) {
@@ -357,7 +366,10 @@ function CanvasTable_({
             beautify,
             precision,
           }),
-        headerStyle: isSorted ? { fontWeight: 'bold' as const } : undefined,
+        headerStyle: {
+          textAlign: 'left',
+          ...(isSorted ? { fontWeight: 'bold' as const } : {}),
+        },
       } as ColumnDefine;
     });
   }, [
