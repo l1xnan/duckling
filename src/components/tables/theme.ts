@@ -162,9 +162,13 @@ export function makeTableTheme({
       shadowOffsetY: 0,
     },
     scrollStyle: {
-      width: 10,
+      width: 8,
       visible: 'always',
-      scrollSliderCornerRadius: 0,
+      scrollSliderCornerRadius: 4,
+      scrollRailColor: 'rgba(0, 0, 0, 0)',
+      scrollSliderColor: isDark
+        ? 'rgba(255, 255, 255, 0.32)'
+        : 'rgba(0, 0, 0, 0.32)',
       // Overlay bars so presence does not steal content size (avoids H/V gutter thrash
       // while split panes resize and widthMode is autoWidth).
       hoverOn: true,

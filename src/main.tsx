@@ -13,6 +13,18 @@ import '@/init-monaco';
 import '@/init-theme';
 import { setupI18n } from '@/i18n';
 
+function markClassicScrollbars() {
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll;visibility:hidden';
+  document.documentElement.appendChild(probe);
+  const takesSpace = probe.offsetWidth - probe.clientWidth > 0;
+  probe.remove();
+  document.documentElement.classList.toggle('classic-scrollbars', takesSpace);
+}
+
+markClassicScrollbars();
+
 dayjs.extend(utc);
 dayjs.extend(timezone);
 

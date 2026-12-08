@@ -490,8 +490,11 @@ const MonacoEditor = forwardRef<
         scrollbar: {
           vertical: 'auto',
           horizontal: 'auto',
-          verticalScrollbarSize: 10,
-          horizontalScrollbarSize: 10,
+          verticalScrollbarSize: 8,
+          horizontalScrollbarSize: 8,
+          useShadows: false,
+          verticalHasArrows: false,
+          horizontalHasArrows: false,
         },
         glyphMargin: showRunIcons,
         wordBasedSuggestions: 'off',

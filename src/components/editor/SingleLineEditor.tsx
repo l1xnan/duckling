@@ -230,8 +230,11 @@ export function SQLCodeViewer({ className, sql }: SQLCodeViewerProps) {
         scrollbar: {
           vertical: 'auto',
           horizontal: 'auto',
-          verticalScrollbarSize: 6, // 竖条宽度
-          horizontalScrollbarSize: 6, // 横条高度
+          verticalScrollbarSize: 8,
+          horizontalScrollbarSize: 8,
+          useShadows: false,
+          verticalHasArrows: false,
+          horizontalHasArrows: false,
         },
       }}
     />

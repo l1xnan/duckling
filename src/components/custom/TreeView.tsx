@@ -195,7 +195,7 @@ const Inner = forwardRef<
   return (
     <div
       ref={parentRef}
-      className="h-full overflow-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 dark:scrollbar-track-[#2b2d30] dark:scrollbar-thumb-[#4d4e51]"
+      className="h-full overflow-auto overflow-x-hidden"
     >
       <div
         ref={tree.registerElement}
