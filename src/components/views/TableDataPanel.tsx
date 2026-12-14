@@ -43,6 +43,7 @@ export type TableDataPanelProps = {
   onColumnProfile?: (columnName: string) => void;
   onPivotColumn?: (columnName: string) => void;
   onDrillDown?: (columnName: string, value: unknown) => void;
+  dialect?: string;
   beforeTable?: ReactNode;
   emptyOverlay?: ReactNode;
 };
@@ -67,6 +68,7 @@ export function TableDataPanel({
   onColumnProfile,
   onPivotColumn,
   onDrillDown,
+  dialect,
   beforeTable,
   emptyOverlay,
 }: TableDataPanelProps) {
@@ -126,6 +128,7 @@ export function TableDataPanel({
                 onPivotColumn={onPivotColumn}
                 onOrderByColumn={onOrderByColumn}
                 onDrillDown={onDrillDown}
+                dialect={dialect}
               />
             </Suspense>
           </div>

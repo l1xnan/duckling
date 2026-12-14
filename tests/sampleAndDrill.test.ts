@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildCellPredicate,
+  buildCellWhere,
   buildFilteredSubquerySql,
   mergeWhere,
 } from '@/lib/sql/drillDown';
@@ -42,6 +43,30 @@ describe('drill-down predicates', () => {
     expect(buildCellPredicate('x', null, 'mysql')).toBe('`x` IS NULL');
     expect(buildCellPredicate('f', true, 'postgres')).toBe('"f" = TRUE');
     expect(buildCellPredicate('f', true, 'mysql')).toBe('`f` = 1');
+  });
+
+  it('copies a cell predicate without a WHERE keyword', () => {
+    expect(buildCellWhere('status', "o'pen", 'eq', 'postgres')).toBe(
+      `"status" = 'o''pen'`,
+    );
+    expect(buildCellWhere('n', 3, 'neq', 'mysql')).toBe('`n` <> 3');
+    expect(buildCellWhere('n', 3, 'gt', 'postgres')).toBe('"n" > 3');
+    expect(buildCellWhere('n', 3, 'lt', 'postgres')).toBe('"n" < 3');
+    expect(buildCellWhere('name', 'a_b', 'like', 'postgres')).toBe(
+      `"name" LIKE '%a_b%'`,
+    );
+    expect(buildCellWhere('name', "a'b", 'notLike', 'sqlite')).toBe(
+      `"name" NOT LIKE '%a''b%'`,
+    );
+    expect(buildCellWhere('x', null, 'eq', 'mysql')).toBe('`x` IS NULL');
+    expect(buildCellWhere('x', null, 'neq', 'mysql')).toBe('`x` IS NOT NULL');
+    expect(buildCellWhere('x', null, 'like', 'postgres')).toBe('"x" IS NULL');
+    expect(buildCellWhere('x', null, 'notLike', 'postgres')).toBe(
+      '"x" IS NOT NULL',
+    );
+    expect(buildCellWhere('n', null, 'gt', 'postgres')).toBe('"n" > NULL');
+    expect(buildCellWhere('f', true, 'neq', 'mysql')).toBe('`f` <> 1');
+    expect(buildCellWhere('n', 3, 'like', 'postgres')).toBe(`"n" LIKE '%3%'`);
   });
 
   it('merges WHERE with AND', () => {

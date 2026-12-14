@@ -51,6 +51,7 @@ import {
   type ClipboardCell,
   type CopyFormat,
 } from '@/lib/tableClipboard';
+import { buildCellWhere } from '@/lib/sql/drillDown';
 import { useTableFontFamily, useTableFontSize } from '@/stores/setting';
 import type { SchemaType } from '@/stores/dataset';
 import { cn } from '@/lib/utils';
@@ -131,6 +132,7 @@ function TanStackDataTableInner({
   onOpenTable,
   filterField,
   columnHiding = true,
+  dialect = 'generic',
 }: TableProps & { schema: SchemaType[] }) {
   const { t } = useLingui();
   const fontFamily = useTableFontFamily();
@@ -811,6 +813,44 @@ function TanStackDataTableInner({
                 </ContextMenuItem>
               </ContextMenuSubContent>
             </ContextMenuSub>
+            {menuField &&
+            menuCell &&
+            menuCell.row > 0 &&
+            menuColumn?.id !== '#' &&
+            menuColumn?.id !== '__field' ? (
+              <ContextMenuSub>
+                <ContextMenuSubTrigger inset>{t`Filter`}</ContextMenuSubTrigger>
+                <ContextMenuSubContent className="w-40">
+                  {(
+                    [
+                      ['eq', t`Equals`],
+                      ['neq', t`Not equals`],
+                      ['gt', t`Greater than`],
+                      ['lt', t`Less than`],
+                      ['like', t`LIKE`],
+                      ['notLike', t`NOT LIKE`],
+                    ] as const
+                  ).map(([op, label]) => (
+                    <ContextMenuItem
+                      key={op}
+                      onClick={() => {
+                        const cell = readCell(menuCell.row, menuCell.col);
+                        const raw =
+                          cell?.record && cell.field
+                            ? cell.record[cell.field]
+                            : cell?.value;
+                        void copyText(
+                          buildCellWhere(menuField, raw, op, dialect),
+                          0,
+                        );
+                      }}
+                    >
+                      {label}
+                    </ContextMenuItem>
+                  ))}
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            ) : null}
             {onOpenTable && menuCell && menuCell.row > 0 ? (
               <>
                 <ContextMenuSeparator />

@@ -330,6 +330,7 @@ export function QueryView({
         setDirection={handleSetDirection}
         onColumnProfile={handleColumnProfile}
         onPivotColumn={handlePivotColumn}
+        dialect={getDatabase(ctx.dbId)?.dialect ?? 'generic'}
         emptyOverlay={
           showErrorOnly ? (
             <div className="select-text font-mono text-sm">{error}</div>

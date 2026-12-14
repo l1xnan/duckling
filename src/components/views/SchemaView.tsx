@@ -279,6 +279,7 @@ export function DatabaseSchemaView({ context }: { context: SchemaContextType }) 
               setHiddenColumns={setHiddenColumns}
               fieldFormatters={fieldFormatters}
               onOpenTable={handleOpenTable}
+              dialect={connection?.dialect}
             />
           )}
         </Suspense>
@@ -289,6 +290,7 @@ export function DatabaseSchemaView({ context }: { context: SchemaContextType }) 
 
 export function ColumnSchemaView({ context }: { context: TableContextType }) {
   const currentTab = useTabsStore((s) => s.currentId);
+  const connection = useConnection(context.dbId);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<unknown[]>([]);
 
@@ -332,6 +334,7 @@ export function ColumnSchemaView({ context }: { context: TableContextType }) {
               data={filtered}
               hiddenColumns={hiddenColumns}
               setHiddenColumns={setHiddenColumns}
+              dialect={connection?.dialect}
             />
           )}
         </Suspense>
@@ -343,6 +346,7 @@ export function ColumnSchemaView({ context }: { context: TableContextType }) {
 export function SearchView({ context }: { context: TableContextType }) {
   const currentTab = useTabsStore((s) => s.currentId);
   const updateTab = useTabsStore((s) => s.update);
+  const connection = useConnection(context.dbId);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<unknown[]>([]);
 
@@ -413,6 +417,7 @@ export function SearchView({ context }: { context: TableContextType }) {
               hiddenColumns={hiddenColumns}
               setHiddenColumns={setHiddenColumns}
               onOpenTable={handleOpenTable}
+              dialect={connection?.dialect}
             />
           )}
         </Suspense>

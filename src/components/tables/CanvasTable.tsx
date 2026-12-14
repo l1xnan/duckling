@@ -20,6 +20,11 @@ import { useTheme } from '@/hooks/theme-provider';
 import { useResolvedColorTheme } from '@/hooks/use-color-theme';
 import { i18n } from '@/i18n';
 import { CopyFormat, planCopy } from '@/lib/tableClipboard';
+import {
+  buildCellWhere,
+  isCellFilterOp,
+  type CellFilterOp,
+} from '@/lib/sql/drillDown';
 import { OrderByType, SchemaType } from '@/stores/dataset';
 import { useTableFontFamily, useTableFontSize, useTableRender } from '@/stores/setting';
 import { isDarkTheme, isNumberType, isNumericSqlType, uniqueArray } from '@/utils';
@@ -86,6 +91,8 @@ export interface TableProps<T = unknown> {
   filterField?: string;
   /** Header menu item that hides the column. Defaults to true. */
   columnHiding?: boolean;
+  /** Dialect used when a cell is copied as a WHERE clause. */
+  dialect?: string;
 }
 
 function useTableTheme() {
@@ -114,6 +121,13 @@ const MENU_PIVOT_COLUMN = msg`Pivot with this column`;
 const MENU_FILTER_BY_VALUE = msg`Filter by this value`;
 const MENU_COPY = msg`Copy`;
 const MENU_ADVANCED_COPY = msg`Advanced copy`;
+const MENU_FILTER = msg`Filter`;
+const MENU_EQUALS = msg`Equals`;
+const MENU_NOT_EQUALS = msg`Not equals`;
+const MENU_GREATER_THAN = msg`Greater than`;
+const MENU_LESS_THAN = msg`Less than`;
+const MENU_LIKE = msg`LIKE`;
+const MENU_NOT_LIKE = msg`NOT LIKE`;
 const MENU_COPY_AS_CSV = msg`Copy as CSV`;
 const MENU_COPY_AS_CSV_HEADER = msg`Copy as CSV with header`;
 const MENU_COPY_AS_TSV = msg`Copy as TSV`;
@@ -192,6 +206,49 @@ const advancedCopyMenuEntry = (): MenuEntry => ({
   customClassName: { arrow: 'vtable-submenu-arrow' },
   children: copyAsMenuChildren(),
 });
+
+const FILTER_MENU_OPS: { op: CellFilterOp; label: typeof MENU_EQUALS }[] = [
+  { op: 'eq', label: MENU_EQUALS },
+  { op: 'neq', label: MENU_NOT_EQUALS },
+  { op: 'gt', label: MENU_GREATER_THAN },
+  { op: 'lt', label: MENU_LESS_THAN },
+  { op: 'like', label: MENU_LIKE },
+  { op: 'notLike', label: MENU_NOT_LIKE },
+];
+
+/** Submenu that copies `column <op> value` for the clicked cell. */
+const filterMenuEntry = (): MenuEntry => ({
+  text: i18n._(MENU_FILTER),
+  menuKey: 'filter-menu',
+  customIcon: iconFilter,
+  customClassName: { arrow: 'vtable-submenu-arrow' },
+  children: FILTER_MENU_OPS.map(({ op, label }) => ({
+    text: i18n._(label),
+    menuKey: `where-${op}`,
+  })),
+});
+
+const copyCellWhere = async (
+  table: ListTableAPI,
+  col: number,
+  row: number,
+  op: CellFilterOp,
+  dialect: string,
+) => {
+  const column = bodyColumnField(table, col, row)
+    .replace(/\s*[↑↓]\s*$/, '')
+    .trim();
+  if (!column || column === '__index__') return;
+  try {
+    await writeText(
+      buildCellWhere(column, table.getCellRawValue(col, row), op, dialect),
+    );
+  } catch (error) {
+    toast.error(
+      `${i18n._(MSG_COPY_FAILED)}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+};
 
 /**
  * Toasting every copy would be noise; surface one only when the payload is big
@@ -327,6 +384,7 @@ function CanvasTable_({
   onPivotColumn,
   onOrderByColumn,
   onDrillDown,
+  dialect = 'generic',
 }: TableProps) {
   const tableRef = useRef<ListTableAPI>(null);
 
@@ -444,6 +502,7 @@ function CanvasTable_({
         customIcon: iconCopy,
       },
       advancedCopyMenuEntry(),
+      filterMenuEntry(),
     ];
     const bodyFilterGroup: MenuEntry[] = onDrillDown
       ? [
@@ -587,6 +646,11 @@ function CanvasTable_({
           await copySelectedAsCsv(table);
         } else if (menuKey.startsWith('copy-as-')) {
           await copySelection(table, menuKey.slice('copy-as-'.length) as CopyFormat);
+        } else if (menuKey.startsWith('where-')) {
+          const op = menuKey.slice('where-'.length);
+          if (isCellFilterOp(op)) {
+            await copyCellWhere(table, e.colIndex, e.rowIndex, op, dialect);
+          }
         } else if (menuKey == 'filter-by-value' && onDrillDown) {
           const value = table.getCellRawValue(e.colIndex, e.rowIndex);
           const define = table.getBodyColumnDefine?.(e.colIndex, e.rowIndex) as
@@ -608,6 +672,7 @@ function CanvasTable_({
     onOrderByColumn,
     onDrillDown,
     orderBy,
+    dialect,
     i18n.locale,
   ]);
 
@@ -728,6 +793,8 @@ export type SimpleTableProps = {
   onFilterByValue?: (row: Record<string, unknown>) => void;
   /** When set, "Filter by this value" is shown only for this column field. */
   filterField?: string;
+  /** Dialect used when a cell is copied as a WHERE clause. */
+  dialect?: string;
 };
 
 function bodyColumnField(
@@ -749,6 +816,7 @@ function CanvasSimpleTable({
   onOpenTable,
   onFilterByValue,
   filterField,
+  dialect = 'generic',
 }: SimpleTableProps) {
   const tableRef = useRef<ListTableAPI>(null);
   const onFilterByValueRef = useRef(onFilterByValue);
@@ -773,6 +841,7 @@ function CanvasSimpleTable({
         customIcon: iconCopy,
       },
       advancedCopyMenuEntry(),
+      filterMenuEntry(),
     ];
     const bodyFilterGroup: MenuEntry[] = onFilterByValue
       ? [
@@ -839,6 +908,11 @@ function CanvasSimpleTable({
           await copySelectedAsCsv(table);
         } else if (menuKey.startsWith('copy-as-')) {
           await copySelection(table, menuKey.slice('copy-as-'.length) as CopyFormat);
+        } else if (menuKey.startsWith('where-')) {
+          const op = menuKey.slice('where-'.length);
+          if (isCellFilterOp(op)) {
+            await copyCellWhere(table, e.colIndex, e.rowIndex, op, dialect);
+          }
         } else if (menuKey === 'filter-by-value' && onFilterByValueRef.current) {
           const record = table.getRecordByCell?.(e.colIndex, e.rowIndex) as
             | Record<string, unknown>
@@ -852,7 +926,7 @@ function CanvasSimpleTable({
         }
       },
     });
-  }, [setHiddenColumns, onOpenTable, onFilterByValue, filterField, i18n.locale]);
+  }, [setHiddenColumns, onOpenTable, onFilterByValue, filterField, dialect, i18n.locale]);
 
   const option: ListTableConstructorOptions = useMemo(
     () => ({

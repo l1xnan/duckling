@@ -13,6 +13,7 @@ export function DomSimpleTable({
   onOpenTable,
   onFilterByValue,
   filterField,
+  dialect,
 }: SimpleTableProps) {
   const [orderBy, setOrderBy] = useState<OrderByType>();
   const schema = useMemo(() => schemaFromRecords(data), [data]);
@@ -37,6 +38,7 @@ export function DomSimpleTable({
         }}
         onOpenTable={onOpenTable}
         filterField={filterField}
+        dialect={dialect}
         onFilterRow={onFilterByValue}
       />
     </div>

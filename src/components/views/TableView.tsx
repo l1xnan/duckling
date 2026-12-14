@@ -268,6 +268,7 @@ export function TableView({ context }: { context: TabContextType }) {
         onPivotColumn={handlePivotColumn}
         onOrderByColumn={handleOrderByColumn}
         onDrillDown={handleDrillDown}
+        dialect={resolveDialect()}
         beforeTable={
           <InputToolbar context={tableContext} schema={tableSchema ?? []} />
         }

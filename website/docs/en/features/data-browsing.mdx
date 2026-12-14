@@ -32,11 +32,13 @@ Select cells or a range, then right-click: **Copy** (plain text) sits at the top
 | Advanced copy → **Copy as Markdown table** | GFM table (`\|` escaped, newlines become `<br>`) | Always included |
 | Advanced copy → **Copy as HTML table** | `<table>` — pastes into docs and rich-text editors | Always included |
 | Advanced copy → **Copy as JSON** | Array of row objects keyed by column name | n/a |
+| **Filter** → Equals / Not equals / Greater than / Less than / LIKE / NOT LIKE | A comparison of the field and the cell’s raw value, without `WHERE` | n/a |
 
 - **Header source** — when the selection includes the header row, real column names are used; otherwise it falls back to the column field, then to the column position (`col0`).
 - **Values** — the raw cell values: `NULL` / empty renders as an empty field in CSV / TSV / Markdown / HTML, and as `null` in JSON.
 - **Transpose** — a transposed view is **transposed back** into a regular table on copy: each row is one original column, named after its label cell.
 - Copying more than 2000 rows reports the row count, so a large copy never looks like it silently did nothing.
+- **Filter** sits under Advanced copy. It copies a comparison for the current cell, without a `WHERE` keyword, and does not change the query. Null with Equals or LIKE becomes `IS NULL`; Not equals or NOT LIKE becomes `IS NOT NULL`. Identifiers are quoted for the current dialect. LIKE and NOT LIKE wrap the value with `%` on both sides.
 
 ## Value viewer
 

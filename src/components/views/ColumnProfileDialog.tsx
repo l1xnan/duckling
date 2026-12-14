@@ -116,6 +116,11 @@ export function ColumnProfileDialog(props: ColumnProfileDialogProps) {
   const computedColumns = kind === 'table' ? props.computedColumns : undefined;
   const dbId = kind === 'query' ? props.dbId : undefined;
   const sourceSql = kind === 'query' ? props.sourceSql : '';
+  const dialectName =
+    kind === 'query'
+      ? (getDatabase(props.dbId)?.dialect ?? 'generic')
+      : (getDatabase(props.context.dbId)?.dialect ??
+        (props.context.type === 'file' ? 'file' : 'generic'));
 
   const { t } = useLingui();
   const precision = usePrecision();
@@ -452,6 +457,7 @@ export function ColumnProfileDialog(props: ColumnProfileDialogProps) {
                   <SimpleTable
                     data={displayRows}
                     filterField="value"
+                    dialect={dialectName}
                     onFilterByValue={
                       onFilterByValue ? handleFilterRow : undefined
                     }
