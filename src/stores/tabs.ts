@@ -2,7 +2,8 @@ import { nanoid } from 'nanoid';
 import { isEmpty, shake } from 'radash';
 import { toast } from 'sonner';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
+import { isDragGhostWindow, isPopoutWindow } from '@/lib/popoutLocation';
 import { tabsFileStorage } from '@/stores/tauriStore';
 
 import {
@@ -260,6 +261,14 @@ function withDerivedIds(
 
 const defaultLeaf = createDefaultLayout();
 
+const popoutTabs = isPopoutWindow() || isDragGhostWindow();
+
+const popoutTabsStorage: StateStorage = {
+  getItem: async () => null,
+  setItem: async () => {},
+  removeItem: async () => {},
+};
+
 export const useTabsStore = create<TabsState & TabsAction>()(
   // immer(
   persist(
@@ -465,8 +474,11 @@ export const useTabsStore = create<TabsState & TabsAction>()(
     }),
     {
       name: 'tabs',
-      // Persist to app data dir tabs.json (Tauri); falls back to localStorage on web.
-      storage: createJSONStorage(() => tabsFileStorage),
+      // Popout and drag-ghost windows must not replace the main layout in tabs.json.
+      skipHydration: popoutTabs,
+      storage: createJSONStorage(() =>
+        popoutTabs ? popoutTabsStorage : tabsFileStorage,
+      ),
       merge: (persisted, current) => {
         const p = (persisted ?? {}) as Partial<TabsState>;
         const ids = p.ids ?? current.ids ?? [];

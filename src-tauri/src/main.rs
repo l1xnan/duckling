@@ -142,7 +142,11 @@ fn main() {
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_shell::init())
     .plugin(tauri_plugin_process::init())
-    .plugin(tauri_plugin_window_state::Builder::default().build())
+    .plugin(
+      tauri_plugin_window_state::Builder::default()
+        .with_filter(|label| label != "drag-ghost" && !label.starts_with("popout-"))
+        .build(),
+    )
     .plugin(tauri_plugin_store::Builder::default().build())
     .plugin(
       tauri_plugin_log::Builder::new()
@@ -197,6 +201,7 @@ fn main() {
       cmd::diagnostics::read_memory_log_tail,
       cmd::diagnostics::clear_memory_log,
       cmd::diagnostics::open_diagnostics_dir,
+      cmd::pointer::pointer_left_down,
       cmd::app::format_sql,
       cmd::app::check_sqlfmt,
       cmd::app::format_sql_sqlfmt,
@@ -232,6 +237,14 @@ fn main() {
     .run(
       #[allow(unused_variables)]
       |app, event| {
+        if let tauri::RunEvent::ExitRequested { api, code, .. } = &event {
+          // A window close asks to exit only after the last window is gone.
+          // If that races ahead of teardown, keep any remaining popout alive.
+          if code.is_none() && !app.webview_windows().is_empty() {
+            api.prevent_exit();
+          }
+        }
+
         #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let tauri::RunEvent::Opened { urls } = event {
           let files = urls

@@ -20,6 +20,12 @@ const SAVE_DEBOUNCE_MS = 250;
 const RESTORE_INTERVAL_MS = 50;
 const RESTORE_WINDOW_MS = 3000;
 
+const viewStateFlushers = new Map<string, () => void>();
+
+export function flushEditorViewState(editorId: string) {
+  viewStateFlushers.get(editorId)?.();
+}
+
 export type EditorViewStateHandle = {
   dispose: () => void;
   setActive: (active: boolean) => void;
@@ -267,6 +273,7 @@ export function attachEditorViewState(
     },
   );
 
+  viewStateFlushers.set(editorId, flushNow);
   window.addEventListener('pagehide', flushNow);
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') {
@@ -291,6 +298,9 @@ export function attachEditorViewState(
     container.removeEventListener('keydown', markUser, inputOpts);
     window.removeEventListener('pagehide', flushNow);
     document.removeEventListener('visibilitychange', onVisibility);
+    if (viewStateFlushers.get(editorId) === flushNow) {
+      viewStateFlushers.delete(editorId);
+    }
     if (typeof unsubHydrate === 'function') {
       unsubHydrate();
     }

@@ -1,17 +1,7 @@
-import { attachConsole } from '@tauri-apps/plugin-log';
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-
-import dayjs from 'dayjs';
-import timezone from 'dayjs/plugin/timezone';
-import utc from 'dayjs/plugin/utc';
-import App from './App';
 import './app/globals.css';
 import './styles.css';
 
-import '@/init-monaco';
-import '@/init-theme';
-import { setupI18n } from '@/i18n';
+import { isDragGhostWindow } from '@/lib/popoutLocation';
 
 function markClassicScrollbars() {
   const probe = document.createElement('div');
@@ -25,25 +15,12 @@ function markClassicScrollbars() {
 
 markClassicScrollbars();
 
-dayjs.extend(utc);
-dayjs.extend(timezone);
-
-// with LogTarget::Webview enabled this function will print logs to the browser console
-(async () => {
-  const detach = await attachConsole();
-  detach();
-})();
-
-// disable right-click context menu
-document.oncontextmenu = function () {
-  return false;
-};
-
-void (async () => {
-  await setupI18n();
-  ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-    <React.StrictMode>
-      <App />
-    </React.StrictMode>,
-  );
-})();
+if (isDragGhostWindow()) {
+  void import('@/components/DragGhostChip').then(({ mountDragGhost }) => {
+    mountDragGhost();
+  });
+} else {
+  void import('./boot').then(({ bootApp }) => {
+    bootApp();
+  });
+}

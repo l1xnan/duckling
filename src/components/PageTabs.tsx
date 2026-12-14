@@ -43,6 +43,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/custom/ui
 import { useTabDragSession } from '@/components/tabDragSession';
 import { TabTypeIcon, tabListsFiles } from '@/components/tabTypeIcon';
 import { openPath } from '@/api';
+import { isPopoutWindow, isTauriRuntime } from '@/lib/popoutLocation';
+import { openTabInNewWindow } from '@/lib/popoutWindow';
 import { isLocatableTab } from '@/lib/revealInSidebar';
 import { isScratchPath, removeScratch } from '@/lib/scratchSql';
 import { cn } from '@/lib/utils';
@@ -155,6 +157,17 @@ export function TabItemContextMenu({
           >
             <Trans>Split Down</Trans>
           </ContextMenuItem>
+          {isTauriRuntime() && !isPopoutWindow() ? (
+            <ContextMenuItem
+              onClick={() => {
+                void openTabInNewWindow(tab).catch(() => {
+                  toast.error(t`Could not open this tab in a new window`);
+                });
+              }}
+            >
+              <Trans>Open in New Window</Trans>
+            </ContextMenuItem>
+          ) : null}
 
           <ContextMenuSeparator />
 
@@ -413,6 +426,7 @@ export function PageTabs({
       <div
         ref={paneId ? paneDropRef : undefined}
         data-tab-bar=""
+        data-pane-id={paneId || undefined}
         className={cn(
           'relative h-8 min-h-8 min-w-0 w-full overflow-hidden',
           (isDropTarget || isEndDropTarget) &&
@@ -596,6 +610,7 @@ function TabMenuItem({
       render={
         <div
           ref={paneId ? ref : undefined}
+          data-tab-id={tab.id}
           className={cn(
             'relative cursor-pointer overflow-visible',
             dimmed && 'pointer-events-none',

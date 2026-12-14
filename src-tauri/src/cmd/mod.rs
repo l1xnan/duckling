@@ -1,5 +1,6 @@
 pub mod app;
 pub mod connection_registry;
+pub mod pointer;
 pub mod db;
 pub mod diagnostics;
 pub mod inflight;

@@ -17,6 +17,9 @@ import {
   useSettingStore,
 } from '@/stores/setting';
 
+import { usePopoutWindowLifecycle } from '@/hooks/usePopoutWindow';
+import { isPopoutWindow } from '@/lib/popoutLocation';
+
 import { cn } from './lib/utils';
 import { VerticalTabs } from './pages/sidebar/VerticalTabs';
 
@@ -30,7 +33,29 @@ const ACTIVITIES = [
 
 const RAIL_WIDTH = 36;
 
+function PopoutFrame({ ready }: { ready: boolean }) {
+  if (!ready) {
+    return <div className="h-screen bg-background" />;
+  }
+  return (
+    <div className="flex h-screen max-h-screen flex-col overflow-hidden">
+      <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+        <Main />
+      </div>
+      <StatusBar />
+    </div>
+  );
+}
+
 function Home() {
+  const popoutReady = usePopoutWindowLifecycle();
+  if (isPopoutWindow()) {
+    return <PopoutFrame ready={popoutReady} />;
+  }
+  return <WorkspaceHome />;
+}
+
+function WorkspaceHome() {
   const [leftStoreSize, setLeftSize] = useAtom(sizeAtom);
   const [rightStoreSize, setRightSize] = useAtom(sizeRightAtom);
   const [activePanels] = useAtom(activePanelsAtom);

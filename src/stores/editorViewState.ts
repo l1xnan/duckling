@@ -1,11 +1,20 @@
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 
 import {
   viewStatesEqual,
   type EditorViewStateSnapshot,
 } from '@/lib/editorViewState';
+import { isDragGhostWindow, isPopoutWindow } from '@/lib/popoutLocation';
 import { editorViewStateFileStorage } from '@/stores/tauriStore';
+
+const popoutViewState = isPopoutWindow() || isDragGhostWindow();
+
+const popoutViewStateStorage: StateStorage = {
+  getItem: async () => null,
+  setItem: async () => {},
+  removeItem: async () => {},
+};
 
 type EditorViewStateStore = {
   byEditor: Record<string, EditorViewStateSnapshot>;
@@ -38,7 +47,10 @@ export const useEditorViewStateStore = create<EditorViewStateStore>()(
     }),
     {
       name: 'editor-view-state',
-      storage: createJSONStorage(() => editorViewStateFileStorage),
+      skipHydration: popoutViewState,
+      storage: createJSONStorage(() =>
+        popoutViewState ? popoutViewStateStorage : editorViewStateFileStorage,
+      ),
       partialize: (s) => ({ byEditor: s.byEditor }),
     },
   ),

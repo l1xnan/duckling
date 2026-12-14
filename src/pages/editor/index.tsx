@@ -40,6 +40,7 @@ import {
   formatMacroLabel,
   mergeMacroValues,
 } from '@/lib/sql/macros';
+import { peekEditorBaseline, setEditorBaseline } from '@/lib/editorBaseline';
 import { bookmarksAtom, docsAtom, runsAtom } from '@/stores/app';
 import { DBType, useConnection, useConnectionMeta } from '@/stores/dbList';
 import { useEditorDirtyStore } from '@/stores/editorDirty';
@@ -156,7 +157,14 @@ export default function Editor({ context }: { context: EditorContextType }) {
     if (docs[id] == null) {
       return;
     }
+    const seeded = peekEditorBaseline(id);
+    if (seeded !== undefined) {
+      savedBaselineRef.current = seeded;
+      setDirty(id, docs[id] !== seeded);
+      return;
+    }
     savedBaselineRef.current = docs[id];
+    setEditorBaseline(id, docs[id]);
     setDirty(id, false);
   }, [fileBacked, id, docs, setDirty]);
 
@@ -233,6 +241,7 @@ export default function Editor({ context }: { context: EditorContextType }) {
     try {
       await writeTextFile(path, content);
       savedBaselineRef.current = content;
+      setEditorBaseline(id, content);
       setDocs((prev) => ({ ...prev, [id]: content }));
       setDirty(id, false);
       toast.success(t`Saved`);

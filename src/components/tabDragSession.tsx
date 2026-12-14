@@ -2,12 +2,18 @@ import { DragOverlay, useDragDropMonitor } from '@dnd-kit/react';
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from 'react';
 
 import { TabTypeIcon, tabListsFiles } from '@/components/tabTypeIcon';
+import {
+  armCrossWindowDrag,
+  endCrossWindowArm,
+  setCrossWindowHandoffListener,
+} from '@/lib/crossWindowDrag';
 import { cn } from '@/lib/utils';
 import { findLeaf, type PaneDropZone } from '@/stores/tabLayout';
 import { useTabsStore, type TabContextType } from '@/stores/tabs';
@@ -288,6 +294,9 @@ export function TabDragSessionProvider({ children }: { children: ReactNode }) {
       setActiveTabId(tabId);
       pendingDrop = null;
       setIndicator(null);
+      if (tabId) {
+        armCrossWindowDrag(tabId);
+      }
 
       const x = pointerX(event.operation as OpPos);
       const el = source?.element;
@@ -322,11 +331,20 @@ export function TabDragSessionProvider({ children }: { children: ReactNode }) {
       );
     },
     onDragEnd() {
+      endCrossWindowArm();
       setActiveTabId(null);
       setIndicator(null);
       grabOffsetX = 0;
     },
   });
+
+  useEffect(() => {
+    setCrossWindowHandoffListener(() => {
+      setActiveTabId(null);
+      setIndicator(null);
+    });
+    return () => setCrossWindowHandoffListener(null);
+  }, []);
 
   const activeTab: TabContextType | undefined = activeTabId
     ? tabs[activeTabId]
