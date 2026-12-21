@@ -52,7 +52,7 @@ export function buildQuickFilterWhere(
   const q = query.trim();
   if (!q || !columns.length) return '';
   const d = dialect.toLowerCase();
-  const useIlike = !['mysql', 'sqlite', 'clickhouse'].includes(d);
+  const useIlike = !['mysql', 'mariadb', 'tidb', 'sqlite', 'clickhouse', 'mssql'].includes(d);
   const op = useIlike ? 'ILIKE' : 'LIKE';
   const escaped = q.replaceAll("'", "''");
   const pattern = `'%${escaped}%'`;
@@ -60,9 +60,11 @@ export function buildQuickFilterWhere(
     .map((c) => {
       const col = quoteIdent(c, dialect);
       const cast =
-        d === 'postgres' || d === 'duckdb'
+        d === 'postgres' || d === 'cockroachdb' || d === 'duckdb'
           ? `${col}::text`
-          : `CAST(${col} AS CHAR)`;
+          : d === 'mssql'
+            ? `CAST(${col} AS NVARCHAR(MAX))`
+            : `CAST(${col} AS CHAR)`;
       return `${cast} ${op} ${pattern}`;
     })
     .join(' OR ');

@@ -34,7 +34,9 @@ function sqlLiteral(value: unknown, dialect: string): string {
   }
   if (typeof value === 'boolean') {
     const d = dialect.toLowerCase();
-    if (d === 'mysql' || d === 'sqlite') return value ? '1' : '0';
+    if (d === 'mysql' || d === 'mariadb' || d === 'tidb' || d === 'sqlite' || d === 'mssql') {
+      return value ? '1' : '0';
+    }
     return value ? 'TRUE' : 'FALSE';
   }
   return `'${String(value).replaceAll("'", "''")}'`;

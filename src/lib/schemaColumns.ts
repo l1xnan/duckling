@@ -171,6 +171,8 @@ export function schemaTableDefaultsFor(
     case 'clickhouse':
       return clickhouseTableDefaults(rows);
     case 'mysql':
+    case 'mariadb':
+    case 'tidb':
       return mysqlTableDefaults(rows);
     default:
       return undefined;

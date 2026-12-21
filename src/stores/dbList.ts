@@ -40,7 +40,15 @@ export type DialectType =
   | 'clickhouse'
   | 'sqlite'
   | 'postgres'
-  | 'mysql';
+  | 'mysql'
+  | 'mariadb'
+  | 'tidb'
+  | 'cockroachdb'
+  | 'mssql'
+  | 'mongodb'
+  | 'redis'
+  | 'cassandra'
+  | 'elasticsearch';
 
 export type DuckdbConfig = {
   path: string;
@@ -110,7 +118,24 @@ export type MySqlDialectType = {
   password: string;
   username: string;
   database: string;
-  dialect: 'mysql';
+  dialect: 'mysql' | 'mariadb' | 'tidb';
+  ssh_tunnel?: SshTunnelConfig;
+};
+
+export type ServerDialectType = {
+  host: string;
+  port: string;
+  password: string;
+  username: string;
+  database: string;
+  dialect:
+    | 'mssql'
+    | 'mongodb'
+    | 'redis'
+    | 'cassandra'
+    | 'elasticsearch'
+    | 'cockroachdb';
+  ssl_mode?: 'disable' | 'require';
   ssh_tunnel?: SshTunnelConfig;
 };
 
@@ -130,6 +155,7 @@ export type DialectConfig =
   | FileConfig
   | PostgresDialectType
   | MySqlDialectType
+  | ServerDialectType
   | QuackConfig;
 
 export type DBType = {

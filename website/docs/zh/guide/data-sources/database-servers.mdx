@@ -1,6 +1,6 @@
 ---
 title: 数据库服务器
-description: MySQL、PostgreSQL、ClickHouse 与实验性的 Doris / StarRocks 连接器。
+description: MySQL、MariaDB、TiDB、PostgreSQL、CockroachDB、SQL Server、ClickHouse、MongoDB、Redis、Cassandra、Elasticsearch 与实验性的 Doris / StarRocks 连接器。
 ---
 
 # 数据库服务器
@@ -24,6 +24,50 @@ description: MySQL、PostgreSQL、ClickHouse 与实验性的 Doris / StarRocks �
 通过 **HTTP 接口**（端口一般为 `8123`）连接，填写主机 / 端口 / 数据库 / 用户名 / 密码。
 
 打开数据库（表列表）时，默认优先展示 `system.tables` 中的关键列，顺序为：表名、Schema 名称、引擎参数、引擎、表大小（以 `MiB` / `GiB` 显示）、最后修改时间、表描述、行数、元数据路径。大小只是显示为易读文本，排序仍按真实字节数比较。其余列默认隐藏，可在工具栏的**隐藏列**菜单中勾选显示。
+
+## MariaDB
+
+主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `3306`。走 MySQL 协议，并按 MariaDB 目录处理，序列会从 `information_schema.tables` 列出。
+
+## TiDB
+
+主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `4000`。走 MySQL 协议，并隐藏 `METRICS_SCHEMA` 等 TiDB 系统库。
+
+## CockroachDB
+
+主机 / 端口 / 数据库 / 用户名 / 密码，外加 **SSL 模式**。默认端口 `26257`。走 PostgreSQL 协议。侧边栏按数据库、模式、表分层显示，并排除系统目录 `crdb_internal`。
+
+## SQL Server
+
+主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `1433`。标识符使用 `[方括号]` 引用。表浏览使用 `OFFSET ... FETCH` 分页。
+
+## MongoDB
+
+主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `27017`。集合显示为表。编辑器支持：
+
+- 带投影、`WHERE`、`ORDER BY`、`LIMIT`、`OFFSET` 的 `SELECT`
+- `db.collection.find({...})`
+- JSON：`{"collection":"users","filter":{"active":true},"limit":50}`
+
+嵌套文档会展开为点号列名。无过滤计数使用 `estimatedDocumentCount`。
+
+## Redis
+
+主机 / 端口 / 数据库编号 / 用户名 / 密码。默认端口 `6379`。按键前缀分组（`user:1` → 表 `user`）。浏览使用 `SCAN`，不使用 `KEYS`。编辑器支持 Redis 命令（`GET user:1`）、JSON（`{"cmd":"HGETALL","args":["user:1"]}`）或 `SELECT * FROM user`。
+
+## Cassandra
+
+主机 / 端口 / keyspace / 用户名 / 密码。默认端口 `9042`。使用 CQL 查询。系统 keyspace 会被隐藏。结果按驱动页大小读取；Cassandra 没有 SQL `OFFSET`。
+
+## Elasticsearch
+
+主机 / 端口 / 用户名 / 密码。默认端口 `9200`。索引显示为表，点号开头的系统索引会被隐藏。编辑器支持：
+
+- 带 `_source` 投影、将 `WHERE` 转为 `query_string`、以及 `LIMIT` / `OFFSET` 的 `SELECT`
+- JSON 查询 DSL，可带 `"index"`
+- `GET` / `POST` 路径做原始 HTTP 请求
+
+超过 10,000 条的深分页使用 `search_after`。
 
 ## Doris / StarRocks
 

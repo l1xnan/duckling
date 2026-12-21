@@ -13,7 +13,7 @@ export function buildSampleSql(opts: {
   const from = quoteTableExpr(opts.tableExpr, dialect);
   const lim = opts.limit ?? 100;
 
-  if (dialect === 'postgres') {
+  if (dialect === 'postgres' || dialect === 'cockroachdb') {
     // SYSTEM sampling is fast; still apply LIMIT for display.
     return `SELECT * FROM ${from} TABLESAMPLE SYSTEM (1) LIMIT ${lim}`;
   }
@@ -24,11 +24,20 @@ export function buildSampleSql(opts: {
     return `SELECT * FROM ${from} SAMPLE 0.01 LIMIT ${lim}`;
   }
   // MySQL / SQLite / generic
-  if (dialect === 'mysql') {
+  if (dialect === 'mysql' || dialect === 'mariadb' || dialect === 'tidb') {
     return `SELECT * FROM ${from} ORDER BY RAND() LIMIT ${lim}`;
+  }
+  if (dialect === 'mssql') {
+    return `SELECT TOP ${lim} * FROM ${from} ORDER BY NEWID()`;
   }
   if (dialect === 'sqlite') {
     return `SELECT * FROM ${from} ORDER BY RANDOM() LIMIT ${lim}`;
+  }
+  if (dialect === 'mongodb' || dialect === 'redis' || dialect === 'elasticsearch') {
+    return `SELECT * FROM ${from} LIMIT ${lim}`;
+  }
+  if (dialect === 'cassandra') {
+    return `SELECT * FROM ${from} LIMIT ${lim}`;
   }
   return `SELECT * FROM ${from} ORDER BY RANDOM() LIMIT ${lim}`;
 }
@@ -40,13 +49,19 @@ export function buildExplainSql(
 ): string {
   const inner = sourceSql.trim().replace(/;+\s*$/, '');
   const d = dialect.toLowerCase();
-  if (d === 'mysql') {
+  if (d === 'mysql' || d === 'mariadb' || d === 'tidb') {
     return analyze ? `EXPLAIN ANALYZE ${inner}` : `EXPLAIN ${inner}`;
   }
-  if (d === 'postgres' || d === 'duckdb') {
+  if (d === 'postgres' || d === 'cockroachdb' || d === 'duckdb') {
     return analyze
       ? `EXPLAIN (ANALYZE, BUFFERS) ${inner}`
       : `EXPLAIN ${inner}`;
+  }
+  if (d === 'mssql') {
+    return inner;
+  }
+  if (d === 'mongodb' || d === 'redis' || d === 'elasticsearch' || d === 'cassandra') {
+    return inner;
   }
   if (d === 'clickhouse') {
     return `EXPLAIN ${inner}`;

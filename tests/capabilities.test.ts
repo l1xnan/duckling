@@ -13,7 +13,20 @@ import {
 
 describe('capsForDialect', () => {
   it('matches product expectations for network SQL dialects', () => {
-    for (const d of ['mysql', 'postgres', 'clickhouse', 'quack']) {
+    for (const d of [
+      'mysql',
+      'mariadb',
+      'tidb',
+      'postgres',
+      'cockroachdb',
+      'clickhouse',
+      'quack',
+      'mssql',
+      'mongodb',
+      'redis',
+      'cassandra',
+      'elasticsearch',
+    ]) {
       expect(canExport(d)).toBe(true);
       expect(canDropTable(d)).toBe(false);
       expect(canFind(d)).toBe(false);
