@@ -1,1 +1,7 @@
-{}
+{
+  "bundle": {
+    "macOS": {
+      "frameworks": ["libduckdb.dylib"]
+    }
+  }
+}

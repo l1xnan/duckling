@@ -52,7 +52,7 @@ russh = "0.62"
 ssh2-config-rs = "0.7"
 
 
-[target.'cfg(not(target_os = "windows"))'.dependencies]
+[target.'cfg(target_os = "linux")'.dependencies]
 duckdb = { version = "1.20000.0", features = ["bundled", "extensions-full"] }
 # [features]
 # duckdb = ["duckdb/bundled", "duckdb/extensions-full"]
