@@ -23,6 +23,7 @@
     "core:window:allow-set-decorations",
     "core:window:allow-set-title-bar-style",
     "core:window:allow-is-maximized",
+    "core:window:allow-set-title",
     "core:window:allow-set-focus",
     "core:window:allow-cursor-position",
     "core:window:allow-inner-position",

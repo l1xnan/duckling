@@ -77,6 +77,11 @@ export function applyStoredWindowChrome(): void {
   void applyWindowChrome(readStoredWindowChrome());
 }
 
+export function formatWindowTitle(tabName?: string | null): string {
+  const name = tabName?.trim();
+  return name ? `${name} — Duckling` : 'Duckling';
+}
+
 export function resolveTitleBarEditorTarget(
   selectedDbId: string | null | undefined,
   dbList: { id: string; displayName: string }[],

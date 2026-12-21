@@ -18,6 +18,23 @@ body {
   -webkit-app-region: no-drag;
 }
 
+.titlebar-caption {
+  width: 46px;
+}
+
+.titlebar-caption:hover {
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+}
+
+.titlebar-caption-close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.titlebar-inactive {
+  opacity: 0.7;
+}
+
 body .vtable__menu-element {
   background-color: var(--popover);
   border-width: 1px;

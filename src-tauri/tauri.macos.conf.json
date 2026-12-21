@@ -9,7 +9,8 @@
         "width": 1000,
         "height": 800,
         "decorations": true,
-        "titleBarStyle": "Overlay"
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
       }
     ]
   }

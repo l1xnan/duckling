@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatWindowTitle,
   readPersistedWindowChrome,
   resolveTitleBarEditorTarget,
 } from '@/lib/windowChrome';
@@ -40,6 +41,18 @@ describe('readPersistedWindowChrome', () => {
     expect(readPersistedWindowChrome(JSON.stringify({ state: {} }))).toBe(
       'custom',
     );
+  });
+});
+
+describe('formatWindowTitle', () => {
+  it('uses the app name when no tab is active', () => {
+    expect(formatWindowTitle()).toBe('Duckling');
+    expect(formatWindowTitle('')).toBe('Duckling');
+    expect(formatWindowTitle('   ')).toBe('Duckling');
+  });
+
+  it('prefixes the active tab name', () => {
+    expect(formatWindowTitle('sales.parquet')).toBe('sales.parquet — Duckling');
   });
 });
 

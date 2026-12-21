@@ -9,7 +9,7 @@ import { Update } from '@tauri-apps/plugin-updater';
 import { useAtom } from 'jotai';
 import { FolderOpenIcon, SettingsIcon } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { PropsWithChildren, useEffect, useMemo, useState } from 'react';
+import { PropsWithChildren, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -122,6 +122,8 @@ export default function AppSettingDialog({
   const { t } = useLingui();
   const [navKey, setNavKey] = useState('profile');
   const [open, setOpen] = useAtom(settingsOpenAtom);
+  const chromeSnapshot = useRef(resolveWindowChrome(undefined));
+  const chromeCommitted = useRef(false);
   const items = useMemo(
     () => NAV_ITEMS.map((item) => ({ key: item.key, title: t(item.title) })),
     [t],
@@ -132,7 +134,17 @@ export default function AppSettingDialog({
       title={<Trans>Setting</Trans>}
       className="min-w-[960px] w-[min(1040px,calc(100vw-2rem))] h-[min(760px,calc(100dvh-2rem))] max-h-[min(92vh,800px)] overflow-hidden"
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={(next) => {
+        if (next) {
+          chromeSnapshot.current = resolveWindowChrome(
+            useSettingStore.getState().window_chrome,
+          );
+          chromeCommitted.current = false;
+        } else if (!chromeCommitted.current) {
+          setSettings({ window_chrome: chromeSnapshot.current });
+        }
+        setOpen(next);
+      }}
       trigger={
         showTrigger ? (
           <Button variant="ghost" size="icon" className="size-8 rounded-lg">
@@ -146,7 +158,11 @@ export default function AppSettingDialog({
 
         <div className="min-h-0 flex-1 overflow-hidden">
           <Display hidden={navKey == 'profile'}>
-            <Profile />
+            <Profile
+              onChromeCommitted={() => {
+                chromeCommitted.current = true;
+              }}
+            />
           </Display>
           <Display hidden={navKey == 'editor'}>
             <EditorForm />
@@ -175,7 +191,7 @@ export default function AppSettingDialog({
   );
 }
 
-function Profile() {
+function Profile({ onChromeCommitted }: { onChromeCommitted?: () => void }) {
   const { t } = useLingui();
   const settings = useSettingStore();
   const form = useForm({
@@ -190,6 +206,13 @@ function Profile() {
     { value: 'en', label: 'English' },
     { value: 'zh-CN', label: '简体中文' },
   ];
+
+  useEffect(() => {
+    form.setValue(
+      'window_chrome',
+      resolveWindowChrome(settings.window_chrome),
+    );
+  }, [form, settings.window_chrome]);
 
   const onSubmit = (data: SettingState) => {
     const session_idle_ttl_minutes = resolveSessionIdleTtlMinutes(
@@ -208,6 +231,7 @@ function Profile() {
       default_beautify: data.default_beautify ?? true,
       session_idle_ttl_minutes,
     }));
+    onChromeCommitted?.();
     void setSessionIdleTtl(sessionIdleTtlMinutesToSecs(session_idle_ttl_minutes)).catch(
       (err) => console.warn('setSessionIdleTtl failed', err),
     );
