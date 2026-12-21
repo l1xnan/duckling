@@ -8,13 +8,15 @@ use redis::{Client, Value as RedisValue};
 use serde_json::Value;
 use tokio::sync::Mutex;
 
+pub mod opt;
+
 use crate::dialect::rows::maps_to_raw;
 use crate::dialect::Connection;
 use crate::ssh_tunnel::{DbSshConfig, SshTunnel};
 use crate::utils::{Metadata, RawArrowData, Table, TreeNode, build_tree};
 
-const SCAN_COUNT: u64 = 200;
-const KEY_PAGE: usize = 500;
+const SCAN_COUNT: u64 = opt::SCAN_COUNT;
+const KEY_PAGE: usize = opt::KEY_PAGE;
 
 struct RedisLive {
   _tunnel: Option<SshTunnel>,
@@ -153,8 +155,13 @@ impl RedisConnection {
 
   async fn key_row(&self, key: &str) -> anyhow::Result<BTreeMap<String, Value>> {
     let mut conn = self.conn().await?;
-    let kind: String = redis::cmd("TYPE").arg(key).query_async(&mut conn).await?;
-    let ttl: i64 = redis::cmd("TTL").arg(key).query_async(&mut conn).await?;
+    let (kind, ttl): (String, i64) = redis::pipe()
+      .cmd("TYPE")
+      .arg(key)
+      .cmd("TTL")
+      .arg(key)
+      .query_async(&mut conn)
+      .await?;
     let preview = preview_value(&mut conn, key, &kind).await?;
     Ok(BTreeMap::from([
       ("key".into(), Value::String(key.to_string())),
@@ -204,7 +211,13 @@ async fn preview_value(
       Ok(v.join(", "))
     }
     "set" => {
-      let v: Vec<String> = redis::cmd("SMEMBERS").arg(key).query_async(conn).await?;
+      let (_cursor, v): (u64, Vec<String>) = redis::cmd("SSCAN")
+        .arg(key)
+        .arg(0)
+        .arg("COUNT")
+        .arg(opt::PREVIEW_LIMIT)
+        .query_async(conn)
+        .await?;
       Ok(v.into_iter().take(20).collect::<Vec<_>>().join(", "))
     }
     "zset" => {
@@ -381,10 +394,7 @@ fn redis_scalar(value: RedisValue) -> Value {
 }
 
 fn prefix_of(key: &str) -> String {
-  key
-    .split_once(':')
-    .map(|(p, _)| p.to_string())
-    .unwrap_or_else(|| "keys".to_string())
+  opt::prefix_of(key)
 }
 
 #[async_trait]
@@ -446,7 +456,7 @@ impl Connection for RedisConnection {
       return Err(anyhow!("empty redis command"));
     }
     let cmd_name = args[0].to_ascii_uppercase();
-    if cmd_name == "KEYS" {
+    if opt::reject_keys(&cmd_name) {
       return Err(anyhow!(
         "KEYS is disabled; use SCAN or SELECT * FROM prefix"
       ));

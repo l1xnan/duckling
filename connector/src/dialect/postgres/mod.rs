@@ -1,4 +1,5 @@
 mod decode;
+pub mod opt;
 #[allow(dead_code)]
 mod type_arrow;
 #[allow(dead_code)]
@@ -445,7 +446,7 @@ impl PostgresConnection {
   pub async fn get_tables(&self, db: &str) -> anyhow::Result<Vec<Table>> {
     let client = self.get_client(db).await?;
 
-    let sql = list_tables_sql();
+    let sql = list_tables_sql_for(self.dialect_name);
     let mut tables = vec![];
     for row in client.query(&sql, &[]).await? {
       tables.push(Table {
@@ -674,6 +675,15 @@ AND table_schema NOT LIKE 'pg_temp%' \
 AND table_schema <> 'crdb_internal'";
 
 fn list_tables_sql() -> String {
+  list_tables_sql_for("postgres")
+}
+
+fn list_tables_sql_for(dialect: &str) -> String {
+  let predicate = if dialect == "cockroachdb" {
+    opt::user_schema_predicate()
+  } else {
+    USER_SCHEMA_PREDICATE
+  };
   format!(
     "
       select
@@ -683,7 +693,7 @@ fn list_tables_sql() -> String {
         table_type::text as table_type,
         CASE WHEN table_type='BASE TABLE' THEN 'table' ELSE 'view' END as type
       from information_schema.tables
-      where {USER_SCHEMA_PREDICATE}
+      where {predicate}
       order by table_schema, table_type, table_name
     "
   )

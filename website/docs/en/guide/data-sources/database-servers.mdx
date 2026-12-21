@@ -27,15 +27,15 @@ Opening a database (its table list) prioritizes the key `system.tables` columns,
 
 ## MariaDB
 
-Host / port / database / user / password. Default port `3306`. Uses the MySQL protocol with MariaDB catalog handling, including sequences listed from `information_schema.tables`.
+Host / port / database / user / password. Default port `3306`. Uses the MySQL protocol with MariaDB catalog handling, including sequences listed from `information_schema.tables`. Sessions start with `utf8mb4`, and system schemas are hidden from the table list.
 
 ## TiDB
 
-Host / port / database / user / password. Default port `4000`. Uses the MySQL protocol and hides TiDB system schemas such as `METRICS_SCHEMA`.
+Host / port / database / user / password. Default port `4000`. Uses the MySQL protocol and hides TiDB system schemas such as `METRICS_SCHEMA` and `LIGHTNING_TASK_INFO`.
 
 ## CockroachDB
 
-Host / port / database / user / password, plus **SSL mode**. Default port `26257`. Uses the PostgreSQL wire protocol. The sidebar lists databases, schemas, then tables. System catalog `crdb_internal` is left out.
+Host / port / database / user / password, plus **SSL mode**. Default port `26257`. Uses the PostgreSQL wire protocol. The sidebar lists databases, schemas, then tables. System catalogs `crdb_internal` and `pg_extension` are left out. Opening a table switches to that table's database, same as PostgreSQL.
 
 ## SQL Server
 
@@ -49,11 +49,11 @@ Host / port / database / user / password. Default port `27017`. Collections appe
 - `db.collection.find({...})`
 - JSON: `{"collection":"users","filter":{"active":true},"limit":50}`
 
-Nested documents are flattened to dotted column names. Unfiltered counts use `estimatedDocumentCount`.
+Nested documents are flattened to dotted column names. Unfiltered counts use `estimatedDocumentCount`. Finds use a 256-document batch, a 30s `maxTimeMS`, and `_id` sort when no order is given.
 
 ## Redis
 
-Host / port / database index / user / password. Default port `6379`. Keys are grouped by prefix (`user:1` → table `user`). Browsing uses `SCAN`, never `KEYS`. The editor accepts Redis commands (`GET user:1`), JSON (`{"cmd":"HGETALL","args":["user:1"]}`), or `SELECT * FROM user`.
+Host / port / database index / user / password. Default port `6379`. Keys are grouped by prefix (`user:1` → table `user`). Browsing uses `SCAN`, never `KEYS`. Each key preview pipelines `TYPE` and `TTL`, and sets use `SSCAN`. The editor accepts Redis commands (`GET user:1`), JSON (`{"cmd":"HGETALL","args":["user:1"]}`), or `SELECT * FROM user`.
 
 ## Cassandra
 

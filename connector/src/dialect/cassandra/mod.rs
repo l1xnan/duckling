@@ -8,13 +8,15 @@ use scylla::response::query_result::QueryResult;
 use scylla::value::{CqlValue, Row};
 use tokio::sync::Mutex;
 
+pub mod opt;
+
 use crate::dialect::rows::{columns_to_raw, split_table_ref};
 use crate::dialect::Connection;
 use crate::preview::PreviewCell;
 use crate::ssh_tunnel::{DbSshConfig, SshTunnel};
 use crate::utils::{Metadata, RawArrowData, Table, TreeNode, build_tree};
 
-const PAGE_SIZE: i32 = 256;
+const PAGE_SIZE: i32 = opt::PAGE_SIZE;
 
 struct CassandraLive {
   _tunnel: Option<SshTunnel>,
@@ -124,6 +126,7 @@ impl CassandraConnection {
     let result: QueryResult = match live.session.prepare(sql).await {
       Ok(mut stmt) => {
         stmt.set_page_size(PAGE_SIZE);
+        stmt.set_consistency(scylla::statement::Consistency::LocalOne);
         live.session.execute_unpaged(&stmt, ()).await?
       }
       Err(_) => live.session.query_unpaged(sql, ()).await?,
@@ -182,7 +185,7 @@ pub fn quote_ident(name: &str) -> String {
 }
 
 fn is_system_keyspace(name: &str) -> bool {
-  name.starts_with("system")
+  opt::is_system_keyspace(name)
 }
 
 #[async_trait]

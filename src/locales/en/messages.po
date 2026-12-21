@@ -106,9 +106,9 @@ msgstr "Accent foreground"
 #: src/pages/settings/SshProfilesForm.tsx:486
 #: src/pages/settings/SshProfilesForm.tsx:510
 #: src/pages/settings/SshProfilesForm.tsx:512
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1000
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1024
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1026
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1023
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1047
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1049
 msgid "Accept new keys"
 msgstr "Accept new keys"
 
@@ -121,7 +121,7 @@ msgstr "Add"
 msgid "Add column"
 msgstr "Add column"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1251
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1274
 msgid "Add data"
 msgstr "Add data"
 
@@ -223,7 +223,7 @@ msgstr "Calculate"
 msgid "Calls the external <0>sqlfmt</0> binary via Tauri."
 msgstr "Calls the external <0>sqlfmt</0> binary via Tauri."
 
-#: src/components/PageTabs.tsx:769
+#: src/components/PageTabs.tsx:771
 #: src/components/views/ComputedColumnsDialog.tsx:127
 #: src/components/views/ExportDialog.tsx:423
 #: src/components/views/MacroRunDialog.tsx:186
@@ -236,7 +236,7 @@ msgstr "Calls the external <0>sqlfmt</0> binary via Tauri."
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:150
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:282
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1255
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1278
 #: src/pages/sidebar/dialog/RenameDialog.tsx:61
 #: src/pages/sidebar/dialog/SearchDialog.tsx:69
 #: src/pages/sidebar/SqlCode.tsx:660
@@ -269,6 +269,10 @@ msgstr "Card"
 #: src/pages/settings/ColorThemePanel.tsx:55
 msgid "Card foreground"
 msgstr "Card foreground"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:195
+msgid "Cassandra"
+msgstr "Cassandra"
 
 #: src/components/views/ColumnProfileDialog.tsx:445
 msgid "Chart"
@@ -379,6 +383,10 @@ msgstr "Close Other"
 msgid "Close tab"
 msgstr "Close tab"
 
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:190
+msgid "CockroachDB"
+msgstr "CockroachDB"
+
 #: src/pages/sidebar/aside.tsx:184
 #: src/pages/sidebar/SqlCode.tsx:514
 msgid "Code"
@@ -445,12 +453,12 @@ msgstr "Confirm deletion of table: <0>{0}</0>"
 msgid "Confirm password"
 msgstr "Confirm password"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:241
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:262
 msgid "Connection"
 msgstr "Connection"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:112
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1215
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1238
 msgid "Connection failed"
 msgstr "Connection failed"
 
@@ -465,7 +473,7 @@ msgid "Connection properties"
 msgstr "Connection properties"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:108
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1211
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1234
 msgid "Connection successful"
 msgstr "Connection successful"
 
@@ -595,7 +603,7 @@ msgstr "Dark"
 msgid "Data Columns"
 msgstr "Data Columns"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:171
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:184
 msgid "Data Folder"
 msgstr "Data Folder"
 
@@ -604,7 +612,7 @@ msgid "Data type case"
 msgstr "Data type case"
 
 #: src/pages/sidebar/aside.tsx:182
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:373
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:396
 msgid "Database"
 msgstr "Database"
 
@@ -617,7 +625,7 @@ msgid "Database tree"
 msgstr "Database tree"
 
 #: src/components/custom/OpenAnythingDialog.tsx:46
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:250
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:271
 msgid "Databases"
 msgstr "Databases"
 
@@ -686,7 +694,7 @@ msgstr "Dense operators"
 msgid "Describe table"
 msgstr "Describe table"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1074
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1097
 msgid "Deselect All"
 msgstr "Deselect All"
 
@@ -703,7 +711,7 @@ msgid "Diagnostics"
 msgstr "Diagnostics"
 
 #: src/pages/settings/AppSetting.tsx:1273
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:265
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:286
 msgid "Dialect"
 msgstr "Dialect"
 
@@ -711,13 +719,13 @@ msgstr "Dialect"
 msgid "Dialect still follows the active connection. Defaults match previous behavior."
 msgstr "Dialect still follows the active connection. Defaults match previous behavior."
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:416
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:427
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:428
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:439
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:450
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:451
 msgid "Disable"
 msgstr "Disable"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:513
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:536
 msgid "Disable SSL"
 msgstr "Disable SSL"
 
@@ -748,7 +756,7 @@ msgstr "Duckling"
 msgid "e.g. Production bastion"
 msgstr "e.g. Production bastion"
 
-#: src/components/PageTabs.tsx:649
+#: src/components/PageTabs.tsx:651
 #: src/hotkeys/registry.ts:163
 #: src/pages/settings/AppSetting.tsx:100
 msgid "Editor"
@@ -776,6 +784,10 @@ msgstr "elapsed time: {0}"
 msgid "elapsed: {elapsed}ms"
 msgstr "elapsed: {elapsed}ms"
 
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:196
+msgid "Elasticsearch"
+msgstr "Elasticsearch"
+
 #: src/pages/editor/index.tsx:367
 #: src/pages/editor/index.tsx:387
 #: src/pages/editor/index.tsx:449
@@ -794,7 +806,7 @@ msgstr "Enable float precision display by default"
 msgid "Enable sampling"
 msgstr "Enable sampling"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:653
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:676
 msgid "Enable SSH"
 msgstr "Enable SSH"
 
@@ -913,7 +925,7 @@ msgid "Failed to read memory log"
 msgstr "Failed to read memory log"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:137
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1240
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1263
 msgid "Failed to refresh databases"
 msgstr "Failed to refresh databases"
 
@@ -1061,7 +1073,7 @@ msgstr "gh-proxy.com mirror for mainland China"
 msgid "GitHub (Official)"
 msgstr "GitHub (Official)"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:532
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:555
 msgid "Glob"
 msgstr "Glob"
 
@@ -1100,10 +1112,10 @@ msgstr "Hidden Column"
 
 #: src/pages/settings/SshProfilesForm.tsx:387
 #: src/pages/settings/SshProfilesForm.tsx:455
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:458
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:499
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:901
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:969
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:481
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:522
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:924
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:992
 msgid "Hide password"
 msgstr "Hide password"
 
@@ -1117,12 +1129,12 @@ msgid "History"
 msgstr "History"
 
 #: src/pages/settings/SshProfilesForm.tsx:328
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:341
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:364
 msgid "Host"
 msgstr "Host"
 
 #: src/pages/settings/SshProfilesForm.tsx:468
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:982
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1005
 msgid "Host key"
 msgstr "Host key"
 
@@ -1198,7 +1210,7 @@ msgstr "Install with <0>uv tool install shandy-sqlfmt</0> or set the full path t
 msgid "Interval"
 msgstr "Interval"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1087
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1110
 msgid "Invert"
 msgstr "Invert"
 
@@ -1215,7 +1227,7 @@ msgid "Keep unparseable statements as raw text instead of failing"
 msgstr "Keep unparseable statements as raw text instead of failing"
 
 #: src/pages/settings/SshProfilesForm.tsx:442
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:958
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:981
 msgid "Key Passphrase"
 msgstr "Key Passphrase"
 
@@ -1240,10 +1252,10 @@ msgstr "Leave empty for plain exports"
 
 #: src/pages/settings/SshProfilesForm.tsx:382
 #: src/pages/settings/SshProfilesForm.tsx:450
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:454
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:495
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:897
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:965
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:477
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:518
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:920
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:988
 msgid "Leave empty to keep current"
 msgstr "Leave empty to keep current"
 
@@ -1323,24 +1335,28 @@ msgstr "Main Font Family"
 msgid "Main tabs"
 msgstr "Main tabs"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:745
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:768
 msgid "Manage reusable tunnels in Settings → SSH Profiles."
 msgstr "Manage reusable tunnels in Settings → SSH Profiles."
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:704
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:724
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:726
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:727
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:747
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:749
 msgid "Manual configuration"
 msgstr "Manual configuration"
 
 #: src/pages/settings/SshProfilesForm.tsx:282
 #: src/pages/settings/SshProfilesForm.tsx:300
 #: src/pages/settings/SshProfilesForm.tsx:302
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:791
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:809
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:811
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:814
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:832
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:834
 msgid "Manual Input"
 msgstr "Manual Input"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:187
+msgid "MariaDB"
+msgstr "MariaDB"
 
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:232
 msgid "Master password"
@@ -1373,6 +1389,10 @@ msgstr "Memory log cleared"
 #: src/components/views/ColumnProfileDialog.tsx:397
 msgid "Min"
 msgstr "Min"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:193
+msgid "MongoDB"
+msgstr "MongoDB"
 
 #: src/pages/sidebar/SideToolbar.tsx:153
 msgid "More actions"
@@ -1418,14 +1438,14 @@ msgstr "Muted foreground"
 msgid "N/A"
 msgstr "N/A"
 
-#: src/components/PageTabs.tsx:758
+#: src/components/PageTabs.tsx:760
 #: src/pages/settings/SshProfilesForm.tsx:244
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:317
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:342
 #: src/pages/sidebar/dialog/RenameDialog.tsx:51
 msgid "Name"
 msgstr "Name"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1249
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1272
 msgid "New Connection"
 msgstr "New Connection"
 
@@ -1445,7 +1465,7 @@ msgstr "No connections to export"
 msgid "No data"
 msgstr "No data"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1140
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1163
 msgid "No databases available. Click refresh to fetch."
 msgstr "No databases available. Click refresh to fetch."
 
@@ -1508,7 +1528,7 @@ msgstr "No SQL to export"
 msgid "No SSH profiles yet."
 msgstr "No SSH profiles yet."
 
-#: src/components/PageTabs.tsx:481
+#: src/components/PageTabs.tsx:482
 msgid "No tabs in this pane"
 msgstr "No tabs in this pane"
 
@@ -1564,9 +1584,9 @@ msgstr "Official GitHub Releases endpoint"
 msgid "Official uses GitHub Releases. China Mirror goes through gh-proxy.com for better connectivity in mainland China."
 msgstr "Official uses GitHub Releases. China Mirror goes through gh-proxy.com for better connectivity in mainland China."
 
-#: src/components/PageTabs.tsx:772
+#: src/components/PageTabs.tsx:774
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:162
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1265
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1288
 #: src/pages/sidebar/dialog/RenameDialog.tsx:64
 #: src/pages/sidebar/dialog/SearchDialog.tsx:71
 msgid "Ok"
@@ -1580,7 +1600,7 @@ msgstr "One value per line"
 msgid "One value per line. Multiple lines run the query once per value (cartesian product when several variables have multiple values)."
 msgstr "One value per line. Multiple lines run the query once per value (cartesian product when several variables have multiple values)."
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1099
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1122
 msgid "Only selected databases will be shown in the sidebar"
 msgstr "Only selected databases will be shown in the sidebar"
 
@@ -1666,7 +1686,7 @@ msgid "Passed as <0>--line-length</0> (default 88)"
 msgstr "Passed as <0>--line-length</0> (default 88)"
 
 #: src/pages/settings/SshProfilesForm.tsx:374
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:447
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:470
 msgid "Password"
 msgstr "Password"
 
@@ -1682,7 +1702,7 @@ msgstr "Password is required to import encrypted secrets"
 msgid "Passwords do not match"
 msgstr "Passwords do not match"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:557
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:580
 msgid "Path"
 msgstr "Path"
 
@@ -1704,7 +1724,7 @@ msgstr "Pin to left"
 msgid "Pin to right"
 msgstr "Pin to right"
 
-#: src/components/PageTabs.tsx:661
+#: src/components/PageTabs.tsx:663
 #: src/components/views/PivotDialog.tsx:94
 msgid "Pivot"
 msgstr "Pivot"
@@ -1746,7 +1766,7 @@ msgid "Popover foreground"
 msgstr "Popover foreground"
 
 #: src/pages/settings/SshProfilesForm.tsx:343
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:357
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:380
 msgid "Port"
 msgstr "Port"
 
@@ -1772,7 +1792,7 @@ msgid "Primary foreground"
 msgstr "Primary foreground"
 
 #: src/pages/settings/SshProfilesForm.tsx:400
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:914
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:937
 msgid "Private Key"
 msgstr "Private Key"
 
@@ -1788,7 +1808,7 @@ msgstr "Protect secrets with a master password. Without this option, passwords a
 msgid "Proxy"
 msgstr "Proxy"
 
-#: src/components/PageTabs.tsx:659
+#: src/components/PageTabs.tsx:661
 msgid "Query"
 msgstr "Query"
 
@@ -1855,6 +1875,10 @@ msgstr "Record"
 msgid "Recover on parse errors"
 msgstr "Recover on parse errors"
 
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:194
+msgid "Redis"
+msgstr "Redis"
+
 #: src/pages/settings/EditorForm.tsx:273
 msgid "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 msgstr "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
@@ -1867,11 +1891,11 @@ msgstr "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 msgid "Refresh"
 msgstr "Refresh"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:611
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:634
 msgid "Refresh (min)"
 msgstr "Refresh (min)"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1091
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1114
 msgid "Refresh database list"
 msgstr "Refresh database list"
 
@@ -1893,7 +1917,7 @@ msgid "Remove measure"
 msgstr "Remove measure"
 
 #: src/components/PageTabs.tsx:249
-#: src/components/PageTabs.tsx:749
+#: src/components/PageTabs.tsx:751
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:123
 #: src/pages/sidebar/dialog/RenameDialog.tsx:42
 msgid "Rename"
@@ -1903,9 +1927,9 @@ msgstr "Rename"
 msgid "Rename connection"
 msgstr "Rename connection"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:417
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:430
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:431
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:440
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:453
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:454
 msgid "Require"
 msgstr "Require"
 
@@ -2065,7 +2089,7 @@ msgid "Saved"
 msgstr "Saved"
 
 #: src/components/custom/search.tsx:50
-#: src/components/PageTabs.tsx:647
+#: src/components/PageTabs.tsx:649
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:283
 msgid "Search"
 msgstr "Search"
@@ -2074,7 +2098,7 @@ msgstr "Search"
 msgid "Search databases, tables, favorites, and SQL files"
 msgstr "Search databases, tables, favorites, and SQL files"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1102
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1125
 msgid "Search databases..."
 msgstr "Search databases..."
 
@@ -2111,7 +2135,7 @@ msgstr "Search system fonts"
 msgid "Search: {0}"
 msgstr "Search: {0}"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:561
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:584
 msgid "Search..."
 msgstr "Search..."
 
@@ -2124,18 +2148,18 @@ msgid "Secondary foreground"
 msgstr "Secondary foreground"
 
 #: src/pages/settings/SshProfilesForm.tsx:428
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:563
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:576
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:944
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:586
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:599
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:967
 msgid "Select"
 msgstr "Select"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:288
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:313
 msgid "Select a dialect"
 msgstr "Select a dialect"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:102
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1198
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1221
 msgid "Select a dialect first"
 msgstr "Select a dialect first"
 
@@ -2143,15 +2167,15 @@ msgstr "Select a dialect first"
 msgid "Select a font"
 msgstr "Select a font"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:716
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:739
 msgid "Select a saved SSH profile"
 msgstr "Select a saved SSH profile"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1065
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1088
 msgid "Select All"
 msgstr "Select All"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1055
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1078
 msgid "Select databases to display"
 msgstr "Select databases to display"
 
@@ -2161,11 +2185,11 @@ msgid "Select editor theme"
 msgstr "Select editor theme"
 
 #: src/pages/settings/SshProfilesForm.tsx:292
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:801
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:824
 msgid "Select from ~/.ssh/config"
 msgstr "Select from ~/.ssh/config"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:924
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:947
 msgid "Select private key"
 msgstr "Select private key"
 
@@ -2232,27 +2256,27 @@ msgstr "Show a run icon in the gutter at the start of each SQL statement."
 msgid "Show as"
 msgstr "Show as"
 
-#: src/components/PageTabs.tsx:657
+#: src/components/PageTabs.tsx:659
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:254
 msgid "Show columns"
 msgstr "Show columns"
 
-#: src/components/PageTabs.tsx:655
+#: src/components/PageTabs.tsx:657
 #: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:49
 msgid "Show Database"
 msgstr "Show Database"
 
-#: src/components/PageTabs.tsx:654
+#: src/components/PageTabs.tsx:656
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:265
 msgid "Show file list"
 msgstr "Show file list"
 
 #: src/pages/settings/SshProfilesForm.tsx:386
 #: src/pages/settings/SshProfilesForm.tsx:454
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:457
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:498
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:900
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:968
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:480
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:521
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:923
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:991
 msgid "Show password"
 msgstr "Show password"
 
@@ -2324,8 +2348,8 @@ msgstr "Software Update"
 msgid "Some shortcuts share the same keys within a scope. Resolve conflicts by reassigning one of them."
 msgstr "Some shortcuts share the same keys within a scope. Resolve conflicts by reassigning one of them."
 
-#: src/components/PageTabs.tsx:500
-#: src/components/PageTabs.tsx:519
+#: src/components/PageTabs.tsx:501
+#: src/components/PageTabs.tsx:520
 #: src/components/views/ValueViewer.tsx:384
 msgid "Something went wrong"
 msgstr "Something went wrong"
@@ -2386,6 +2410,10 @@ msgstr "SQL Formatter Engine"
 msgid "SQL Formatting"
 msgstr "SQL Formatting"
 
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:192
+msgid "SQL Server"
+msgstr "SQL Server"
+
 #: src/pages/settings/AppSetting.tsx:688
 msgid "sql-formatter options"
 msgstr "sql-formatter options"
@@ -2402,11 +2430,11 @@ msgstr "sqlfmt Executable"
 msgid "sqlriver options"
 msgstr "sqlriver options"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:771
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:794
 msgid "SSH Config"
 msgstr "SSH Config"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:836
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:859
 msgid "SSH Host"
 msgstr "SSH Host"
 
@@ -2414,15 +2442,15 @@ msgstr "SSH Host"
 msgid "SSH host and username are required"
 msgstr "SSH host and username are required"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:890
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:913
 msgid "SSH Password"
 msgstr "SSH Password"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:855
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:878
 msgid "SSH Port"
 msgstr "SSH Port"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:673
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:696
 msgid "SSH Profile"
 msgstr "SSH Profile"
 
@@ -2442,7 +2470,7 @@ msgstr "SSH profile updated"
 msgid "SSH Profiles"
 msgstr "SSH Profiles"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:245
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:266
 msgid "SSH Tunnel"
 msgstr "SSH Tunnel"
 
@@ -2450,11 +2478,11 @@ msgstr "SSH Tunnel"
 msgid "SSH Tunnel Profiles"
 msgstr "SSH Tunnel Profiles"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:875
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:898
 msgid "SSH User"
 msgstr "SSH User"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:402
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:425
 msgid "SSL"
 msgstr "SSL"
 
@@ -2487,9 +2515,9 @@ msgstr "Stop query"
 #: src/pages/settings/SshProfilesForm.tsx:490
 #: src/pages/settings/SshProfilesForm.tsx:516
 #: src/pages/settings/SshProfilesForm.tsx:518
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1004
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1030
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1032
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1027
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1053
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1055
 msgid "Strict (known_hosts)"
 msgstr "Strict (known_hosts)"
 
@@ -2501,7 +2529,7 @@ msgstr "System"
 msgid "Tab width"
 msgstr "Tab width"
 
-#: src/components/PageTabs.tsx:651
+#: src/components/PageTabs.tsx:653
 #: src/components/views/ColumnProfileDialog.tsx:442
 msgid "Table"
 msgstr "Table"
@@ -2545,12 +2573,12 @@ msgid "Temporary queries"
 msgstr "Temporary queries"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1262
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1285
 msgid "Test Connection"
 msgstr "Test Connection"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1262
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1285
 msgid "Testing…"
 msgstr "Testing…"
 
@@ -2567,6 +2595,10 @@ msgstr "This will permanently delete temporary SQL \"{pendingDisplayName}\". Thi
 msgid "This will run {0} queries. Continue?"
 msgstr "This will run {0} queries. Continue?"
 
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:188
+msgid "TiDB"
+msgstr "TiDB"
+
 #: src/pages/settings/DiagnosticsPanel.tsx:281
 msgid "Time"
 msgstr "Time"
@@ -2581,7 +2613,7 @@ msgstr "Toggle sidebar"
 msgid "Toggle Sidebar"
 msgstr "Toggle Sidebar"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:488
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:511
 msgid "Token"
 msgstr "Token"
 
@@ -2610,9 +2642,9 @@ msgstr "Tree view"
 #: src/pages/settings/SshProfilesForm.tsx:482
 #: src/pages/settings/SshProfilesForm.tsx:504
 #: src/pages/settings/SshProfilesForm.tsx:506
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:996
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1018
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1020
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1019
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1041
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1043
 msgid "Trust all (insecure)"
 msgstr "Trust all (insecure)"
 
@@ -2677,7 +2709,7 @@ msgstr "Upper"
 msgid "Use \"{0}\""
 msgstr "Use \"{0}\""
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:631
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:654
 msgid "Use 0 to keep the current list. A positive number reloads databases, schemas, and tables on that interval."
 msgstr "Use 0 to keep the current list. A positive number reloads databases, schemas, and tables on that interval."
 
@@ -2706,7 +2738,7 @@ msgid "Used by the Monaco SQL editor and other code viewers. Prefer monospace fo
 msgstr "Used by the Monaco SQL editor and other code viewers. Prefer monospace fonts."
 
 #: src/pages/settings/SshProfilesForm.tsx:359
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:387
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:410
 msgid "Username"
 msgstr "Username"
 
@@ -2743,7 +2775,7 @@ msgstr "When enabled, new SQL editor tabs run and highlight only the statement a
 msgid "Will run {comboHint} time(s)"
 msgstr "Will run {comboHint} time(s)"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:593
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:616
 msgid "Work Path"
 msgstr "Work Path"
 

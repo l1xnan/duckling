@@ -10,13 +10,15 @@ use mongodb::{Client, Collection};
 use serde_json::Value;
 use tokio::sync::Mutex;
 
+pub mod opt;
+
 use crate::dialect::rows::{flatten_json, maps_to_raw, split_table_ref};
 use crate::dialect::Connection;
 use crate::ssh_tunnel::{DbSshConfig, SshTunnel};
 use crate::utils::{Metadata, RawArrowData, Table, TreeNode, build_tree};
 
-const SAMPLE_DOCS: i64 = 50;
-const FIND_BATCH: u32 = 256;
+const SAMPLE_DOCS: i64 = opt::SAMPLE_DOCS;
+const FIND_BATCH: u32 = opt::FIND_BATCH;
 
 struct MongoLive {
   _tunnel: Option<SshTunnel>,
@@ -439,7 +441,7 @@ impl Connection for MongoConnection {
     };
     let mut tables = Vec::new();
     for db in db_names {
-      if matches!(db.as_str(), "admin" | "local" | "config") {
+      if opt::is_hidden_database(&db) {
         continue;
       }
       let names = client.database(&db).list_collection_names().await?;
@@ -471,7 +473,7 @@ impl Connection for MongoConnection {
     Ok(
       names
         .into_iter()
-        .filter(|n| !matches!(n.as_str(), "admin" | "local" | "config"))
+        .filter(|n| !opt::is_hidden_database(n))
         .collect(),
     )
   }
@@ -505,8 +507,9 @@ impl Connection for MongoConnection {
     let mut options = FindOptions::builder()
       .batch_size(FIND_BATCH)
       .projection(parsed.projection.clone())
-      .sort(parsed.sort.clone())
+      .sort(parsed.sort.clone().or_else(|| Some(opt::default_sort_id())))
       .skip(parsed.skip)
+      .max_time(std::time::Duration::from_millis(opt::MAX_TIME_MS))
       .build();
     if parsed.limit > 0 {
       options.limit = Some(parsed.limit);
@@ -634,7 +637,7 @@ impl Connection for MongoConnection {
     } else {
       parse_simple_where(where_)?
     };
-    if filter.is_empty() {
+    if opt::estimated_count_allowed(&filter) {
       Ok(coll.estimated_document_count().await? as usize)
     } else {
       Ok(coll.count_documents(filter).await? as usize)

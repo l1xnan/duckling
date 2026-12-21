@@ -1,4 +1,5 @@
 mod decode;
+pub mod opt;
 #[allow(dead_code)]
 mod type_arrow;
 
@@ -302,6 +303,11 @@ impl MySqlConnection {
 
     let opts = self.get_opts(tunnel.as_ref())?;
     let pool = Pool::new(opts)?;
+    if let Ok(mut conn) = pool.get_conn() {
+      for sql in opt::session_init_sql(self.dialect_name) {
+        let _ = conn.query_drop(*sql);
+      }
+    }
     *guard = Some(MySqlLive {
       _tunnel: tunnel,
       pool,
@@ -324,7 +330,8 @@ impl MySqlConnection {
   pub fn get_tables(&self) -> anyhow::Result<Vec<Table>> {
     let mut conn = self.get_conn()?;
 
-    let sql = r"
+    let sql = if self.dialect_name == "mysql" {
+      r"
     select
       TABLE_SCHEMA as table_schema,
       TABLE_NAME as table_name,
@@ -333,7 +340,11 @@ impl MySqlConnection {
       CAST(round(((data_length + IFNULL(index_length, 0)) / 1024 / 1024)) AS UNSIGNED)  AS size
     from information_schema.tables
     where TABLE_SCHEMA not in ('information_schema', 'performance_schema', 'mysql', 'sys', 'metrics_schema', 'INFORMATION_SCHEMA', 'PERFORMANCE_SCHEMA', 'METRICS_SCHEMA')
-    ";
+    "
+      .to_string()
+    } else {
+      opt::tables_sql(self.dialect_name)
+    };
     let tables = conn.query_map(
       sql,
       |(table_schema, table_name, table_type, r#type, size)| Table {
@@ -366,7 +377,8 @@ impl MySqlConnection {
           if self.dialect_name == "mysql" {
             true
           } else {
-            !hidden.iter().any(|h| name.eq_ignore_ascii_case(h))
+            !opt::is_hidden_schema(self.dialect_name, name)
+              && !hidden.iter().any(|h| name.eq_ignore_ascii_case(h))
           }
         })
         .collect(),
@@ -375,16 +387,20 @@ impl MySqlConnection {
 
   fn _all_columns(&self) -> anyhow::Result<Vec<Metadata>> {
     let mut conn = self.get_conn()?;
-    let sql = "
+    let sql = if self.dialect_name == "mysql" {
+      "
     SELECT
         table_schema,
         table_name,
         column_name,
         column_type
     FROM information_schema.columns
-    -- WHERE table_schema NOT IN ('mysql', 'performance_schema', 'information_schema', 'sys') -- 排除系统库
     ORDER BY table_schema, table_name, ordinal_position;
-    ";
+    "
+      .to_string()
+    } else {
+      opt::columns_sql(self.dialect_name)
+    };
 
     let rows: Vec<(String, String, String, String)> = conn.query(sql)?;
 

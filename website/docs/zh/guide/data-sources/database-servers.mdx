@@ -27,15 +27,15 @@ description: MySQL、MariaDB、TiDB、PostgreSQL、CockroachDB、SQL Server、Cl
 
 ## MariaDB
 
-主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `3306`。走 MySQL 协议，并按 MariaDB 目录处理，序列会从 `information_schema.tables` 列出。
+主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `3306`。走 MySQL 协议，并按 MariaDB 目录处理，序列会从 `information_schema.tables` 列出。会话启动时使用 `utf8mb4`，表列表会隐藏系统库。
 
 ## TiDB
 
-主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `4000`。走 MySQL 协议，并隐藏 `METRICS_SCHEMA` 等 TiDB 系统库。
+主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `4000`。走 MySQL 协议，并隐藏 `METRICS_SCHEMA`、`LIGHTNING_TASK_INFO` 等 TiDB 系统库。
 
 ## CockroachDB
 
-主机 / 端口 / 数据库 / 用户名 / 密码，外加 **SSL 模式**。默认端口 `26257`。走 PostgreSQL 协议。侧边栏按数据库、模式、表分层显示，并排除系统目录 `crdb_internal`。
+主机 / 端口 / 数据库 / 用户名 / 密码，外加 **SSL 模式**。默认端口 `26257`。走 PostgreSQL 协议。侧边栏按数据库、模式、表分层显示，并排除系统目录 `crdb_internal` 与 `pg_extension`。打开表时会切到该表所属数据库，与 PostgreSQL 相同。
 
 ## SQL Server
 
@@ -49,11 +49,11 @@ description: MySQL、MariaDB、TiDB、PostgreSQL、CockroachDB、SQL Server、Cl
 - `db.collection.find({...})`
 - JSON：`{"collection":"users","filter":{"active":true},"limit":50}`
 
-嵌套文档会展开为点号列名。无过滤计数使用 `estimatedDocumentCount`。
+嵌套文档会展开为点号列名。无过滤计数使用 `estimatedDocumentCount`。查询使用 256 条一批、30 秒 `maxTimeMS`，未指定排序时按 `_id` 排序。
 
 ## Redis
 
-主机 / 端口 / 数据库编号 / 用户名 / 密码。默认端口 `6379`。按键前缀分组（`user:1` → 表 `user`）。浏览使用 `SCAN`，不使用 `KEYS`。编辑器支持 Redis 命令（`GET user:1`）、JSON（`{"cmd":"HGETALL","args":["user:1"]}`）或 `SELECT * FROM user`。
+主机 / 端口 / 数据库编号 / 用户名 / 密码。默认端口 `6379`。按键前缀分组（`user:1` → 表 `user`）。浏览使用 `SCAN`，不使用 `KEYS`。每个键的预览会流水线执行 `TYPE` 与 `TTL`，集合类型使用 `SSCAN`。编辑器支持 Redis 命令（`GET user:1`）、JSON（`{"cmd":"HGETALL","args":["user:1"]}`）或 `SELECT * FROM user`。
 
 ## Cassandra
 

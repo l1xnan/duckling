@@ -9,6 +9,7 @@ use crate::dialect::contract::{ContractFixture, run_core_contract};
 use crate::dialect::cassandra::CassandraConnection;
 use crate::dialect::elasticsearch::ElasticsearchConnection;
 use crate::dialect::mongodb::MongoConnection;
+use crate::dialect::mssql::MssqlConnection;
 use crate::dialect::mysql::MySqlConnection;
 use crate::dialect::postgres::{PostgresConnection, SslMode};
 use crate::dialect::redis::RedisConnection;
@@ -267,6 +268,52 @@ async fn mongodb_live_query_and_browse() {
     .await
     .unwrap();
   assert_eq!(json.batch.num_rows(), 1);
+}
+
+#[tokio::test]
+async fn mssql_live_contract() {
+  if !port_open(1433) {
+    return;
+  }
+  let conn = MssqlConnection::new(
+    "127.0.0.1".into(),
+    "1433".into(),
+    "sa".into(),
+    "Duckling_2026!".into(),
+    Some("duckling".into()),
+    None,
+  );
+  let table = crate::dialect::contract::contract_table_name();
+  if conn
+    .query(
+      &format!("CREATE TABLE {table} (id INT PRIMARY KEY, name NVARCHAR(32), score FLOAT)"),
+      0,
+      0,
+    )
+    .await
+    .is_err()
+  {
+    return;
+  }
+  conn
+    .query(
+      &format!("INSERT INTO {table} (id, name, score) VALUES (1, 'a', 1.5), (2, 'b', 2.5)"),
+      0,
+      0,
+    )
+    .await
+    .unwrap();
+  run_core_contract(
+    &conn,
+    &ContractFixture {
+      table: &table,
+      show_column: &table,
+    },
+  )
+  .await;
+  let _ = conn
+    .query(&format!("DROP TABLE IF EXISTS {table}"), 0, 0)
+    .await;
 }
 
 #[tokio::test]

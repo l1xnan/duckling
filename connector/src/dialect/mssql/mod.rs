@@ -8,6 +8,8 @@ use tokio::sync::Mutex;
 use tokio_util::compat::{Compat, TokioAsyncWriteCompatExt};
 use futures_util::TryStreamExt;
 
+pub mod opt;
+
 use crate::dialect::rows::{columns_to_raw, sql_literal, split_table_ref};
 use crate::dialect::Connection;
 use crate::preview::PreviewCell;
@@ -192,7 +194,24 @@ fn tds_to_cell(data: ColumnData<'static>) -> PreviewCell {
     ColumnData::Xml(v) => v
       .map(|x| PreviewCell::Text(x.to_string()))
       .unwrap_or(PreviewCell::Null),
-    other => PreviewCell::Text(format!("{other:?}")),
+    ColumnData::DateTime(v) => v
+      .map(|d| PreviewCell::Text(format!("{d:?}")))
+      .unwrap_or(PreviewCell::Null),
+    ColumnData::SmallDateTime(v) => v
+      .map(|d| PreviewCell::Text(format!("{d:?}")))
+      .unwrap_or(PreviewCell::Null),
+    ColumnData::Date(v) => v
+      .map(|d| PreviewCell::Text(format!("{d:?}")))
+      .unwrap_or(PreviewCell::Null),
+    ColumnData::Time(v) => v
+      .map(|d| PreviewCell::Text(format!("{d:?}")))
+      .unwrap_or(PreviewCell::Null),
+    ColumnData::DateTime2(v) => v
+      .map(|d| PreviewCell::Text(format!("{d:?}")))
+      .unwrap_or(PreviewCell::Null),
+    ColumnData::DateTimeOffset(v) => v
+      .map(|d| PreviewCell::Text(format!("{d:?}")))
+      .unwrap_or(PreviewCell::Null),
   }
 }
 
@@ -201,33 +220,17 @@ pub fn quote_ident(name: &str) -> String {
 }
 
 pub fn page_sql(sql: &str, limit: Option<usize>, offset: Option<usize>) -> String {
-  let inner = sql.trim().trim_end_matches(';');
-  let offset = offset.unwrap_or(0);
-  match limit {
-    Some(limit) => format!(
-      "SELECT * FROM ({inner}) AS duckling_page ORDER BY (SELECT NULL) OFFSET {offset} ROWS FETCH NEXT {limit} ROWS ONLY"
-    ),
-    None if offset > 0 => format!(
-      "SELECT * FROM ({inner}) AS duckling_page ORDER BY (SELECT NULL) OFFSET {offset} ROWS ONLY"
-    ),
-    None => inner.to_string(),
-  }
+  opt::page_sql(sql, limit, offset)
 }
 
 pub fn count_wrap(sql: &str) -> String {
-  let inner = sql.trim().trim_end_matches(';');
-  format!("SELECT COUNT(*) FROM ({inner}) AS duckling_count")
+  opt::count_wrap(sql)
 }
 
 #[async_trait]
 impl Connection for MssqlConnection {
   async fn get_db(&self) -> anyhow::Result<TreeNode> {
-    let sql = "
-      SELECT TABLE_CATALOG, TABLE_SCHEMA, TABLE_NAME, TABLE_TYPE,
-             CASE WHEN TABLE_TYPE = 'BASE TABLE' THEN 'table' ELSE 'view' END AS type
-      FROM INFORMATION_SCHEMA.TABLES
-      ORDER BY TABLE_SCHEMA, TABLE_TYPE, TABLE_NAME
-    ";
+    let sql = opt::tables_sql();
     let (_, _, rows) = self.query_rows(sql).await?;
     let tables = rows
       .into_iter()
@@ -253,7 +256,7 @@ impl Connection for MssqlConnection {
 
   async fn list_databases(&self) -> anyhow::Result<Vec<String>> {
     let (_, _, rows) = self
-      .query_rows("SELECT name FROM sys.databases WHERE database_id > 4 ORDER BY name")
+      .query_rows(opt::databases_sql())
       .await?;
     Ok(rows.into_iter().map(|r| cell_text(r.first())).collect())
   }
@@ -304,7 +307,7 @@ impl Connection for MssqlConnection {
     let schema = schema
       .map(|s| s.to_string())
       .or(parsed_schema)
-      .unwrap_or_else(|| "dbo".to_string());
+      .unwrap_or_else(|| opt::default_schema().to_string());
     let sql = format!(
       "SELECT * FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = {} AND TABLE_NAME = {} ORDER BY ORDINAL_POSITION",
       sql_literal(&schema),
@@ -357,6 +360,39 @@ impl Connection for MssqlConnection {
 
   async fn table_row_count(&self, table: &str, where_: &str) -> anyhow::Result<usize> {
     self.query_count(&self._table_count_sql(table, where_)).await
+  }
+
+  async fn export_batched(
+    &self,
+    sql: &str,
+    file: &str,
+    format: &str,
+    options: &crate::utils::ExportOptions,
+    cancel: Option<&crate::cancel::CancelToken>,
+  ) -> anyhow::Result<()> {
+    use crate::utils::{EXPORT_BATCH_ROWS, StreamExporter};
+
+    let mut exporter = StreamExporter::create(file, format, options)?;
+    let mut offset = 0usize;
+    let page = EXPORT_BATCH_ROWS;
+    loop {
+      if let Some(t) = cancel {
+        t.check()?;
+      }
+      let page_sql = page_sql(sql, Some(page), Some(offset));
+      let batch = self.query(&page_sql, 0, 0).await?.batch;
+      let n = batch.num_rows();
+      if n == 0 {
+        break;
+      }
+      exporter.write_batch(&batch)?;
+      if n < page {
+        break;
+      }
+      offset = offset.saturating_add(page);
+    }
+    exporter.finish()?;
+    Ok(())
   }
 
   fn start_quote(&self) -> &'static str {

@@ -7,13 +7,14 @@ use reqwest::Client;
 use serde_json::{json, Value};
 use tokio::sync::Mutex;
 
+pub mod opt;
+
 use crate::dialect::rows::{flatten_json, maps_to_raw, split_table_ref};
 use crate::dialect::Connection;
 use crate::ssh_tunnel::{DbSshConfig, SshTunnel};
 use crate::utils::{Metadata, RawArrowData, Table, TreeNode, build_tree};
 
-const SEARCH_PAGE: usize = 100;
-const DEEP_PAGE_THRESHOLD: usize = 10_000;
+const SEARCH_PAGE: usize = opt::SEARCH_PAGE;
 
 struct EsLive {
   _tunnel: Option<SshTunnel>,
@@ -150,18 +151,12 @@ impl ElasticsearchConnection {
     limit: usize,
     offset: usize,
   ) -> anyhow::Result<RawArrowData> {
-    if offset + limit.max(1) > DEEP_PAGE_THRESHOLD {
+    if opt::needs_search_after(limit, offset) {
       return self.search_after(index, body, limit, offset).await;
     }
     let mut payload = body;
-    if let Some(obj) = payload.as_object_mut() {
-      obj.entry("from").or_insert(json!(offset));
-      obj
-        .entry("size")
-        .or_insert(json!(if limit == 0 { SEARCH_PAGE } else { limit }));
-      obj.entry("track_total_hits").or_insert(json!(true));
-    }
-    let path = format!("/{index}/_search");
+    opt::apply_page(&mut payload, limit, offset);
+    let path = opt::search_path(index);
     let value = self
       .request(reqwest::Method::POST, &path, Some(payload))
       .await?;
@@ -347,7 +342,7 @@ fn hits_to_raw(value: &Value, sql: Option<String>) -> anyhow::Result<RawArrowDat
 }
 
 fn is_hidden_index(name: &str) -> bool {
-  name.starts_with('.')
+  opt::is_hidden_index(name)
 }
 
 #[async_trait]
