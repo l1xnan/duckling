@@ -1,0 +1,122 @@
+---
+title: CLI 与 MCP
+description: 通过 duckling-cli 和 stdio MCP 服务，让 Agent 浏览数据库、执行 SQL、导出结果并查看结构。
+---
+
+# CLI 与 MCP
+
+`duckling-cli` 把 Duckling 的连接器暴露为命令行和 Model Context Protocol（MCP）服务。Agent 可以通过 CLI 或 MCP 工具测试连接、查看结构、执行 SQL、抽样、列画像、导出结果，以及展开 SQL 模板。
+
+桌面应用二进制仍为 `duckling`。命令行二进制为 `duckling-cli`。
+
+## 构建
+
+```bash
+cargo build -p duckling-cli --release
+# 二进制：target/release/duckling-cli
+```
+
+## 连接
+
+可使用连接参数、URL 或命名配置。
+
+```bash
+# SQLite / DuckDB / 文件
+duckling-cli --dialect sqlite --path ./demo.db test
+duckling-cli --url sqlite:///absolute/path/demo.db tables
+duckling-cli --url duckdb:///absolute/path/demo.duckdb schema
+duckling-cli --dialect folder --path ./data files
+
+# 网络数据库
+duckling-cli --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
+duckling-cli --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
+```
+
+环境变量：`DUCKLING_URL`、`DUCKLING_DIALECT`、`DUCKLING_PATH`、`DUCKLING_HOST`、`DUCKLING_PORT`、`DUCKLING_DATABASE`、`DUCKLING_USERNAME`、`DUCKLING_PASSWORD`、`DUCKLING_CONNECTION`。
+
+只提供 `--path` 而未提供 `--dialect` 时，CLI 会根据路径推断 `sqlite`、`duckdb`、`file` 或 `folder`。
+
+## 命令
+
+| 命令 | 用途 |
+| --- | --- |
+| `doctor` | 配置路径、命名连接，以及可选的连通性检查 |
+| `tools` | CLI 命令与 MCP 工具名 |
+| `test` / `capabilities` | 连通性与方言能力 |
+| `databases` / `schema` / `tables` | 目录发现 |
+| `columns --table T` / `all-columns` / `describe --table T` | 列信息与行数 |
+| `query SQL` | 执行 SQL（`--sql-file`、stdin 或 `-`） |
+| `browse --table T` | 分页浏览表（`--where`、`--order-by`） |
+| `count` / `sample` / `profile-column` | 行数、抽样、列画像 |
+| `find --value TEXT` | 在表或文件中搜索 |
+| `functions` / `files` | 函数列表与文件夹文件列表 |
+| `export --sql SQL --file out.csv` | CSV / TSV / JSON / Parquet / XLSX |
+| `format` / `explain` | 格式化 SQL 并执行 `EXPLAIN` |
+| `template analyze\|expand` | SQL 模板变量 |
+| `profile list\|add\|show\|remove\|default` | 命名连接 |
+| `drop-table --table T --allow-write` | 删除表 |
+| `mcp` | 在 stdio 上启动 MCP 服务 |
+
+全局参数：
+
+- `--json` 或 `--format json|table|csv|tsv|markdown`
+- `--limit`、`--offset`、`--timeout-ms`
+- `--read-only`、`--allow-write`、`--dry-run`
+
+当 stdout 不是 TTY 时默认输出 JSON，便于 Agent 解析。查询结果包含 `rows`、`columns`、`total`、`truncated`、`elapsed_ms`；若还有后续行，还会给出 `next_offset`。
+
+```bash
+duckling-cli --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
+duckling-cli --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
+```
+
+## 命名连接
+
+配置文件位于 `~/.config/duckling/cli-connections.json`（可用 `--config` 或 `DUCKLING_CLI_CONFIG` 覆盖）。保存配置时会省略密码和 token；请使用环境变量或 `${ENV_NAME}` 占位符。
+
+```bash
+duckling-cli --dialect sqlite --path ./demo.db profile add local
+duckling-cli --connection local tables
+duckling-cli profile list
+```
+
+## MCP 服务
+
+```bash
+duckling-cli --dialect sqlite --path ./demo.db mcp
+```
+
+服务在 stdio 上使用按行分隔的 JSON-RPC，同时兼容 `Content-Length` 帧，日志输出到 stderr。MCP 会话**默认只读**：允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA`；写入需要 `allow_write: true` 或 `--allow-write`。
+
+Cursor / Claude MCP 配置示例：
+
+```json
+{
+  "mcpServers": {
+    "duckling": {
+      "command": "duckling-cli",
+      "args": ["--dialect", "sqlite", "--path", "/absolute/path/demo.db", "mcp"]
+    }
+  }
+}
+```
+
+### 工具
+
+`duckling_doctor`、`duckling_list_dialects`、`duckling_test_connection`、`duckling_capabilities`、`duckling_list_databases`、`duckling_schema`、`duckling_list_tables`、`duckling_describe_table`、`duckling_all_columns`、`duckling_query`、`duckling_browse_table`、`duckling_row_count`、`duckling_sample`、`duckling_profile_column`、`duckling_find`、`duckling_list_functions`、`duckling_list_files`、`duckling_export`、`duckling_drop_table`、`duckling_format_sql`、`duckling_explain`、`duckling_analyze_template`、`duckling_expand_template`、`duckling_list_profiles`。
+
+每个工具都接受与 CLI 相同的连接字段（`dialect`、`path`、`url`、`connection` 等），以及 `limit`、`offset`、`timeout_ms`、`read_only`、`allow_write`、`dry_run`、`format`。
+
+### 资源与提示词
+
+资源：`duckling://dialects`、`duckling://schema`、`duckling://tables`、`duckling://columns`。
+
+提示词：`explore_database`、`profile_table`、`write_safe_query`。
+
+## 安全默认值
+
+- MCP 默认只读。
+- 结果行数受限（`--limit`，最大 10000），响应体上限 10 MiB。
+- JSON 输出会脱敏疑似密钥列和 URL 密码。
+- `--timeout-ms` 会中止长时间操作。
+- `--dry-run` 只返回计划执行的 SQL，不真正执行。

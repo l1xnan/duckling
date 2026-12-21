@@ -1,0 +1,122 @@
+---
+title: CLI and MCP
+description: Use duckling-cli and the stdio MCP server so agents can browse databases, run SQL, export, and inspect schema.
+---
+
+# CLI and MCP
+
+`duckling-cli` exposes Duckling's connectors on the command line and as a Model Context Protocol (MCP) server. Agents can call the CLI or MCP tools to test connections, inspect schema, run SQL, sample tables, profile columns, export results, and expand SQL templates.
+
+The desktop app binary stays `duckling`. The command-line binary is `duckling-cli`.
+
+## Build
+
+```bash
+cargo build -p duckling-cli --release
+# binary: target/release/duckling-cli
+```
+
+## Connect
+
+Pass connection flags, a URL, or a named profile.
+
+```bash
+# SQLite / DuckDB / files
+duckling-cli --dialect sqlite --path ./demo.db test
+duckling-cli --url sqlite:///absolute/path/demo.db tables
+duckling-cli --url duckdb:///absolute/path/demo.duckdb schema
+duckling-cli --dialect folder --path ./data files
+
+# Network databases
+duckling-cli --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
+duckling-cli --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
+```
+
+Environment variables: `DUCKLING_URL`, `DUCKLING_DIALECT`, `DUCKLING_PATH`, `DUCKLING_HOST`, `DUCKLING_PORT`, `DUCKLING_DATABASE`, `DUCKLING_USERNAME`, `DUCKLING_PASSWORD`, `DUCKLING_CONNECTION`.
+
+If `--path` is set and `--dialect` is omitted, the CLI infers `sqlite`, `duckdb`, `file`, or `folder` from the path.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `doctor` | Config path, profiles, optional connection health |
+| `tools` | CLI commands and MCP tool names |
+| `test` / `capabilities` | Health check and dialect flags |
+| `databases` / `schema` / `tables` | Catalog discovery |
+| `columns --table T` / `all-columns` / `describe --table T` | Column metadata and row count |
+| `query SQL` | Run SQL (`--sql-file`, stdin, or `-`) |
+| `browse --table T` | Paginated table browse (`--where`, `--order-by`) |
+| `count` / `sample` / `profile-column` | Row count, sample rows, column stats |
+| `find --value TEXT` | Search tables or files |
+| `functions` / `files` | Function list and folder listings |
+| `export --sql SQL --file out.csv` | CSV / TSV / JSON / Parquet / XLSX |
+| `format` / `explain` | Format SQL and run `EXPLAIN` |
+| `template analyze\|expand` | SQL template variables |
+| `profile list\|add\|show\|remove\|default` | Named connections |
+| `drop-table --table T --allow-write` | Drop a table |
+| `mcp` | Start the MCP server on stdio |
+
+Global flags:
+
+- `--json` or `--format json|table|csv|tsv|markdown`
+- `--limit`, `--offset`, `--timeout-ms`
+- `--read-only`, `--allow-write`, `--dry-run`
+
+JSON is the default when stdout is not a TTY, which is the usual agent case. Query results include `rows`, `columns`, `total`, `truncated`, `elapsed_ms`, and `next_offset` when more rows exist.
+
+```bash
+duckling-cli --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
+duckling-cli --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
+```
+
+## Profiles
+
+Profiles live in `~/.config/duckling/cli-connections.json` (override with `--config` or `DUCKLING_CLI_CONFIG`). Passwords and tokens are omitted when saving a profile; use environment variables or `${ENV_NAME}` placeholders.
+
+```bash
+duckling-cli --dialect sqlite --path ./demo.db profile add local
+duckling-cli --connection local tables
+duckling-cli profile list
+```
+
+## MCP server
+
+```bash
+duckling-cli --dialect sqlite --path ./demo.db mcp
+```
+
+The server speaks newline-delimited JSON-RPC on stdio and still accepts `Content-Length` frames. Logs go to stderr. MCP sessions are **read-only by default**: `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA` are allowed; writes need `allow_write: true` or `--allow-write`.
+
+Example Cursor / Claude MCP config:
+
+```json
+{
+  "mcpServers": {
+    "duckling": {
+      "command": "duckling-cli",
+      "args": ["--dialect", "sqlite", "--path", "/absolute/path/demo.db", "mcp"]
+    }
+  }
+}
+```
+
+### Tools
+
+`duckling_doctor`, `duckling_list_dialects`, `duckling_test_connection`, `duckling_capabilities`, `duckling_list_databases`, `duckling_schema`, `duckling_list_tables`, `duckling_describe_table`, `duckling_all_columns`, `duckling_query`, `duckling_browse_table`, `duckling_row_count`, `duckling_sample`, `duckling_profile_column`, `duckling_find`, `duckling_list_functions`, `duckling_list_files`, `duckling_export`, `duckling_drop_table`, `duckling_format_sql`, `duckling_explain`, `duckling_analyze_template`, `duckling_expand_template`, `duckling_list_profiles`.
+
+Each tool accepts the same connection fields as the CLI (`dialect`, `path`, `url`, `connection`, …) plus `limit`, `offset`, `timeout_ms`, `read_only`, `allow_write`, `dry_run`, and `format`.
+
+### Resources and prompts
+
+Resources: `duckling://dialects`, `duckling://schema`, `duckling://tables`, `duckling://columns`.
+
+Prompts: `explore_database`, `profile_table`, `write_safe_query`.
+
+## Safety defaults
+
+- MCP starts read-only.
+- Result rows are capped (`--limit`, max 10000) and payloads are capped at 10 MiB.
+- Secret-looking columns and URL passwords are redacted in JSON output.
+- `--timeout-ms` aborts long operations.
+- `--dry-run` returns the planned SQL without executing it.

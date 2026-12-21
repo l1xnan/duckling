@@ -1,0 +1,230 @@
+use std::io::{BufRead, BufReader, Read, Write};
+use std::process::{Command, Stdio};
+
+fn bin() -> &'static str {
+  env!("CARGO_BIN_EXE_duckling-cli")
+}
+
+fn temp_db() -> std::path::PathBuf {
+  let path = std::env::temp_dir().join(format!(
+    "duckling_cli_{}_{}.db",
+    std::process::id(),
+    std::time::SystemTime::now()
+      .duration_since(std::time::UNIX_EPOCH)
+      .unwrap()
+      .as_nanos()
+  ));
+  let conn = rusqlite::Connection::open(&path).unwrap();
+  conn
+    .execute(
+      "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT, score REAL, password TEXT)",
+      [],
+    )
+    .unwrap();
+  conn
+    .execute(
+      "INSERT INTO items (id, name, score, password) VALUES (1, 'alpha', 1.5, 'hidden'), (2, 'beta', 2.5, 'hidden')",
+      [],
+    )
+    .unwrap();
+  path
+}
+
+fn run(args: &[&str]) -> (i32, String, String) {
+  let output = Command::new(bin())
+    .args(args)
+    .output()
+    .expect("run duckling-cli");
+  (
+    output.status.code().unwrap_or(1),
+    String::from_utf8_lossy(&output.stdout).to_string(),
+    String::from_utf8_lossy(&output.stderr).to_string(),
+  )
+}
+
+#[test]
+fn query_sqlite_json() {
+  let db = temp_db();
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    db.to_str().unwrap(),
+    "query",
+    "SELECT id, name FROM items ORDER BY id",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert_eq!(v["row_count"], 2);
+  assert_eq!(v["rows"][0]["name"], "alpha");
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn read_only_blocks_writes() {
+  let db = temp_db();
+  let (code, _stdout, stderr) = run(&[
+    "--json",
+    "--read-only",
+    "--dialect",
+    "sqlite",
+    "--path",
+    db.to_str().unwrap(),
+    "query",
+    "DELETE FROM items",
+  ]);
+  assert_ne!(code, 0);
+  assert!(stderr.contains("read-only") || stderr.contains("blocked"));
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn describe_and_profile_column() {
+  let db = temp_db();
+  let path = db.to_str().unwrap();
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "describe",
+    "--table",
+    "items",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "profile-column",
+    "--table",
+    "items",
+    "--column",
+    "score",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert!(v["stats"]["rows"].as_array().unwrap().len() >= 1);
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn browse_reports_next_offset() {
+  let db = temp_db();
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    db.to_str().unwrap(),
+    "browse",
+    "--table",
+    "items",
+    "--limit",
+    "1",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert_eq!(v["row_count"], 1);
+  assert_eq!(v["next_offset"], 1);
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn folder_tables_lists_csv_files() {
+  let dir = std::env::temp_dir().join(format!("duckling_cli_folder_{}", std::process::id()));
+  let _ = std::fs::create_dir_all(&dir);
+  std::fs::write(dir.join("demo.csv"), "a,b\n1,2\n").unwrap();
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "folder",
+    "--path",
+    dir.to_str().unwrap(),
+    "tables",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  let names: Vec<&str> = v["tables"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .map(|t| t["name"].as_str().unwrap())
+    .collect();
+  assert!(names.contains(&"demo.csv"), "tables={v}");
+  let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn mcp_initialize_list_and_query() {
+  let db = temp_db();
+  let mut child = Command::new(bin())
+    .args(["--dialect", "sqlite", "--path", db.to_str().unwrap(), "mcp"])
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
+    .unwrap();
+
+  let mut stdin = child.stdin.take().unwrap();
+  let stdout = child.stdout.take().unwrap();
+  let mut reader = BufReader::new(stdout);
+
+  fn send(stdin: &mut impl Write, body: &str) {
+    stdin.write_all(body.as_bytes()).unwrap();
+    stdin.write_all(b"\n").unwrap();
+    stdin.flush().unwrap();
+  }
+
+  fn recv(reader: &mut BufReader<impl Read>) -> serde_json::Value {
+    let mut line = String::new();
+    reader.read_line(&mut line).unwrap();
+    serde_json::from_str(line.trim()).unwrap()
+  }
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}"#,
+  );
+  let init = recv(&mut reader);
+  assert_eq!(init["result"]["serverInfo"]["name"], "duckling-cli");
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#,
+  );
+  let tools = recv(&mut reader);
+  let names: Vec<String> = tools["result"]["tools"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .map(|t| t["name"].as_str().unwrap().to_string())
+    .collect();
+  assert!(names.contains(&"duckling_query".to_string()));
+  assert!(names.contains(&"duckling_list_tables".to_string()));
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"duckling_query","arguments":{"sql":"SELECT name FROM items ORDER BY id","limit":10}}}"#,
+  );
+  let query = recv(&mut reader);
+  assert_eq!(query["result"]["isError"], false);
+  let structured = &query["result"]["structuredContent"]["data"];
+  assert_eq!(structured["rows"][0]["name"], "alpha");
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"duckling_query","arguments":{"sql":"DELETE FROM items"}}}"#,
+  );
+  let blocked = recv(&mut reader);
+  assert_eq!(blocked["result"]["isError"], true);
+
+  drop(stdin);
+  let _ = child.kill();
+  let _ = child.wait();
+  let _ = std::fs::remove_file(db);
+}
