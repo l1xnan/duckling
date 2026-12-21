@@ -8,6 +8,16 @@ body {
   font-family: var(--main-font-family);
 }
 
+.titlebar-drag {
+  app-region: drag;
+  -webkit-app-region: drag;
+}
+
+.titlebar-no-drag {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+
 body .vtable__menu-element {
   background-color: var(--popover);
   border-width: 1px;

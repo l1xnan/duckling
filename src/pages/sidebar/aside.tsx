@@ -8,10 +8,11 @@ import {
   HistoryIcon,
   LayoutPanelLeftIcon,
   LucideIcon,
+  SettingsIcon,
 } from 'lucide-react';
 import { open } from '@tauri-apps/plugin-shell';
 import { atom } from 'jotai';
-import { useAtom } from 'jotai/react';
+import { useAtom, useSetAtom } from 'jotai/react';
 import { useState } from 'react';
 
 import ToggleColorMode from '@/components/ToggleColorMode';
@@ -33,7 +34,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
-import AppSettingDialog from '@/pages/settings/AppSetting';
+import { settingsOpenAtom } from '@/stores/settingsDialog';
 import {
   resolveActiveSlots,
   resolvePanelSide,
@@ -189,6 +190,7 @@ const SIDE_ITEMS = [
 export function ASide() {
   const { t } = useLingui();
   const [menuOpen, setMenuOpen] = useState(false);
+  const setSettingsOpen = useSetAtom(settingsOpenAtom);
   const sidebar = useSettingStore((s) => s.sidebar);
   const layout = resolveSidebarLayout(sidebar);
   const tooltipSide = layout.side === 'left' ? 'right' : 'left';
@@ -227,7 +229,13 @@ export function ASide() {
                 }}
               />
               <ToggleColorMode />
-              <AppSettingDialog />
+              <SideButton
+                id="settings"
+                label={t`Settings`}
+                icon={SettingsIcon}
+                tooltipSide={tooltipSide}
+                onClick={() => setSettingsOpen(true)}
+              />
             </nav>
           </aside>
         }
