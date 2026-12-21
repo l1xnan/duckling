@@ -1,1 +1,21 @@
-{}
+{
+  "bundle": {
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/lib/Duckling/libduckdb.so": "libduckdb.so"
+        }
+      },
+      "rpm": {
+        "files": {
+          "/usr/lib/Duckling/libduckdb.so": "libduckdb.so"
+        }
+      },
+      "appimage": {
+        "files": {
+          "/usr/lib/libduckdb.so": "libduckdb.so"
+        }
+      }
+    }
+  }
+}

@@ -42,6 +42,8 @@ jobs:
             args: "--target x86_64-apple-darwin"
           - platform: "ubuntu-22.04"
             args: ""
+            env:
+              DUCKDB_DOWNLOAD_LIB: "1"
           - platform: "windows-latest"
             args: ""
             env:
