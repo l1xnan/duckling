@@ -37,6 +37,7 @@ export function capsForDialect(dialect: string | undefined | null): Set<Capabili
     case 'cassandra':
     case 'mongodb':
     case 'redis':
+    case 'elasticsearch':
       list = [...SQL_CORE];
       break;
     case 'duckdb':

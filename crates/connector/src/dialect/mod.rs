@@ -11,6 +11,7 @@ pub mod clickhouse;
 #[cfg(test)]
 pub mod contract;
 pub mod duckdb;
+pub mod elasticsearch;
 pub mod file;
 /// File listings shared by the file-backed dialects (folder, quack).
 pub(crate) mod file_list;

@@ -47,7 +47,8 @@ export type DialectType =
   | 'mssql'
   | 'mongodb'
   | 'redis'
-  | 'cassandra';
+  | 'cassandra'
+  | 'elasticsearch';
 
 export type DuckdbConfig = {
   path: string;
@@ -132,7 +133,8 @@ export type ServerDialectType = {
     | 'mssql'
     | 'mongodb'
     | 'redis'
-    | 'cassandra';
+    | 'cassandra'
+    | 'elasticsearch';
   ssl_mode?: 'disable' | 'require';
   ssh_tunnel?: SshTunnelConfig;
 };

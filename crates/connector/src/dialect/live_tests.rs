@@ -7,6 +7,7 @@ use crate::config::{open, ConnectionConfig};
 use crate::dialect::Connection;
 use crate::dialect::contract::{ContractFixture, run_core_contract};
 use crate::dialect::cassandra::CassandraConnection;
+use crate::dialect::elasticsearch::ElasticsearchConnection;
 use crate::dialect::mongodb::MongoConnection;
 use crate::dialect::mssql::MssqlConnection;
 use crate::dialect::mysql::MySqlConnection;
@@ -313,6 +314,35 @@ async fn mssql_live_contract() {
   let _ = conn
     .query(&format!("DROP TABLE IF EXISTS {table}"), 0, 0)
     .await;
+}
+
+#[tokio::test]
+async fn elasticsearch_live_search_and_browse() {
+  if !port_open(9200) {
+    return;
+  }
+  let conn = ElasticsearchConnection::new(
+    "127.0.0.1".into(),
+    "9200".into(),
+    String::new(),
+    String::new(),
+    None,
+    None,
+  );
+  let res = conn
+    .query("SELECT id, name, score FROM items", 10, 0)
+    .await
+    .unwrap();
+  assert!(res.batch.num_rows() >= 2);
+  let tree = conn.get_db().await.unwrap();
+  assert_eq!(tree.node_type, "root");
+  let count = conn.table_row_count("items", "").await.unwrap();
+  assert!(count >= 2);
+  let dsl = conn
+    .query(r#"{"index":"items","query":{"match_all":{}},"size":1}"#, 0, 0)
+    .await
+    .unwrap();
+  assert_eq!(dsl.batch.num_rows(), 1);
 }
 
 #[tokio::test]

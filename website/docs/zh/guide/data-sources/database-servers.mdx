@@ -63,6 +63,16 @@ description: MySQL、MariaDB、TiDB、PostgreSQL、CockroachDB、SQL Server、Cl
 
 主机 / 端口 / keyspace / 用户名 / 密码。默认端口 `9042`。使用 CQL 查询。系统 keyspace 会被隐藏。结果按驱动页大小读取；Cassandra 没有 SQL `OFFSET`。
 
+## Elasticsearch
+
+主机 / 端口 / 用户名 / 密码。默认端口 `9200`。索引显示为表，点号开头的系统索引会被隐藏。编辑器支持：
+
+- 带 `_source` 投影、将 `WHERE` 转为 `query_string`、以及 `LIMIT` / `OFFSET` 的 `SELECT`
+- JSON 查询 DSL，可带 `"index"`
+- `GET` / `POST` 路径做原始 HTTP 请求
+
+超过 10,000 条的深分页使用 `search_after`。
+
 ## Doris / StarRocks
 
 实验性，未充分测试。通过 **MySQL 协议**连接，端口默认为 `9030`。

@@ -25,6 +25,7 @@ describe('capsForDialect', () => {
       'mongodb',
       'redis',
       'cassandra',
+      'elasticsearch',
     ]) {
       expect(canExport(d)).toBe(true);
       expect(canDropTable(d)).toBe(false);

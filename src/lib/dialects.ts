@@ -13,6 +13,7 @@ export const SERVER_DIALECTS = [
   'mongodb',
   'redis',
   'cassandra',
+  'elasticsearch',
 ] as const;
 
 export type ServerDialect = (typeof SERVER_DIALECTS)[number];
@@ -28,6 +29,7 @@ export const DEFAULT_PORTS: Record<ServerDialect, string> = {
   mongodb: '27017',
   redis: '6379',
   cassandra: '9042',
+  elasticsearch: '9200',
 };
 
 export function isServerDialect(

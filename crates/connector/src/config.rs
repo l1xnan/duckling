@@ -2,6 +2,7 @@ use crate::dialect::Connection;
 use crate::dialect::cassandra::CassandraConnection;
 use crate::dialect::clickhouse::ClickhouseConnection;
 use crate::dialect::duckdb::DuckDbConnection;
+use crate::dialect::elasticsearch::ElasticsearchConnection;
 use crate::dialect::file::FileConnection;
 use crate::dialect::folder::FolderConnection;
 use crate::dialect::mongodb::MongoConnection;
@@ -224,6 +225,19 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
       config.database,
       config.ssh,
     ))),
+    "elasticsearch" => Ok(Box::new(ElasticsearchConnection::new(
+      config
+        .host
+        .ok_or_else(|| anyhow::anyhow!("host required for elasticsearch"))?,
+      config
+        .port
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| "9200".into()),
+      config.username.unwrap_or_default(),
+      config.password.unwrap_or_default(),
+      config.database,
+      config.ssh,
+    ))),
     "quack" => Ok(Box::new(QuackConnection {
       uri: config
         .uri
@@ -276,6 +290,7 @@ mod tests {
       "mongodb",
       "redis",
       "cassandra",
+      "elasticsearch",
       "duckdb",
       "sqlite",
       "file",
@@ -335,6 +350,7 @@ mod tests {
       "mongodb",
       "redis",
       "cassandra",
+      "elasticsearch",
     ] {
       let cfg = ConnectionConfig {
         dialect: dialect.into(),
