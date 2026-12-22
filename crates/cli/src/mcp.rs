@@ -1,25 +1,39 @@
+use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
-  CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, GetPromptRequestParams,
-  GetPromptResponse, GetPromptResult, Implementation, ListPromptsResult, ListResourcesResult,
-  ListToolsResult, PaginatedRequestParams, Prompt, PromptMessage, ReadResourceRequestParams,
-  ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, Role, ServerCapabilities,
-  ServerConfig, Tool,
+  CallToolResult, ContentBlock, GetPromptRequestParams, GetPromptResponse, GetPromptResult,
+  Implementation, ListPromptsResult, ListResourcesResult, PaginatedRequestParams, Prompt,
+  PromptMessage, ReadResourceRequestParams, ReadResourceResponse, ReadResourceResult, Resource,
+  ResourceContents, Role, ServerCapabilities, ServerConfig,
 };
 use rmcp::service::RequestContext;
-use rmcp::{ErrorData as McpError, RoleServer, ServerHandler, ServiceExt};
-use serde_json::{Map, Value, json};
+use rmcp::{
+  ErrorData as McpError, RoleServer, ServerHandler, ServiceExt, tool, tool_handler, tool_router,
+};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 
 use crate::conn::ConnFlags;
-use crate::ops::{self, SessionOpts, mcp_tool_names};
+use crate::ops::{self, SessionOpts};
 use crate::output::{OutputFormat, render_value};
 
 #[derive(Clone)]
 pub struct McpServer {
   pub defaults: ConnFlags,
   pub session: SessionOpts,
+  tool_router: ToolRouter<Self>,
 }
 
 impl McpServer {
+  pub fn new(defaults: ConnFlags, session: SessionOpts) -> Self {
+    Self {
+      defaults,
+      session,
+      tool_router: Self::tool_router(),
+    }
+  }
+
   pub async fn serve_stdio(self) -> anyhow::Result<()> {
     let running = self
       .serve(rmcp::transport::stdio())
@@ -29,10 +43,8 @@ impl McpServer {
     Ok(())
   }
 
-  async fn call_named_tool(&self, name: &str, args: Value) -> CallToolResult {
-    let Some(command) = tool_to_command(name) else {
-      return CallToolResult::error(vec![ContentBlock::text(format!("unknown tool '{name}'"))]);
-    };
+  async fn run_tool<T: Serialize>(&self, command: &str, args: T) -> CallToolResult {
+    let args = serde_json::to_value(args).unwrap_or_else(|_| json!({}));
     let flags = ops::merge_mcp_flags(&self.defaults, &args);
     let session = ops::session_from_params(&self.session, &args);
     let result = ops::dispatch(command, &flags, &session, &args).await;
@@ -53,6 +65,364 @@ impl McpServer {
   }
 }
 
+#[derive(Debug, Default, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(default)]
+struct SessionArgs {
+  /// Saved desktop connection id/name or CLI profile
+  connection: Option<String>,
+  /// Connection URL
+  url: Option<String>,
+  dialect: Option<String>,
+  path: Option<String>,
+  host: Option<String>,
+  port: Option<String>,
+  database: Option<String>,
+  username: Option<String>,
+  password: Option<String>,
+  limit: Option<u64>,
+  offset: Option<u64>,
+  timeout_ms: Option<u64>,
+  read_only: Option<bool>,
+  allow_write: Option<bool>,
+  dry_run: Option<bool>,
+  format: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct SqlArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  sql: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct TableArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  table: String,
+  schema: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct BrowseArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  table: String,
+  r#where: Option<String>,
+  order_by: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct CountArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  table: String,
+  r#where: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct SampleArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  table: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct ProfileColumnArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  table: String,
+  column: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct FindArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  value: String,
+  path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct FilesArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct ExportArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  sql: String,
+  file: String,
+  export_format: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct DropTableArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  table: String,
+  schema: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct ExplainArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  sql: String,
+  analyze: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+struct ExpandTemplateArgs {
+  #[serde(flatten)]
+  session: SessionArgs,
+  sql: String,
+  vars: Option<Value>,
+}
+
+#[tool_router]
+impl McpServer {
+  #[tool(
+    name = "duckling_doctor",
+    description = "Check CLI config, profiles, and optional connection health."
+  )]
+  async fn duckling_doctor(&self, Parameters(args): Parameters<SessionArgs>) -> CallToolResult {
+    self.run_tool("doctor", args).await
+  }
+
+  #[tool(
+    name = "duckling_list_dialects",
+    description = "List supported Duckling dialects."
+  )]
+  async fn duckling_list_dialects(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("dialects", args).await
+  }
+
+  #[tool(
+    name = "duckling_test_connection",
+    description = "Open a connection and run a lightweight health check."
+  )]
+  async fn duckling_test_connection(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("test", args).await
+  }
+
+  #[tool(
+    name = "duckling_capabilities",
+    description = "Show dialect capability flags."
+  )]
+  async fn duckling_capabilities(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("capabilities", args).await
+  }
+
+  #[tool(
+    name = "duckling_list_databases",
+    description = "List databases or schemas."
+  )]
+  async fn duckling_list_databases(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("databases", args).await
+  }
+
+  #[tool(name = "duckling_schema", description = "Return the full schema tree.")]
+  async fn duckling_schema(&self, Parameters(args): Parameters<SessionArgs>) -> CallToolResult {
+    self.run_tool("schema", args).await
+  }
+
+  #[tool(
+    name = "duckling_list_tables",
+    description = "List tables, views, and files."
+  )]
+  async fn duckling_list_tables(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("tables", args).await
+  }
+
+  #[tool(
+    name = "duckling_describe_table",
+    description = "Describe a table: columns and row count."
+  )]
+  async fn duckling_describe_table(
+    &self,
+    Parameters(args): Parameters<TableArgs>,
+  ) -> CallToolResult {
+    self.run_tool("describe", args).await
+  }
+
+  #[tool(
+    name = "duckling_all_columns",
+    description = "Return schema metadata useful for column discovery."
+  )]
+  async fn duckling_all_columns(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("all_columns", args).await
+  }
+
+  #[tool(
+    name = "duckling_query",
+    description = "Run SQL. Read-only by default. Returns rows, totals, truncation, and next_offset."
+  )]
+  async fn duckling_query(&self, Parameters(args): Parameters<SqlArgs>) -> CallToolResult {
+    self.run_tool("query", args).await
+  }
+
+  #[tool(
+    name = "duckling_browse_table",
+    description = "Browse a table with optional where/order_by and pagination."
+  )]
+  async fn duckling_browse_table(
+    &self,
+    Parameters(args): Parameters<BrowseArgs>,
+  ) -> CallToolResult {
+    self.run_tool("browse", args).await
+  }
+
+  #[tool(name = "duckling_row_count", description = "Count rows in a table.")]
+  async fn duckling_row_count(&self, Parameters(args): Parameters<CountArgs>) -> CallToolResult {
+    self.run_tool("count", args).await
+  }
+
+  #[tool(
+    name = "duckling_sample",
+    description = "Return a dialect-aware sample of table rows."
+  )]
+  async fn duckling_sample(&self, Parameters(args): Parameters<SampleArgs>) -> CallToolResult {
+    self.run_tool("sample", args).await
+  }
+
+  #[tool(
+    name = "duckling_profile_column",
+    description = "Compute column stats and top values."
+  )]
+  async fn duckling_profile_column(
+    &self,
+    Parameters(args): Parameters<ProfileColumnArgs>,
+  ) -> CallToolResult {
+    self.run_tool("profile_column", args).await
+  }
+
+  #[tool(
+    name = "duckling_find",
+    description = "Search for a value across tables or files."
+  )]
+  async fn duckling_find(&self, Parameters(args): Parameters<FindArgs>) -> CallToolResult {
+    self.run_tool("find", args).await
+  }
+
+  #[tool(
+    name = "duckling_list_functions",
+    description = "List SQL functions for the connection."
+  )]
+  async fn duckling_list_functions(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("functions", args).await
+  }
+
+  #[tool(
+    name = "duckling_list_files",
+    description = "List files for folder/quack connections."
+  )]
+  async fn duckling_list_files(&self, Parameters(args): Parameters<FilesArgs>) -> CallToolResult {
+    self.run_tool("files", args).await
+  }
+
+  #[tool(
+    name = "duckling_export",
+    description = "Export a query to csv/tsv/json/parquet/xlsx."
+  )]
+  async fn duckling_export(&self, Parameters(args): Parameters<ExportArgs>) -> CallToolResult {
+    self.run_tool("export", args).await
+  }
+
+  #[tool(
+    name = "duckling_drop_table",
+    description = "Drop a table. Requires allow_write=true."
+  )]
+  async fn duckling_drop_table(
+    &self,
+    Parameters(args): Parameters<DropTableArgs>,
+  ) -> CallToolResult {
+    self.run_tool("drop_table", args).await
+  }
+
+  #[tool(name = "duckling_format_sql", description = "Format SQL text.")]
+  async fn duckling_format_sql(&self, Parameters(args): Parameters<SqlArgs>) -> CallToolResult {
+    self.run_tool("format", args).await
+  }
+
+  #[tool(
+    name = "duckling_explain",
+    description = "Run EXPLAIN for a statement."
+  )]
+  async fn duckling_explain(&self, Parameters(args): Parameters<ExplainArgs>) -> CallToolResult {
+    self.run_tool("explain", args).await
+  }
+
+  #[tool(
+    name = "duckling_analyze_template",
+    description = "Analyze SQL template placeholders and @vars."
+  )]
+  async fn duckling_analyze_template(
+    &self,
+    Parameters(args): Parameters<SqlArgs>,
+  ) -> CallToolResult {
+    self.run_tool("template_analyze", args).await
+  }
+
+  #[tool(
+    name = "duckling_expand_template",
+    description = "Expand a SQL template into statements."
+  )]
+  async fn duckling_expand_template(
+    &self,
+    Parameters(args): Parameters<ExpandTemplateArgs>,
+  ) -> CallToolResult {
+    self.run_tool("template_expand", args).await
+  }
+
+  #[tool(
+    name = "duckling_list_profiles",
+    description = "List named CLI connection profiles and saved desktop connections (secrets omitted)."
+  )]
+  async fn duckling_list_profiles(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("profile_list", args).await
+  }
+
+  #[tool(
+    name = "duckling_list_connections",
+    description = "List saved desktop connections and CLI profiles. Pass connection on later tools."
+  )]
+  async fn duckling_list_connections(
+    &self,
+    Parameters(args): Parameters<SessionArgs>,
+  ) -> CallToolResult {
+    self.run_tool("connection_list", args).await
+  }
+}
+
+#[tool_handler(router = self.tool_router)]
 impl ServerHandler for McpServer {
   fn get_info(&self) -> ServerConfig {
     ServerConfig::new(
@@ -65,31 +435,6 @@ impl ServerHandler for McpServer {
     .with_server_info(Implementation::new(crate::CLI_NAME, crate::CLI_VERSION))
     .with_instructions(
       "Duckling MCP server. Start with duckling_list_connections to see saved desktop connections and CLI profiles, then pass connection on later tools. Prefer duckling_list_tables and duckling_describe_table before duckling_query. SQL is read-only unless allow_write is true. Logs go to stderr.",
-    )
-  }
-
-  async fn list_tools(
-    &self,
-    _request: Option<PaginatedRequestParams>,
-    _context: RequestContext<RoleServer>,
-  ) -> Result<ListToolsResult, McpError> {
-    Ok(ListToolsResult::with_all_items(tool_defs()))
-  }
-
-  async fn call_tool(
-    &self,
-    request: CallToolRequestParams,
-    _context: RequestContext<RoleServer>,
-  ) -> Result<CallToolResponse, McpError> {
-    let args = request
-      .arguments
-      .map(Value::Object)
-      .unwrap_or_else(|| json!({}));
-    Ok(
-      self
-        .call_named_tool(request.name.as_ref(), args)
-        .await
-        .into(),
     )
   }
 
@@ -167,236 +512,6 @@ impl ServerHandler for McpServer {
   }
 }
 
-fn tool_to_command(name: &str) -> Option<&'static str> {
-  Some(match name {
-    "duckling_doctor" => "doctor",
-    "duckling_list_dialects" => "dialects",
-    "duckling_test_connection" => "test",
-    "duckling_capabilities" => "capabilities",
-    "duckling_list_databases" => "databases",
-    "duckling_schema" => "schema",
-    "duckling_list_tables" => "tables",
-    "duckling_describe_table" => "describe",
-    "duckling_all_columns" => "all_columns",
-    "duckling_query" => "query",
-    "duckling_browse_table" => "browse",
-    "duckling_row_count" => "count",
-    "duckling_sample" => "sample",
-    "duckling_profile_column" => "profile_column",
-    "duckling_find" => "find",
-    "duckling_list_functions" => "functions",
-    "duckling_list_files" => "files",
-    "duckling_export" => "export",
-    "duckling_drop_table" => "drop_table",
-    "duckling_format_sql" => "format",
-    "duckling_explain" => "explain",
-    "duckling_analyze_template" => "template_analyze",
-    "duckling_expand_template" => "template_expand",
-    "duckling_list_profiles" => "profile_list",
-    "duckling_list_connections" => "connection_list",
-    _ => return None,
-  })
-}
-
-fn conn_schema_props() -> Value {
-  json!({
-    "connection": { "type": "string", "description": "Saved desktop connection id/name or CLI profile" },
-    "url": { "type": "string", "description": "Connection URL" },
-    "dialect": { "type": "string" },
-    "path": { "type": "string" },
-    "host": { "type": "string" },
-    "port": { "type": "string" },
-    "database": { "type": "string" },
-    "username": { "type": "string" },
-    "password": { "type": "string" },
-    "limit": { "type": "integer", "minimum": 1, "maximum": 10000 },
-    "offset": { "type": "integer", "minimum": 0 },
-    "timeout_ms": { "type": "integer" },
-    "read_only": { "type": "boolean" },
-    "allow_write": { "type": "boolean" },
-    "dry_run": { "type": "boolean" },
-    "format": { "type": "string", "enum": ["json", "table", "csv", "tsv", "markdown"] }
-  })
-}
-
-fn input_schema(extra: Value, required: &[&str]) -> Map<String, Value> {
-  let mut props = conn_schema_props();
-  if let (Some(base), Some(add)) = (props.as_object_mut(), extra.as_object()) {
-    for (k, v) in add {
-      base.insert(k.clone(), v.clone());
-    }
-  }
-  json!({
-    "type": "object",
-    "properties": props,
-    "required": required,
-    "additionalProperties": true
-  })
-  .as_object()
-  .cloned()
-  .unwrap_or_default()
-}
-
-fn tool(name: &'static str, description: &'static str, extra: Value, required: &[&str]) -> Tool {
-  Tool::new(name, description, input_schema(extra, required))
-}
-
-fn tool_defs() -> Vec<Tool> {
-  let _ = mcp_tool_names();
-  vec![
-    tool(
-      "duckling_doctor",
-      "Check CLI config, profiles, and optional connection health.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_list_dialects",
-      "List supported Duckling dialects.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_test_connection",
-      "Open a connection and run a lightweight health check.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_capabilities",
-      "Show dialect capability flags.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_list_databases",
-      "List databases or schemas.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_schema",
-      "Return the full schema tree.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_list_tables",
-      "List tables, views, and files.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_describe_table",
-      "Describe a table: columns and row count.",
-      json!({"table":{"type":"string"},"schema":{"type":"string"}}),
-      &["table"],
-    ),
-    tool(
-      "duckling_all_columns",
-      "Return schema metadata useful for column discovery.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_query",
-      "Run SQL. Read-only by default. Returns rows, totals, truncation, and next_offset.",
-      json!({"sql":{"type":"string"}}),
-      &["sql"],
-    ),
-    tool(
-      "duckling_browse_table",
-      "Browse a table with optional where/order_by and pagination.",
-      json!({"table":{"type":"string"},"where":{"type":"string"},"order_by":{"type":"string"}}),
-      &["table"],
-    ),
-    tool(
-      "duckling_row_count",
-      "Count rows in a table.",
-      json!({"table":{"type":"string"},"where":{"type":"string"}}),
-      &["table"],
-    ),
-    tool(
-      "duckling_sample",
-      "Return a dialect-aware sample of table rows.",
-      json!({"table":{"type":"string"}}),
-      &["table"],
-    ),
-    tool(
-      "duckling_profile_column",
-      "Compute column stats and top values.",
-      json!({"table":{"type":"string"},"column":{"type":"string"}}),
-      &["table", "column"],
-    ),
-    tool(
-      "duckling_find",
-      "Search for a value across tables or files.",
-      json!({"value":{"type":"string"},"path":{"type":"string"}}),
-      &["value"],
-    ),
-    tool(
-      "duckling_list_functions",
-      "List SQL functions for the connection.",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_list_files",
-      "List files for folder/quack connections.",
-      json!({"path":{"type":"string"}}),
-      &[],
-    ),
-    tool(
-      "duckling_export",
-      "Export a query to csv/tsv/json/parquet/xlsx.",
-      json!({"sql":{"type":"string"},"file":{"type":"string"},"export_format":{"type":"string"}}),
-      &["sql", "file"],
-    ),
-    tool(
-      "duckling_drop_table",
-      "Drop a table. Requires allow_write=true.",
-      json!({"table":{"type":"string"},"schema":{"type":"string"},"allow_write":{"type":"boolean"}}),
-      &["table"],
-    ),
-    tool(
-      "duckling_format_sql",
-      "Format SQL text.",
-      json!({"sql":{"type":"string"}}),
-      &["sql"],
-    ),
-    tool(
-      "duckling_explain",
-      "Run EXPLAIN for a statement.",
-      json!({"sql":{"type":"string"},"analyze":{"type":"boolean"}}),
-      &["sql"],
-    ),
-    tool(
-      "duckling_analyze_template",
-      "Analyze SQL template placeholders and @vars.",
-      json!({"sql":{"type":"string"}}),
-      &["sql"],
-    ),
-    tool(
-      "duckling_expand_template",
-      "Expand a SQL template into statements.",
-      json!({"sql":{"type":"string"},"vars":{"type":"object"}}),
-      &["sql"],
-    ),
-    tool(
-      "duckling_list_profiles",
-      "List named CLI connection profiles and saved desktop connections (secrets omitted).",
-      json!({}),
-      &[],
-    ),
-    tool(
-      "duckling_list_connections",
-      "List saved desktop connections and CLI profiles. Pass connection on later tools.",
-      json!({}),
-      &[],
-    ),
-  ]
-}
-
 fn resource_defs() -> Vec<Resource> {
   vec![
     Resource::new("duckling://dialects", "dialects")
@@ -439,12 +554,37 @@ mod tests {
   use super::*;
 
   #[test]
-  fn maps_tools_to_commands() {
-    assert_eq!(tool_to_command("duckling_query"), Some("query"));
-    assert_eq!(
-      tool_to_command("duckling_list_connections"),
-      Some("connection_list")
-    );
-    assert!(tool_defs().len() >= 20);
+  fn registers_mcp_tools() {
+    let names: Vec<_> = McpServer::tool_router()
+      .list_all()
+      .into_iter()
+      .map(|tool| tool.name.to_string())
+      .collect();
+    assert!(names.len() >= 20);
+    assert!(names.iter().any(|name| name == "duckling_query"));
+    assert!(names.iter().any(|name| name == "duckling_list_connections"));
+  }
+
+  #[test]
+  fn find_and_files_keep_path_after_roundtrip() {
+    let find: FindArgs = serde_json::from_value(json!({
+      "value": "alpha",
+      "path": "/tmp/search",
+      "connection": "Demo DB"
+    }))
+    .unwrap();
+    let find_json = serde_json::to_value(&find).unwrap();
+    assert_eq!(find_json["value"], "alpha");
+    assert_eq!(find_json["path"], "/tmp/search");
+    assert_eq!(find_json["connection"], "Demo DB");
+
+    let files: FilesArgs = serde_json::from_value(json!({
+      "path": "/tmp/data",
+      "dialect": "folder"
+    }))
+    .unwrap();
+    let files_json = serde_json::to_value(&files).unwrap();
+    assert_eq!(files_json["path"], "/tmp/data");
+    assert_eq!(files_json["dialect"], "folder");
   }
 }

@@ -214,10 +214,7 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
     session.read_only = mcp_read_only && !cli.allow_write;
     session.allow_write = cli.allow_write;
     eprintln!("duckling MCP server listening on stdio");
-    let server = McpServer {
-      defaults: cli.conn,
-      session,
-    };
+    let server = McpServer::new(cli.conn, session);
     return server.serve_stdio().await;
   }
 
