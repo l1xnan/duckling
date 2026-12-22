@@ -1,12 +1,13 @@
 import type { DialectType } from '@/stores/dbList';
 
-export const MYSQL_FAMILY_DIALECTS = ['mysql', 'mariadb'] as const;
+export const MYSQL_FAMILY_DIALECTS = ['mysql', 'mariadb', 'tidb'] as const;
 export const POSTGRES_FAMILY_DIALECTS = ['postgres'] as const;
 export const SERVER_DIALECTS = [
   'mysql',
   'postgres',
   'clickhouse',
   'mariadb',
+  'tidb',
 ] as const;
 
 export type ServerDialect = (typeof SERVER_DIALECTS)[number];
@@ -16,6 +17,7 @@ export const DEFAULT_PORTS: Record<ServerDialect, string> = {
   postgres: '5432',
   clickhouse: '8123',
   mariadb: '3306',
+  tidb: '4000',
 };
 
 export function isServerDialect(

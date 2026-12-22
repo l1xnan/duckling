@@ -25,6 +25,7 @@ export function toSqlFormatterLanguage(
   switch (dialect) {
     case 'mysql':
     case 'mariadb':
+    case 'tidb':
       return 'mysql';
     case 'postgres':
       return 'postgresql';
@@ -50,6 +51,7 @@ export function toSqlriverDialect(
   switch (dialect) {
     case 'mysql':
     case 'mariadb':
+    case 'tidb':
       return 'mysql';
     case 'postgres':
       return 'postgres';

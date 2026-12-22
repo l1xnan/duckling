@@ -157,6 +157,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
         return <SqliteIcon className="size-4" />;
       case 'mysql':
       case 'mariadb':
+      case 'tidb':
         return <MySqlIcon className="size-4" />;
       case 'postgres':
         return <PostgresIcon className="size-4" />;
@@ -177,6 +178,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       { label: 'SQLite', value: 'sqlite' },
       { label: 'MySQL', value: 'mysql' },
       { label: t`MariaDB`, value: 'mariadb' },
+      { label: t`TiDB`, value: 'tidb' },
       { label: 'Postgres', value: 'postgres' },
       { label: 'Clickhouse', value: 'clickhouse' },
     ],

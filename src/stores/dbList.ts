@@ -41,7 +41,8 @@ export type DialectType =
   | 'sqlite'
   | 'postgres'
   | 'mysql'
-  | 'mariadb';
+  | 'mariadb'
+  | 'tidb';
 
 export type DuckdbConfig = {
   path: string;
@@ -111,7 +112,7 @@ export type MySqlDialectType = {
   password: string;
   username: string;
   database: string;
-  dialect: 'mysql' | 'mariadb';
+  dialect: 'mysql' | 'mariadb' | 'tidb';
   ssh_tunnel?: SshTunnelConfig;
 };
 
