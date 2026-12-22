@@ -1,20 +1,13 @@
 import { Trans, useLingui } from '@lingui/react/macro';
 import { IconDatabasePlus } from '@tabler/icons-react';
 import * as dialog from '@tauri-apps/plugin-dialog';
-import { FolderArchive, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, UseFormReturn } from 'react-hook-form';
 
 import { listDatabases, listSshConfigHosts, SshConfigHost, testConnection } from '@/api';
 import { Dialog } from '@/components/custom/Dialog';
-import {
-  ClickhouseIcon,
-  DuckdbIcon,
-  MySqlIcon,
-  PostgresIcon,
-  QuackIcon,
-  SqliteIcon,
-} from '@/components/custom/Icons';
+import { DialectGlyph } from '@/components/custom/Icons';
 import { PasswordInput } from '@/components/custom/PasswordInput';
 import { TooltipButton } from '@/components/custom/tooltip';
 import { Button } from '@/components/custom/ui/button';
@@ -45,6 +38,7 @@ import {
   defaultPortFor,
   isServerDialect,
 } from '@/lib/dialects';
+import { dialectProfile, pickerDialects } from '@/lib/dialectProfile';
 import { resolveSchemaRefreshMinutes } from '@/lib/schemaRefresh';
 import { DialectConfig, DialectType, useDBListStore } from '@/stores/dbList';
 import { useSshProfileStore } from '@/stores/sshProfileList';
@@ -130,7 +124,7 @@ type DatabaseFormProps = {
 };
 
 export function DatabaseForm({ form, handleSubmit, isNew = true, availableDatabases = [], onRefreshDatabases }: DatabaseFormProps) {
-  const { t } = useLingui();
+  const { t, i18n } = useLingui();
   const watchDialect = form.watch('dialect');
   const watchSshEnabled = form.watch('ssh_tunnel.enabled');
   const watchSshProfileId = form.watch('ssh_tunnel.profile_id');
@@ -148,58 +142,25 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
   );
 
   const getDialectIcon = (dialect: DialectType) => {
-    switch (dialect) {
-      case 'duckdb':
-        return <DuckdbIcon className="size-4" />;
-      case 'quack':
-        return <QuackIcon className="size-4" />;
-      case 'sqlite':
-        return <SqliteIcon className="size-4" />;
-      case 'mysql':
-      case 'mariadb':
-      case 'tidb':
-        return <MySqlIcon className="size-4" />;
-      case 'postgres':
-      case 'cockroachdb':
-        return <PostgresIcon className="size-4" />;
-      case 'clickhouse':
-        return <ClickhouseIcon className="size-4" />;
-      case 'mssql':
-      case 'mongodb':
-      case 'redis':
-      case 'cassandra':
-      case 'elasticsearch':
-        return <IconDatabasePlus className="size-4" />;
-      case 'folder':
-        return  <FolderArchive  className="size-4" />;
-      default:
-        return null;
-    }
+    const profile = dialectProfile(dialect);
+    if (profile.id === 'generic') return null;
+    return <DialectGlyph kind={profile.icon} className="size-4" />;
   };
 
   const dialectItems = useMemo(
-    (): { label: string; value: DialectType }[] => [
-      { label: 'DuckDB', value: 'duckdb' },
-      { label: 'DuckDB(Quack)', value: 'quack' },
-      { label: t`Data Folder`, value: 'folder' },
-      { label: 'SQLite', value: 'sqlite' },
-      { label: 'MySQL', value: 'mysql' },
-      { label: t`MariaDB`, value: 'mariadb' },
-      { label: t`TiDB`, value: 'tidb' },
-      { label: t`CockroachDB`, value: 'cockroachdb' },
-      { label: t`SQL Server`, value: 'mssql' },
-      { label: t`MongoDB`, value: 'mongodb' },
-      { label: t`Redis`, value: 'redis' },
-      { label: t`Cassandra`, value: 'cassandra' },
-      { label: t`Elasticsearch`, value: 'elasticsearch' },
-      { label: 'Postgres', value: 'postgres' },
-      { label: 'Clickhouse', value: 'clickhouse' },
-    ],
-    [t],
+    (): { label: string; value: DialectType }[] =>
+      pickerDialects().map((profile) => ({
+        label: typeof profile.label === 'string' ? profile.label : i18n._(profile.label),
+        value: profile.id as DialectType,
+      })),
+    [i18n],
   );
 
   useEffect(() => {
-    if (watchDialect === 'quack' && form.getValues('disable_ssl') === undefined) {
+    if (
+      dialectProfile(watchDialect).defaultDisableSsl &&
+      form.getValues('disable_ssl') === undefined
+    ) {
       form.setValue('disable_ssl', true);
     }
   }, [watchDialect, form]);
@@ -415,7 +376,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
                     </FormItem>
                   )}
                 />
-                {watchDialect === 'postgres' || watchDialect === 'cockroachdb' ? (
+                {dialectProfile(watchDialect).ssl ? (
                   <FormField
                     control={form.control}
                     name="ssl_mode"

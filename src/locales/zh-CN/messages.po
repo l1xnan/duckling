@@ -106,9 +106,9 @@ msgstr "强调前景色"
 #: src/pages/settings/SshProfilesForm.tsx:486
 #: src/pages/settings/SshProfilesForm.tsx:510
 #: src/pages/settings/SshProfilesForm.tsx:512
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1023
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1047
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1049
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:984
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1008
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1010
 msgid "Accept new keys"
 msgstr "接受新密钥"
 
@@ -121,7 +121,7 @@ msgstr "添加"
 msgid "Add column"
 msgstr "添加列"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1274
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1235
 msgid "Add data"
 msgstr "添加数据"
 
@@ -162,7 +162,7 @@ msgstr "应用"
 msgid "Apply filter to WHERE"
 msgstr "应用到 WHERE"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:329
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:338
 msgid "Are you absolutely sure?"
 msgstr "确定要继续吗？"
 
@@ -233,10 +233,10 @@ msgstr "通过 Tauri 调用外部 <0>sqlfmt</0> 可执行文件。"
 #: src/pages/settings/AppSetting.tsx:1828
 #: src/pages/settings/EditorForm.tsx:289
 #: src/pages/settings/SshProfilesForm.tsx:537
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:348
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:150
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:282
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1278
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1239
 #: src/pages/sidebar/dialog/RenameDialog.tsx:61
 #: src/pages/sidebar/dialog/SearchDialog.tsx:69
 #: src/pages/sidebar/SqlCode.tsx:660
@@ -270,7 +270,7 @@ msgstr "卡片"
 msgid "Card foreground"
 msgstr "卡片前景色"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:195
+#: src/lib/dialectProfile.ts:273
 msgid "Cassandra"
 msgstr "Cassandra"
 
@@ -384,7 +384,7 @@ msgstr "关闭其他"
 msgid "Close tab"
 msgstr "关闭标签页"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:190
+#: src/lib/dialectProfile.ts:240
 msgid "CockroachDB"
 msgstr "CockroachDB"
 
@@ -446,7 +446,7 @@ msgid "Configure dimensions and measures, then run"
 msgstr "配置维度与度量后运行"
 
 #. placeholder {0}: node.path
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:332
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:341
 msgid "Confirm deletion of table: <0>{0}</0>"
 msgstr "确认删除表：<0>{0}</0>"
 
@@ -459,12 +459,12 @@ msgstr "确认密码"
 msgid "Connect a database to open a SQL editor"
 msgstr "请先连接数据库，再打开 SQL 编辑器"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:262
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:223
 msgid "Connection"
 msgstr "连接"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:112
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1238
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1199
 msgid "Connection failed"
 msgstr "连接失败"
 
@@ -479,7 +479,7 @@ msgid "Connection properties"
 msgstr "连接属性"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:108
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1234
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1195
 msgid "Connection successful"
 msgstr "连接成功"
 
@@ -497,7 +497,7 @@ msgstr "已复制"
 #: src/components/tables/TanStackDataTable.tsx:791
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:98
 #: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:55
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:309
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:318
 msgid "Copy"
 msgstr "复制"
 
@@ -623,7 +623,7 @@ msgstr "深色主题"
 msgid "Data Columns"
 msgstr "数据列"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:184
+#: src/lib/dialectProfile.ts:204
 msgid "Data Folder"
 msgstr "数据文件夹"
 
@@ -632,7 +632,7 @@ msgid "Data type case"
 msgstr "数据类型大小写"
 
 #: src/pages/sidebar/aside.tsx:183
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:396
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:357
 msgid "Database"
 msgstr "数据库"
 
@@ -645,7 +645,7 @@ msgid "Database tree"
 msgstr "数据库树"
 
 #: src/components/custom/OpenAnythingDialog.tsx:46
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:271
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:232
 msgid "Databases"
 msgstr "数据库"
 
@@ -677,7 +677,7 @@ msgstr "默认：{defaultPerPage}"
 #: src/components/PageTabs.tsx:256
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:153
 #: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:101
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:305
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:314
 #: src/pages/sidebar/SqlCode.tsx:666
 msgid "Delete"
 msgstr "删除"
@@ -710,11 +710,11 @@ msgstr "分隔符"
 msgid "Dense operators"
 msgstr "紧凑运算符"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:257
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:266
 msgid "Describe table"
 msgstr "描述表"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1097
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1058
 msgid "Deselect All"
 msgstr "取消全选"
 
@@ -731,7 +731,7 @@ msgid "Diagnostics"
 msgstr "诊断"
 
 #: src/pages/settings/AppSetting.tsx:1357
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:286
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:247
 msgid "Dialect"
 msgstr "方言"
 
@@ -739,13 +739,13 @@ msgstr "方言"
 msgid "Dialect still follows the active connection. Defaults match previous behavior."
 msgstr "方言仍跟随当前连接。默认值与此前行为一致。"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:439
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:450
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:451
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:400
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:411
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:412
 msgid "Disable"
 msgstr "禁用"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:536
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:497
 msgid "Disable SSL"
 msgstr "禁用 SSL"
 
@@ -804,7 +804,7 @@ msgstr "耗时：{0}"
 msgid "elapsed: {elapsed}ms"
 msgstr "耗时：{elapsed}ms"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:196
+#: src/lib/dialectProfile.ts:280
 msgid "Elasticsearch"
 msgstr "Elasticsearch"
 
@@ -826,7 +826,7 @@ msgstr "默认启用浮点精度展示"
 msgid "Enable sampling"
 msgstr "启用采样"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:676
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:637
 msgid "Enable SSH"
 msgstr "启用 SSH"
 
@@ -949,7 +949,7 @@ msgid "Failed to read memory log"
 msgstr "读取内存日志失败"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:137
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1263
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1224
 msgid "Failed to refresh databases"
 msgstr "刷新数据库列表失败"
 
@@ -1097,7 +1097,7 @@ msgstr "面向中国大陆的 gh-proxy.com 镜像"
 msgid "GitHub (Official)"
 msgstr "GitHub（官方）"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:555
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:516
 msgid "Glob"
 msgstr "通配符"
 
@@ -1136,10 +1136,10 @@ msgstr "隐藏列"
 
 #: src/pages/settings/SshProfilesForm.tsx:387
 #: src/pages/settings/SshProfilesForm.tsx:455
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:481
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:522
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:924
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:992
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:442
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:483
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:885
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:953
 msgid "Hide password"
 msgstr "隐藏密码"
 
@@ -1153,12 +1153,12 @@ msgid "History"
 msgstr "历史"
 
 #: src/pages/settings/SshProfilesForm.tsx:328
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:364
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:325
 msgid "Host"
 msgstr "主机"
 
 #: src/pages/settings/SshProfilesForm.tsx:468
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1005
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:966
 msgid "Host key"
 msgstr "主机密钥"
 
@@ -1234,7 +1234,7 @@ msgstr "可用 <0>uv tool install shandy-sqlfmt</0> 安装，或设置 <1>sqlfmt
 msgid "Interval"
 msgstr "间隔"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1110
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1071
 msgid "Invert"
 msgstr "反选"
 
@@ -1251,7 +1251,7 @@ msgid "Keep unparseable statements as raw text instead of failing"
 msgstr "无法解析的语句保留为原始文本，而不是失败"
 
 #: src/pages/settings/SshProfilesForm.tsx:442
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:981
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:942
 msgid "Key Passphrase"
 msgstr "密钥口令"
 
@@ -1276,10 +1276,10 @@ msgstr "明文导出可留空"
 
 #: src/pages/settings/SshProfilesForm.tsx:382
 #: src/pages/settings/SshProfilesForm.tsx:450
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:477
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:518
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:920
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:988
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:438
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:479
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:881
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:949
 msgid "Leave empty to keep current"
 msgstr "留空则保留现有密码"
 
@@ -1363,26 +1363,26 @@ msgstr "界面字体"
 msgid "Main tabs"
 msgstr "主标签"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:768
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:729
 msgid "Manage reusable tunnels in Settings → SSH Profiles."
 msgstr "可在 设置 → SSH 配置文件 中管理可复用隧道。"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:727
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:747
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:749
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:688
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:708
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:710
 msgid "Manual configuration"
 msgstr "手动配置"
 
 #: src/pages/settings/SshProfilesForm.tsx:282
 #: src/pages/settings/SshProfilesForm.tsx:300
 #: src/pages/settings/SshProfilesForm.tsx:302
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:814
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:832
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:834
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:775
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:793
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:795
 msgid "Manual Input"
 msgstr "手动输入"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:187
+#: src/lib/dialectProfile.ts:229
 msgid "MariaDB"
 msgstr "MariaDB"
 
@@ -1426,7 +1426,7 @@ msgstr "最小值"
 msgid "Minimize"
 msgstr "最小化"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:193
+#: src/lib/dialectProfile.ts:259
 msgid "MongoDB"
 msgstr "MongoDB"
 
@@ -1476,7 +1476,7 @@ msgstr "无"
 
 #: src/components/PageTabs.tsx:760
 #: src/pages/settings/SshProfilesForm.tsx:244
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:342
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:303
 #: src/pages/sidebar/dialog/RenameDialog.tsx:51
 msgid "Name"
 msgstr "名称"
@@ -1487,7 +1487,7 @@ msgstr "名称"
 msgid "Native title bar"
 msgstr "系统标题栏"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1272
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1233
 msgid "New Connection"
 msgstr "新建连接"
 
@@ -1511,7 +1511,7 @@ msgstr "没有可导出的连接"
 msgid "No data"
 msgstr "无数据"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1163
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1124
 msgid "No databases available. Click refresh to fetch."
 msgstr "暂无数据库，点击刷新获取。"
 
@@ -1632,7 +1632,7 @@ msgstr "官方源使用 GitHub Releases。国内镜像经 gh-proxy.com 转发，
 
 #: src/components/PageTabs.tsx:774
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:162
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1288
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1249
 #: src/pages/sidebar/dialog/RenameDialog.tsx:64
 #: src/pages/sidebar/dialog/SearchDialog.tsx:71
 msgid "Ok"
@@ -1646,7 +1646,7 @@ msgstr "每行一个值"
 msgid "One value per line. Multiple lines run the query once per value (cartesian product when several variables have multiple values)."
 msgstr "每行一个值。多行会对每个值各执行一次（多个变量均为多值时做笛卡尔积）。"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1122
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1083
 msgid "Only selected databases will be shown in the sidebar"
 msgstr "仅选中的数据库会显示在侧边栏中"
 
@@ -1691,7 +1691,7 @@ msgid "Open in tab"
 msgstr "在标签页中打开"
 
 #: src/components/PageTabs.tsx:245
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:286
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:295
 msgid "Open Path"
 msgstr "打开路径"
 
@@ -1733,7 +1733,7 @@ msgid "Passed as <0>--line-length</0> (default 88)"
 msgstr "作为 <0>--line-length</0> 传入（默认 88）"
 
 #: src/pages/settings/SshProfilesForm.tsx:374
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:470
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:431
 msgid "Password"
 msgstr "密码"
 
@@ -1749,7 +1749,7 @@ msgstr "导入加密密钥需要主密码"
 msgid "Passwords do not match"
 msgstr "两次密码不一致"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:580
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:541
 msgid "Path"
 msgstr "路径"
 
@@ -1813,7 +1813,7 @@ msgid "Popover foreground"
 msgstr "弹出层前景色"
 
 #: src/pages/settings/SshProfilesForm.tsx:343
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:380
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:341
 msgid "Port"
 msgstr "端口"
 
@@ -1839,7 +1839,7 @@ msgid "Primary foreground"
 msgstr "主色前景"
 
 #: src/pages/settings/SshProfilesForm.tsx:400
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:937
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:898
 msgid "Private Key"
 msgstr "私钥"
 
@@ -1922,7 +1922,7 @@ msgstr "记录"
 msgid "Recover on parse errors"
 msgstr "解析错误时恢复"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:194
+#: src/lib/dialectProfile.ts:266
 msgid "Redis"
 msgstr "Redis"
 
@@ -1934,15 +1934,15 @@ msgstr "参考：<0>Shiki TextMate Grammar & Theme Playground</0>。"
 #: src/hotkeys/registry.ts:135
 #: src/pages/settings/DiagnosticsPanel.tsx:197
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:129
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:314
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:323
 msgid "Refresh"
 msgstr "刷新"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:634
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:595
 msgid "Refresh (min)"
 msgstr "刷新（分钟）"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1114
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1075
 msgid "Refresh database list"
 msgstr "刷新数据库列表"
 
@@ -1974,9 +1974,9 @@ msgstr "重命名"
 msgid "Rename connection"
 msgstr "重命名连接"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:440
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:453
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:454
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:401
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:414
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:415
 msgid "Require"
 msgstr "要求"
 
@@ -2097,7 +2097,7 @@ msgstr "在新标签页运行 SQL"
 msgid "Run with variables"
 msgstr "使用变量运行"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:260
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:269
 msgid "Sample 100 rows"
 msgstr "采样 100 行"
 
@@ -2141,7 +2141,7 @@ msgstr "已保存"
 
 #: src/components/custom/search.tsx:50
 #: src/components/PageTabs.tsx:649
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:283
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:292
 msgid "Search"
 msgstr "搜索"
 
@@ -2149,7 +2149,7 @@ msgstr "搜索"
 msgid "Search databases, tables, favorites, and SQL files"
 msgstr "搜索数据库、表、收藏和 SQL 文件"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1125
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1086
 msgid "Search databases..."
 msgstr "搜索数据库…"
 
@@ -2190,7 +2190,7 @@ msgstr "搜索系统字体"
 msgid "Search: {0}"
 msgstr "搜索：{0}"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:584
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:545
 msgid "Search..."
 msgstr "搜索..."
 
@@ -2203,18 +2203,18 @@ msgid "Secondary foreground"
 msgstr "次要前景色"
 
 #: src/pages/settings/SshProfilesForm.tsx:428
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:586
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:599
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:967
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:547
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:560
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:928
 msgid "Select"
 msgstr "选择"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:313
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:274
 msgid "Select a dialect"
 msgstr "选择方言"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:102
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1221
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1182
 msgid "Select a dialect first"
 msgstr "请先选择方言"
 
@@ -2222,15 +2222,15 @@ msgstr "请先选择方言"
 msgid "Select a font"
 msgstr "选择字体"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:739
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:700
 msgid "Select a saved SSH profile"
 msgstr "选择已保存的 SSH 配置"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1088
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1049
 msgid "Select All"
 msgstr "全选"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1078
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1039
 msgid "Select databases to display"
 msgstr "选择要显示的数据库"
 
@@ -2240,11 +2240,11 @@ msgid "Select editor theme"
 msgstr "选择编辑器主题"
 
 #: src/pages/settings/SshProfilesForm.tsx:292
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:824
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:785
 msgid "Select from ~/.ssh/config"
 msgstr "从 ~/.ssh/config 选择"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:947
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:908
 msgid "Select private key"
 msgstr "选择私钥"
 
@@ -2293,13 +2293,13 @@ msgstr "快捷键已更新"
 msgid "Shortcuts restored to defaults"
 msgstr "已恢复默认快捷键"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:276
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:295
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:285
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:304
 msgid "Show *.csv"
 msgstr "显示 *.csv"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:273
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:292
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:282
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:301
 msgid "Show *.parquet"
 msgstr "显示 *.parquet"
 
@@ -2317,7 +2317,7 @@ msgid "Show as"
 msgstr "显示为"
 
 #: src/components/PageTabs.tsx:659
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:254
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:263
 msgid "Show columns"
 msgstr "显示列"
 
@@ -2327,16 +2327,16 @@ msgid "Show Database"
 msgstr "显示数据库"
 
 #: src/components/PageTabs.tsx:656
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:265
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:274
 msgid "Show file list"
 msgstr "显示文件列表"
 
 #: src/pages/settings/SshProfilesForm.tsx:386
 #: src/pages/settings/SshProfilesForm.tsx:454
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:480
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:521
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:923
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:991
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:441
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:482
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:884
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:952
 msgid "Show password"
 msgstr "显示密码"
 
@@ -2348,7 +2348,7 @@ msgstr "显示模式"
 msgid "Show SQL"
 msgstr "显示 SQL"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:248
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:257
 msgid "Show table"
 msgstr "显示表"
 
@@ -2470,7 +2470,7 @@ msgstr "SQL 格式化引擎"
 msgid "SQL Formatting"
 msgstr "SQL 格式化"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:192
+#: src/lib/dialectProfile.ts:246
 msgid "SQL Server"
 msgstr "SQL Server"
 
@@ -2490,11 +2490,11 @@ msgstr "sqlfmt 可执行文件"
 msgid "sqlriver options"
 msgstr "sqlriver 选项"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:794
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:755
 msgid "SSH Config"
 msgstr "SSH 配置"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:859
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:820
 msgid "SSH Host"
 msgstr "SSH 主机"
 
@@ -2502,15 +2502,15 @@ msgstr "SSH 主机"
 msgid "SSH host and username are required"
 msgstr "SSH 主机和用户名为必填"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:913
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:874
 msgid "SSH Password"
 msgstr "SSH 密码"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:878
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:839
 msgid "SSH Port"
 msgstr "SSH 端口"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:696
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:657
 msgid "SSH Profile"
 msgstr "SSH 配置"
 
@@ -2530,7 +2530,7 @@ msgstr "SSH 配置已更新"
 msgid "SSH Profiles"
 msgstr "SSH 配置文件"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:266
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:227
 msgid "SSH Tunnel"
 msgstr "SSH 隧道"
 
@@ -2538,11 +2538,11 @@ msgstr "SSH 隧道"
 msgid "SSH Tunnel Profiles"
 msgstr "SSH 隧道配置"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:898
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:859
 msgid "SSH User"
 msgstr "SSH 用户"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:425
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:386
 msgid "SSL"
 msgstr "SSL"
 
@@ -2575,9 +2575,9 @@ msgstr "停止查询"
 #: src/pages/settings/SshProfilesForm.tsx:490
 #: src/pages/settings/SshProfilesForm.tsx:516
 #: src/pages/settings/SshProfilesForm.tsx:518
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1027
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1053
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1055
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:988
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1014
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1016
 msgid "Strict (known_hosts)"
 msgstr "严格（known_hosts）"
 
@@ -2633,12 +2633,12 @@ msgid "Temporary queries"
 msgstr "临时查询"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1285
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1246
 msgid "Test Connection"
 msgstr "测试连接"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1285
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1246
 msgid "Testing…"
 msgstr "测试中…"
 
@@ -2655,7 +2655,7 @@ msgstr "将永久删除临时 SQL “{pendingDisplayName}”。此操作无法�
 msgid "This will run {0} queries. Continue?"
 msgstr "将执行 {0} 条查询，是否继续？"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:188
+#: src/lib/dialectProfile.ts:234
 msgid "TiDB"
 msgstr "TiDB"
 
@@ -2673,7 +2673,7 @@ msgstr "切换侧边栏"
 msgid "Toggle Sidebar"
 msgstr "切换侧边栏"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:511
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:472
 msgid "Token"
 msgstr "令牌"
 
@@ -2702,9 +2702,9 @@ msgstr "树形视图"
 #: src/pages/settings/SshProfilesForm.tsx:482
 #: src/pages/settings/SshProfilesForm.tsx:504
 #: src/pages/settings/SshProfilesForm.tsx:506
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1019
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1041
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1043
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:980
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1002
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1004
 msgid "Trust all (insecure)"
 msgstr "信任全部（不安全）"
 
@@ -2769,7 +2769,7 @@ msgstr "大写"
 msgid "Use \"{0}\""
 msgstr "使用“{0}”"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:654
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:615
 msgid "Use 0 to keep the current list. A positive number reloads databases, schemas, and tables on that interval."
 msgstr "设为 0 则保持当前列表。填正数后，按该间隔重新加载库、模式和表。"
 
@@ -2798,7 +2798,7 @@ msgid "Used by the Monaco SQL editor and other code viewers. Prefer monospace fo
 msgstr "用于 Monaco SQL 编辑器及其他代码查看器，建议选择等宽字体。"
 
 #: src/pages/settings/SshProfilesForm.tsx:359
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:410
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:371
 msgid "Username"
 msgstr "用户名"
 
@@ -2839,7 +2839,7 @@ msgstr "将执行 {comboHint} 次"
 msgid "Window title bar"
 msgstr "窗口标题栏"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:616
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:577
 msgid "Work Path"
 msgstr "工作路径"
 
@@ -2851,6 +2851,6 @@ msgstr "写入为 JSON 数组"
 msgid "WV"
 msgstr "WV"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:344
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:353
 msgid "Yes"
 msgstr "是"

@@ -1,6 +1,7 @@
 import {
   IconBorderOuter,
   IconDatabase,
+  IconDatabasePlus,
   IconFilePower,
   IconFileTypeCsv,
   IconFileTypeXls,
@@ -10,6 +11,8 @@ import {
 } from '@tabler/icons-react';
 import { DatabaseIcon, FileJsonIcon, FolderArchive, LayersIcon } from 'lucide-react';
 import * as React from 'react';
+
+import { findDialectProfile, type IconKind } from '@/lib/dialectProfile';
 
 export interface IconProps extends React.SVGAttributes<SVGElement> {
   children?: never;
@@ -247,6 +250,39 @@ export const QuackIcon = ({ color = 'currentColor', ref, ...props }: IconProps) 
   );
 };
 
+export function DialectGlyph({
+  kind,
+  className,
+  serverIcon = 'plus',
+}: {
+  kind: IconKind;
+  className?: string;
+  serverIcon?: 'plus' | 'plain';
+}) {
+  switch (kind) {
+    case 'duckdb':
+      return <DuckdbIcon className={className} />;
+    case 'quack':
+      return <QuackIcon className={className} />;
+    case 'sqlite':
+      return <SqliteIcon className={className} />;
+    case 'folder':
+      return <FolderArchive className={className} />;
+    case 'mysql':
+      return <MySqlIcon className={className} />;
+    case 'postgres':
+      return <PostgresIcon className={className} />;
+    case 'clickhouse':
+      return <ClickhouseIcon className={className} />;
+    case 'server':
+      return serverIcon === 'plus' ? (
+        <IconDatabasePlus className={className} />
+      ) : (
+        <IconDatabase className={className} />
+      );
+  }
+}
+
 export const getTypeIcon = (type: string, expanded?: boolean) => {
   if (type == 'path' && expanded) {
     return <IconFolderOpen />;
@@ -260,32 +296,9 @@ export const getTypeIcon = (type: string, expanded?: boolean) => {
   if (type == 'root') {
     return <IconDatabase />;
   }
-  if (type == 'clickhouse') {
-    return <ClickhouseIcon />;
-  }
-  if (type == 'duckdb') {
-    return <DuckdbIcon />;
-  }
-  if (type == 'quack') {
-    return <QuackIcon />;
-  }
-  if (type == 'sqlite') {
-    return <SqliteIcon />;
-  }
-  if (type == 'mysql' || type == 'mariadb' || type == 'tidb') {
-    return <MySqlIcon />;
-  }
-  if (type == 'postgres' || type == 'cockroachdb') {
-    return <PostgresIcon />;
-  }
-  if (
-    type == 'mssql' ||
-    type == 'mongodb' ||
-    type == 'redis' ||
-    type == 'cassandra' ||
-    type == 'elasticsearch'
-  ) {
-    return <IconDatabase />;
+  const profile = findDialectProfile(type);
+  if (profile?.picker && type !== 'folder') {
+    return <DialectGlyph kind={profile.icon} serverIcon="plain" />;
   }
   if (type == 'database') {
     return <DatabaseIcon />;

@@ -1,6 +1,7 @@
 import { Parser } from '@/ast';
 import { Node } from 'web-tree-sitter';
 import type { DialectRef } from '@/lib/connectionRef';
+import { quoteSqlIdent } from '@/lib/dialectProfile';
 
 /**
  * 表示 SQL 解析器在光标位置识别出的上下文类型。
@@ -702,14 +703,9 @@ export function refineContext(
   return ctx;
 }
 
-/** Quote identifiers that are not plain SQL names. Postgres uses double quotes. */
+/** Quote identifiers that are not plain SQL names. Style comes from the dialect profile. */
 export function quoteIdent(name: string, dialect?: string): string {
-  if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return name;
-  if (dialect === 'postgres' || dialect === 'cockroachdb' || dialect === 'cassandra') {
-    return `"${name.replace(/"/g, '""')}"`;
-  }
-  if (dialect === 'mssql') return `[${name.replace(/]/g, ']]')}]`;
-  return `\`${name.replace(/`/g, '``')}\``;
+  return quoteSqlIdent(name, dialect, { plain: true });
 }
 
 export const normalize = (name: string) => quoteIdent(name);

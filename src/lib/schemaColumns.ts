@@ -1,3 +1,5 @@
+import { dialectProfile } from '@/lib/dialectProfile';
+
 /**
  * ClickHouse `system.tables` columns shown first (in this order) when a
  * database is opened.
@@ -193,14 +195,12 @@ export function schemaTableDefaultsFor(
   dialect: string | undefined | null,
   rows: unknown[],
 ): SchemaTableDefaults | undefined {
-  switch ((dialect ?? '').toLowerCase()) {
+  switch (dialectProfile(dialect).schemaList) {
     case 'clickhouse':
       return clickhouseTableDefaults(rows);
     case 'mysql':
-    case 'mariadb':
-    case 'tidb':
       return mysqlTableDefaults(rows);
-    default:
+    case 'none':
       return undefined;
   }
 }

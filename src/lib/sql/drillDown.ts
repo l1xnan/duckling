@@ -1,3 +1,4 @@
+import { dialectProfile } from '@/lib/dialectProfile';
 import { quoteIdent } from '@/lib/sql/countByColumn';
 import { wrapSqlAsAliasedSubquery } from '@/lib/sql/wrapSubquery';
 
@@ -33,8 +34,7 @@ function sqlLiteral(value: unknown, dialect: string): string {
     return value.toString();
   }
   if (typeof value === 'boolean') {
-    const d = dialect.toLowerCase();
-    if (d === 'mysql' || d === 'mariadb' || d === 'tidb' || d === 'sqlite' || d === 'mssql') {
+    if (dialectProfile(dialect).booleanLiteral === 'bit') {
       return value ? '1' : '0';
     }
     return value ? 'TRUE' : 'FALSE';
