@@ -12,7 +12,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Loading } from '@/components/views/TableView';
 import { connectionRef } from '@/lib/connectionRef';
-import { fileListDefaults, schemaTableDefaultsFor, sizeColumnFormatters } from '@/lib/schemaColumns';
+import {
+  fileListDefaults,
+  schemaColumnDefaultsFor,
+  schemaTableDefaultsFor,
+  sizeColumnFormatters,
+} from '@/lib/schemaColumns';
 import { useConnection } from '@/stores/dbList';
 import { useColumnSearchHistoryStore } from '@/stores/columnSearchHistory';
 import { SchemaContextType, TableContextType, useTabsStore } from '@/stores/tabs';
@@ -294,8 +299,19 @@ export function ColumnSchemaView({ context }: { context: TableContextType }) {
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<unknown[]>([]);
 
+  const { rows, defaultHiddenColumns } = useMemo(() => {
+    const defaults = schemaColumnDefaultsFor(connection?.dialect, data);
+    if (!defaults) {
+      return { rows: data, defaultHiddenColumns: {} };
+    }
+    return {
+      rows: defaults.data,
+      defaultHiddenColumns: defaults.hiddenColumns,
+    };
+  }, [connection?.dialect, data]);
+
   const { search, setSearch, filtered, columnKeys, hiddenColumns, setHiddenColumns } =
-    useSchemaTableState(data);
+    useSchemaTableState(rows, defaultHiddenColumns);
 
   const handleQuery = async () => {
     try {

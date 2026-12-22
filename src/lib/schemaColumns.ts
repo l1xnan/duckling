@@ -31,6 +31,24 @@ export const MYSQL_TABLE_PRIORITY_COLUMNS = [
   'TABLE_ROWS',
 ] as const;
 
+/**
+ * PostgreSQL `information_schema.columns` fields shown first when listing a
+ * table's columns. Catalog, identity, collation, and domain metadata stay
+ * available but hidden until the user shows them.
+ */
+export const POSTGRES_COLUMN_PRIORITY_COLUMNS = [
+  'ordinal_position',
+  'column_name',
+  'data_type',
+  'udt_name',
+  'character_maximum_length',
+  'numeric_precision',
+  'numeric_scale',
+  'is_nullable',
+  'column_default',
+  'column_comment',
+] as const;
+
 const SIZE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'] as const;
 
 /** Byte count as a readable string, e.g. `1.50 MiB` / `3.20 GiB`. */
@@ -148,6 +166,14 @@ export function mysqlTableDefaults(rows: unknown[]): SchemaTableDefaults {
 }
 
 /**
+ * Same default view for PostgreSQL column listings: main type / nullability /
+ * default / comment fields first, everything else hidden.
+ */
+export function postgresColumnDefaults(rows: unknown[]): SchemaTableDefaults {
+  return priorityTableDefaults(rows, POSTGRES_COLUMN_PRIORITY_COLUMNS, []);
+}
+
+/**
  * File listings (folder / quack directories) have no schema: the table list is
  * the readable files below a directory, with the byte size rendered readably.
  */
@@ -172,6 +198,19 @@ export function schemaTableDefaultsFor(
       return clickhouseTableDefaults(rows);
     case 'mysql':
       return mysqlTableDefaults(rows);
+    default:
+      return undefined;
+  }
+}
+
+/** Default column-list view for a dialect, when it has one. */
+export function schemaColumnDefaultsFor(
+  dialect: string | undefined | null,
+  rows: unknown[],
+): SchemaTableDefaults | undefined {
+  switch ((dialect ?? '').toLowerCase()) {
+    case 'postgres':
+      return postgresColumnDefaults(rows);
     default:
       return undefined;
   }

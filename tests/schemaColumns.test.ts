@@ -4,10 +4,13 @@ import {
   CLICKHOUSE_TABLE_PRIORITY_COLUMNS,
   FILE_LIST_PRIORITY_COLUMNS,
   MYSQL_TABLE_PRIORITY_COLUMNS,
+  POSTGRES_COLUMN_PRIORITY_COLUMNS,
   clickhouseTableDefaults,
   fileListDefaults,
   formatReadableSize,
   mysqlTableDefaults,
+  postgresColumnDefaults,
+  schemaColumnDefaultsFor,
   schemaTableDefaultsFor,
   sizeColumnFormatters,
 } from '@/lib/schemaColumns';
@@ -260,6 +263,83 @@ describe('fileListDefaults', () => {
       hiddenColumns: {},
       sizeColumns: [],
     });
+  });
+});
+
+describe('postgresColumnDefaults', () => {
+  const rows = [
+    {
+      table_catalog: 'app',
+      table_schema: 'public',
+      table_name: 'orders',
+      column_name: 'id',
+      ordinal_position: 1,
+      column_default: "nextval('orders_id_seq'::regclass)",
+      is_nullable: 'NO',
+      data_type: 'integer',
+      character_maximum_length: null,
+      numeric_precision: 32,
+      numeric_scale: 0,
+      udt_name: 'int4',
+      is_identity: 'NO',
+      collation_name: null,
+      column_comment: 'primary key',
+    },
+  ];
+
+  it('orders the main column fields first and keeps the rest after', () => {
+    const { data } = postgresColumnDefaults(rows);
+    expect(Object.keys(data[0])).toEqual([
+      ...POSTGRES_COLUMN_PRIORITY_COLUMNS,
+      'table_catalog',
+      'table_schema',
+      'table_name',
+      'is_identity',
+      'collation_name',
+    ]);
+  });
+
+  it('hides catalog, identity, and collation fields by default', () => {
+    const { hiddenColumns } = postgresColumnDefaults(rows);
+    expect(hiddenColumns).toEqual({
+      table_catalog: true,
+      table_schema: true,
+      table_name: true,
+      is_identity: true,
+      collation_name: true,
+    });
+    expect(hiddenColumns.column_name).toBeUndefined();
+    expect(hiddenColumns.column_comment).toBeUndefined();
+  });
+
+  it('tolerates missing priority columns and empty input', () => {
+    const { data, sizeColumns } = postgresColumnDefaults([
+      { column_name: 'id', data_type: 'integer' },
+    ]);
+    expect(Object.keys(data[0])).toEqual(['column_name', 'data_type']);
+    expect(sizeColumns).toEqual([]);
+
+    expect(postgresColumnDefaults([])).toEqual({
+      data: [],
+      hiddenColumns: {},
+      sizeColumns: [],
+    });
+  });
+});
+
+describe('schemaColumnDefaultsFor', () => {
+  it('picks the PostgreSQL column defaults', () => {
+    const defaults = schemaColumnDefaultsFor('Postgres', [
+      { column_name: 'id', table_schema: 'public', column_comment: '' },
+    ]);
+    expect(defaults?.hiddenColumns).toEqual({ table_schema: true });
+  });
+
+  it('leaves dialects without a default column view untouched', () => {
+    const rows = [{ column_name: 'id' }];
+    expect(schemaColumnDefaultsFor('mysql', rows)).toBeUndefined();
+    expect(schemaColumnDefaultsFor('sqlite', rows)).toBeUndefined();
+    expect(schemaColumnDefaultsFor(undefined, rows)).toBeUndefined();
   });
 });
 

@@ -194,14 +194,7 @@ impl Connection for PostgresConnection {
 
   async fn show_column(&self, schema: Option<&str>, table: &str) -> anyhow::Result<RawArrowData> {
     let rel = parse_table_ref(schema, table);
-    let mut sql = format!(
-      "select * from information_schema.columns where table_name='{}'",
-      sql_literal(&rel.table)
-    );
-    if let Some(schema_name) = &rel.schema {
-      sql.push_str(&format!(" and table_schema='{}'", sql_literal(schema_name)));
-    }
-    sql.push_str(" order by ordinal_position");
+    let sql = show_column_sql(rel.schema.as_deref(), &rel.table);
     log::info!("show columns: {}", &sql);
     let db = rel.database.unwrap_or_else(|| self.database());
     self.query_on(&db, &sql).await
@@ -671,6 +664,39 @@ fn show_schema_sql() -> String {
   )
 }
 
+/// `information_schema.columns` has no comment field. Join `pg_catalog` so
+/// `COMMENT ON COLUMN` values show up as `column_comment`.
+fn show_column_sql(schema: Option<&str>, table: &str) -> String {
+  let mut sql = format!(
+    "
+    select
+      cols.*,
+      pg_catalog.col_description(cls.oid, attr.attnum) as column_comment
+    from information_schema.columns as cols
+    left join pg_catalog.pg_namespace as nsp
+      on nsp.nspname = cols.table_schema
+    left join pg_catalog.pg_class as cls
+      on cls.relnamespace = nsp.oid
+     and cls.relname = cols.table_name
+    left join pg_catalog.pg_attribute as attr
+      on attr.attrelid = cls.oid
+     and attr.attname = cols.column_name
+     and attr.attnum > 0
+     and not attr.attisdropped
+    where cols.table_name='{}'
+    ",
+    sql_literal(table)
+  );
+  if let Some(schema_name) = schema {
+    sql.push_str(&format!(
+      " and cols.table_schema='{}'",
+      sql_literal(schema_name)
+    ));
+  }
+  sql.push_str(" order by cols.ordinal_position");
+  sql
+}
+
 fn sql_literal(value: &str) -> String {
   value.replace('\'', "''")
 }
@@ -812,6 +838,25 @@ fn all_columns_skips_system_schemas() {
   assert!(sql.contains("table_schema <> 'information_schema'"));
   assert!(sql.contains("table_schema <> 'pg_catalog'"));
   assert!(sql.contains("order by table_schema, table_name, ordinal_position"));
+}
+
+#[test]
+fn show_column_includes_comment() {
+  let sql = show_column_sql(Some("sales"), "orders");
+  assert!(sql.contains("information_schema.columns as cols"));
+  assert!(sql.contains("col_description(cls.oid, attr.attnum) as column_comment"));
+  assert!(sql.contains("cols.table_name='orders'"));
+  assert!(sql.contains("cols.table_schema='sales'"));
+  assert!(sql.contains("not attr.attisdropped"));
+  assert!(sql.contains("order by cols.ordinal_position"));
+
+  let unqualified = show_column_sql(None, "orders");
+  assert!(unqualified.contains("cols.table_name='orders'"));
+  assert!(!unqualified.contains("cols.table_schema="));
+
+  let quoted = show_column_sql(Some("sa'les"), "or'ders");
+  assert!(quoted.contains("cols.table_name='or''ders'"));
+  assert!(quoted.contains("cols.table_schema='sa''les'"));
 }
 
 #[test]
