@@ -7,7 +7,7 @@ description: 通过 duckling 命令行和 stdio MCP 服务，让 Agent 浏览数
 
 `duckling` 同时是桌面应用和命令行 / MCP 入口。不带 CLI 参数启动时打开图形界面；传入 `query`、`mcp` 等子命令时走命令行。Agent 可以用同一个二进制测试连接、查看结构、执行 SQL、抽样、列画像、导出结果，以及展开 SQL 模板。
 
-`duckling-cli` 仍作为同一套命令的纯 CLI 别名保留。
+`dk` 是较短的纯 CLI 别名。`dk query ...`、`dk mcp` 与 `duckling` 的对应命令相同。单独运行 `dk` 只打印帮助，不会打开桌面窗口。`duckling-cli` 仍作为较长的纯 CLI 兼容别名保留。
 
 ## 构建
 
@@ -16,6 +16,10 @@ cargo build -p duckling --release
 # 统一二进制：target/release/duckling
 # 图形界面：duckling
 # CLI / MCP：duckling query ...  或  duckling mcp
+
+cargo build -p duckling-cli --release
+# 短 CLI 别名：target/release/dk
+# 兼容别名：target/release/duckling-cli
 ```
 
 ## 连接

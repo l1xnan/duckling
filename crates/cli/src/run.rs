@@ -1,6 +1,8 @@
 use std::process::ExitCode;
 
-use clap::Parser;
+use std::path::Path;
+
+use clap::{CommandFactory, FromArgMatches};
 use serde_json::json;
 
 use crate::args::{Cli, Command, ProfileCmd, TemplateCmd};
@@ -72,12 +74,40 @@ const CLI_FLAGS: &[&str] = &[
   "--version",
 ];
 
+pub fn invoked_bin_name(arg0: &str) -> String {
+  Path::new(arg0)
+    .file_stem()
+    .and_then(|stem| stem.to_str())
+    .unwrap_or(arg0)
+    .to_ascii_lowercase()
+}
+
+pub fn is_cli_only_bin(arg0: &str) -> bool {
+  matches!(invoked_bin_name(arg0).as_str(), "dk" | "duckling-cli")
+}
+
+fn cli_display_name() -> &'static str {
+  match invoked_bin_name(&std::env::args().next().unwrap_or_default()).as_str() {
+    "dk" => "dk",
+    "duckling-cli" => "duckling-cli",
+    _ => "duckling",
+  }
+}
+
+fn parse_cli() -> Cli {
+  let matches = Cli::command().name(cli_display_name()).get_matches();
+  Cli::from_arg_matches(&matches).unwrap_or_else(|err| err.exit())
+}
+
 pub fn should_run_cli<I, S>(args: I) -> bool
 where
   I: IntoIterator<Item = S>,
   S: AsRef<str>,
 {
   let args: Vec<String> = args.into_iter().map(|s| s.as_ref().to_string()).collect();
+  if args.first().is_some_and(|arg0| is_cli_only_bin(arg0)) {
+    return true;
+  }
   for arg in args.iter().skip(1) {
     if arg == "--" {
       break;
@@ -180,7 +210,7 @@ pub fn run_cli() -> ExitCode {
     }
   };
   runtime.block_on(async {
-    let cli = Cli::parse();
+    let cli = parse_cli();
     match run(cli).await {
       Ok(()) => ExitCode::SUCCESS,
       Err(err) => {
@@ -351,5 +381,11 @@ mod tests {
     assert!(!should_run_cli(["duckling"]));
     assert!(!should_run_cli(["duckling", "/tmp/demo.duckdb"]));
     assert!(!should_run_cli(["duckling", "demo.parquet"]));
+    assert!(should_run_cli(["dk"]));
+    assert!(should_run_cli(["/usr/local/bin/dk"]));
+    assert!(should_run_cli(["dk.exe", "query", "select 1"]));
+    assert!(should_run_cli(["duckling-cli"]));
+    assert!(is_cli_only_bin("dk"));
+    assert!(!is_cli_only_bin("duckling"));
   }
 }

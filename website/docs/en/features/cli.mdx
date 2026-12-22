@@ -7,7 +7,7 @@ description: Use the duckling CLI and stdio MCP server so agents can browse data
 
 The `duckling` binary is both the desktop app and the command-line / MCP entry point. Launch it with no CLI arguments to open the GUI. Pass a subcommand such as `query` or `mcp` to run the CLI. Agents can call the same binary to test connections, inspect schema, run SQL, sample tables, profile columns, export results, and expand SQL templates.
 
-`duckling-cli` remains available as a CLI-only alias of the same commands.
+`dk` is the short CLI-only alias. `dk query ...` and `dk mcp` run the same commands as `duckling`. Running `dk` with no arguments prints help and does not open the desktop window. `duckling-cli` remains available as a longer CLI-only alias.
 
 ## Build
 
@@ -16,6 +16,10 @@ cargo build -p duckling --release
 # unified binary: target/release/duckling
 # GUI: duckling
 # CLI / MCP: duckling query ...   or   duckling mcp
+
+cargo build -p duckling-cli --release
+# short CLI alias: target/release/dk
+# compatibility alias: target/release/duckling-cli
 ```
 
 ## Connect

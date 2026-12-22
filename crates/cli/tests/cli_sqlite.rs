@@ -5,6 +5,10 @@ fn bin() -> &'static str {
   env!("CARGO_BIN_EXE_duckling-cli")
 }
 
+fn dk_bin() -> &'static str {
+  env!("CARGO_BIN_EXE_dk")
+}
+
 fn temp_db() -> std::path::PathBuf {
   let path = std::env::temp_dir().join(format!(
     "duckling_cli_{}_{}.db",
@@ -40,6 +44,32 @@ fn run(args: &[&str]) -> (i32, String, String) {
     String::from_utf8_lossy(&output.stdout).to_string(),
     String::from_utf8_lossy(&output.stderr).to_string(),
   )
+}
+
+#[test]
+fn dk_alias_runs_cli_without_opening_gui() {
+  let output = Command::new(dk_bin())
+    .arg("version")
+    .output()
+    .expect("run dk");
+  assert!(
+    output.status.success(),
+    "{}",
+    String::from_utf8_lossy(&output.stderr)
+  );
+  let stdout = String::from_utf8_lossy(&output.stdout);
+  assert!(stdout.contains("duckling") || stdout.contains("version"));
+
+  let help = Command::new(dk_bin())
+    .output()
+    .expect("run dk with no args");
+  assert!(!help.status.success());
+  let help_text = format!(
+    "{}{}",
+    String::from_utf8_lossy(&help.stdout),
+    String::from_utf8_lossy(&help.stderr)
+  );
+  assert!(help_text.contains("Usage:") || help_text.contains("dk"));
 }
 
 #[test]

@@ -10,7 +10,7 @@ pub mod run;
 pub mod sql_guard;
 pub mod sql_template;
 
-pub use run::{ensure_cli_console, run_cli, should_run_cli};
+pub use run::{ensure_cli_console, is_cli_only_bin, run_cli, should_run_cli};
 
 pub const CLI_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const CLI_NAME: &str = "duckling";

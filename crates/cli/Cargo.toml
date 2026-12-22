@@ -9,6 +9,10 @@ license = ""
 name = "duckling-cli"
 path = "src/main.rs"
 
+[[bin]]
+name = "dk"
+path = "src/dk.rs"
+
 [lib]
 name = "duckling_cli"
 path = "src/lib.rs"
