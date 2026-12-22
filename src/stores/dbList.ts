@@ -40,7 +40,8 @@ export type DialectType =
   | 'clickhouse'
   | 'sqlite'
   | 'postgres'
-  | 'mysql';
+  | 'mysql'
+  | 'mariadb';
 
 export type DuckdbConfig = {
   path: string;
@@ -110,9 +111,10 @@ export type MySqlDialectType = {
   password: string;
   username: string;
   database: string;
-  dialect: 'mysql';
+  dialect: 'mysql' | 'mariadb';
   ssh_tunnel?: SshTunnelConfig;
 };
+
 
 export type QuackConfig = {
   uri: string;

@@ -32,6 +32,10 @@ export const SQL_KEYWORDS: string[] = [
 export const DIALECT_KEYWORDS: Record<string, string[]> = {
   duckdb: ['ILIKE', 'QUALIFY', 'PIVOT', 'UNPIVOT', 'RETURNING'],
   postgres: ['ILIKE', 'RETURNING'],
+  cockroachdb: ['ILIKE', 'RETURNING'],
+  mariadb: ['RETURNING'],
+  tidb: [],
+  mssql: ['TOP', 'OFFSET', 'FETCH'],
   sqlite: ['PRAGMA', 'RETURNING'],
 };
 
@@ -212,6 +216,12 @@ export function functionsForDialect(dialect?: string): string[] {
   const d = dialect ?? 'duckdb';
   if (d === 'quack' || d === 'folder' || d === 'file') {
     return DIALECT_FUNCTIONS.duckdb;
+  }
+  if (d === 'mariadb' || d === 'tidb') {
+    return DIALECT_FUNCTIONS.mysql;
+  }
+  if (d === 'cockroachdb') {
+    return DIALECT_FUNCTIONS.postgres;
   }
   return DIALECT_FUNCTIONS[d] ?? DIALECT_FUNCTIONS.duckdb;
 }

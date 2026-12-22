@@ -27,6 +27,7 @@ export function capsForDialect(dialect: string | undefined | null): Set<Capabili
   let list: Capability[];
   switch (d) {
     case 'mysql':
+    case 'mariadb':
     case 'postgres':
     case 'clickhouse':
     case 'quack':

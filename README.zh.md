@@ -10,6 +10,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 
 - PostgreSQL
 - MySQL
+- MariaDB
 - ClickHouse（HTTP 接口，端口一般为 `8123`）
 - Doris / StarRocks（通过 MySQL 协议，端口一般为 `9030`）
 
@@ -38,6 +39,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - **数据文件夹** — 选择一个目录以浏览 `parquet` / `csv` 等文件。
 - **SQLite** — 打开数据库文件。
 - **MySQL** — 主机 / 端口 / 数据库 / 用户名 / 密码。
+- **MariaDB** — 主机 / 端口 / 数据库 / 用户名 / 密码。
 - **PostgreSQL** — 主机 / 端口 / 数据库 / 用户名 / 密码 + SSL 模式。
 - **ClickHouse** — 主机 / 端口 / 数据库 / 用户名 / 密码（HTTP 接口）。
 
@@ -48,7 +50,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 其他入口：
 
 - **文件关联** — 直接打开 `.duckdb` 或 `.parquet` 文件即可启动 Duckling。
-- **SSH 隧道** — 适用于 MySQL / PostgreSQL，可使用可复用的 SSH 配置或手动配置。
+- **SSH 隧道** — 适用于服务器数据库，可使用可复用的 SSH 配置或手动配置。
 - **连接传输** — 将一个或所有连接导出 / 导入为 JSON，可选择用主密码加密密钥。
 
 ## 安装

@@ -10,6 +10,7 @@ It supports [DuckDB](https://github.com/duckdb/duckdb) / SQLite natively, and pr
 
 - PostgreSQL
 - MySQL
+- MariaDB
 - ClickHouse (HTTP interface, usually port `8123`)
 - Doris / StarRocks (MySQL protocol, usually port `9030`)
 
@@ -38,6 +39,7 @@ Implemented connectors:
 - **Data folder** — pick a directory to browse `parquet` / `csv` / etc.
 - **SQLite** — open a database file.
 - **MySQL** — host / port / database / user / password.
+- **MariaDB** — host / port / database / user / password.
 - **PostgreSQL** — host / port / database / user / password + SSL mode.
 - **ClickHouse** — host / port / database / user / password (HTTP interface).
 
@@ -48,7 +50,7 @@ Experimental (not heavily tested):
 Additional entry points:
 
 - **File association** — opening a `.duckdb` or `.parquet` file launches Duckling directly.
-- **SSH tunnel** — available for MySQL / PostgreSQL, using reusable SSH profiles or manual configuration.
+- **SSH tunnel** — available for server databases, using reusable SSH profiles or manual configuration.
 - **Connection transfer** — export / import one or all connections as JSON, with optional master-password-encrypted secrets.
 
 ## Installation
