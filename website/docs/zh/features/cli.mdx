@@ -97,7 +97,7 @@ duckling mcp
 
 启动 MCP 时不必指定数据库。先调用 `duckling_list_connections`，之后在各个工具里传入 `connection`，即可在 Duckling 已配置的多个数据库之间切换。启动时仍可用 `--dialect` / `--path` / `--connection` 作为未传 `connection` 时的默认库。
 
-服务使用官方 Rust MCP SDK（`rmcp`），在 stdio 上使用按行分隔的 JSON-RPC，日志输出到 stderr。MCP 会话**默认只读**：允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA`；写入需要 `allow_write: true` 或 `--allow-write`。
+服务使用官方 Rust MCP SDK（`rmcp`），在 stdio 上使用按行分隔的 JSON-RPC，日志输出到 stderr。MCP 会话**默认只读**：允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE`、仅查看计划的 `EXPLAIN`，以及只读 `PRAGMA`。给 `PRAGMA` 赋值、`ANALYZE`、对写入语句做 `EXPLAIN ANALYZE`、会改数据的 CTE 以及其他写入，需要 `allow_write: true` 或 `--allow-write`。传入 `read_only: false` 不会打开写入。
 
 Cursor / Claude MCP 配置示例：
 
@@ -165,7 +165,9 @@ Cursor / Claude MCP 配置示例：
 
 ## 安全默认值
 
-- MCP 默认只读。
+- MCP 默认只读。工具参数不能靠 `read_only: false` 把只读会话改成可写；写入需要 `allow_write: true`。
+- 只读模式允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE`、仅查看计划的 `EXPLAIN`，以及只读 `PRAGMA`。会改状态的 `PRAGMA`、`ANALYZE`，以及对写入语句的 `EXPLAIN ANALYZE` 需要 `--allow-write`。
+- `browse` / `count` 的过滤条件必须保持为单条只读语句。
 - 结果行数受限（`--limit`，最大 10000），响应体上限 10 MiB。
 - JSON 输出会脱敏疑似密钥列和 URL 密码。
 - `--timeout-ms` 会中止长时间操作。

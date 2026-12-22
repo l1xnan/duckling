@@ -97,7 +97,7 @@ duckling mcp
 
 Start MCP with no database. Call `duckling_list_connections`, then pass `connection` on later tools to switch among the databases already configured in Duckling. A startup `--dialect` / `--path` / `--connection` is still accepted as the default for tools that omit `connection`.
 
-The server uses the official Rust MCP SDK (`rmcp`) and speaks newline-delimited JSON-RPC on stdio. Logs go to stderr. MCP sessions are **read-only by default**: `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA` are allowed; writes need `allow_write: true` or `--allow-write`.
+The server uses the official Rust MCP SDK (`rmcp`) and speaks newline-delimited JSON-RPC on stdio. Logs go to stderr. MCP sessions are **read-only by default**: `SELECT` / `WITH` / `SHOW` / `DESCRIBE`, plan-only `EXPLAIN`, and read-only `PRAGMA` queries are allowed. Assigning a `PRAGMA` value, `ANALYZE`, `EXPLAIN ANALYZE` of a write, data-modifying CTEs, and other writes need `allow_write: true` or `--allow-write`. Passing `read_only: false` does not enable writes.
 
 Example Cursor / Claude MCP config:
 
@@ -165,7 +165,9 @@ Resources use the MCP startup default connection:
 
 ## Safety defaults
 
-- MCP starts read-only.
+- MCP starts read-only. Tool arguments cannot turn a read-only session writable with `read_only: false`; writes require `allow_write: true`.
+- Read-only mode allows `SELECT` / `WITH` / `SHOW` / `DESCRIBE`, plan-only `EXPLAIN`, and read-only `PRAGMA`. Mutating `PRAGMA`, `ANALYZE`, and `EXPLAIN ANALYZE` of writes need `--allow-write`.
+- `browse` / `count` filters must stay a single read-only statement.
 - Result rows are capped (`--limit`, max 10000) and payloads are capped at 10 MiB.
 - Secret-looking columns and URL passwords are redacted in JSON output.
 - `--timeout-ms` aborts long operations.

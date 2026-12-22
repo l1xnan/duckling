@@ -62,6 +62,26 @@ fn query_sqlite_json() {
 }
 
 #[test]
+fn dry_run_keeps_original_create_table_sql() {
+  let db = temp_db();
+  let sql = "CREATE TABLE extra (id INTEGER, name VARCHAR)";
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dry-run",
+    "--dialect",
+    "sqlite",
+    "--path",
+    db.to_str().unwrap(),
+    "query",
+    sql,
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let v: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert_eq!(v["statements"][0], sql);
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
 fn read_only_blocks_writes() {
   let db = temp_db();
   let (code, _stdout, stderr) = run(&[
@@ -76,6 +96,70 @@ fn read_only_blocks_writes() {
   ]);
   assert_ne!(code, 0);
   assert!(stderr.contains("read-only") || stderr.contains("blocked"));
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn read_only_blocks_mutating_pragma_and_stacked_browse() {
+  let db = temp_db();
+  let path = db.to_str().unwrap();
+  let (code, _stdout, stderr) = run(&[
+    "--json",
+    "--read-only",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "query",
+    "PRAGMA user_version = 7",
+  ]);
+  assert_ne!(code, 0, "stderr={stderr}");
+  assert!(stderr.contains("read-only") || stderr.contains("blocked"));
+
+  let conn = rusqlite::Connection::open(&db).unwrap();
+  let version: i64 = conn
+    .query_row("PRAGMA user_version", [], |row| row.get(0))
+    .unwrap();
+  assert_eq!(version, 0);
+
+  let (code, _stdout, stderr) = run(&[
+    "--json",
+    "--read-only",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "browse",
+    "--table",
+    "items",
+    "--where",
+    "1=1; DELETE FROM items",
+  ]);
+  assert_ne!(code, 0, "stderr={stderr}");
+  let count: i64 = conn
+    .query_row("SELECT COUNT(*) FROM items", [], |row| row.get(0))
+    .unwrap();
+  assert_eq!(count, 2);
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn table_format_handles_multibyte_cells() {
+  let db = temp_db();
+  let long = "测".repeat(70);
+  let sql = format!("SELECT '{long}' AS name");
+  let (code, stdout, stderr) = run(&[
+    "--format",
+    "table",
+    "--dialect",
+    "sqlite",
+    "--path",
+    db.to_str().unwrap(),
+    "query",
+    &sql,
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  assert!(stdout.contains('测'));
   let _ = std::fs::remove_file(db);
 }
 
@@ -232,6 +316,24 @@ fn mcp_initialize_list_and_query() {
   );
   let blocked = recv(&mut reader);
   assert_eq!(blocked["result"]["isError"], true);
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"duckling_query","arguments":{"sql":"DELETE FROM items","read_only":false}}}"#,
+  );
+  let still_blocked = recv(&mut reader);
+  assert_eq!(still_blocked["result"]["isError"], true);
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"duckling_query","arguments":{"sql":"SELECT COUNT(*) AS n FROM items"}}}"#,
+  );
+  let remaining = recv(&mut reader);
+  assert_eq!(remaining["result"]["isError"], false);
+  assert_eq!(
+    remaining["result"]["structuredContent"]["data"]["rows"][0]["n"],
+    2
+  );
 
   drop(stdin);
   let _ = child.kill();

@@ -147,11 +147,11 @@ fn render_table(value: &Value) -> String {
   if columns.is_empty() {
     return serde_json::to_string_pretty(value).unwrap_or_default();
   }
-  let mut widths: Vec<usize> = columns.iter().map(|c| c.len()).collect();
+  let mut widths: Vec<usize> = columns.iter().map(|c| char_len(c)).collect();
   for row in &rows {
     for (i, cell) in row.iter().enumerate() {
       if i < widths.len() {
-        widths[i] = widths[i].max(cell.len().min(60));
+        widths[i] = widths[i].max(char_len(cell).min(60));
       }
     }
   }
@@ -183,16 +183,28 @@ fn fmt_row(cells: &[String], widths: &[usize]) -> String {
     .iter()
     .enumerate()
     .map(|(i, cell)| {
-      let width = widths.get(i).copied().unwrap_or(cell.len());
-      let clipped = if cell.len() > width {
-        format!("{}…", &cell[..width.saturating_sub(1)])
-      } else {
-        cell.clone()
-      };
+      let width = widths.get(i).copied().unwrap_or_else(|| char_len(cell));
+      let clipped = clip_cell(cell, width);
       format!("{clipped:<width$}")
     })
     .collect::<Vec<_>>()
     .join(" | ")
+}
+
+fn char_len(value: &str) -> usize {
+  value.chars().count()
+}
+
+fn clip_cell(cell: &str, width: usize) -> String {
+  if char_len(cell) <= width {
+    return cell.to_string();
+  }
+  if width == 0 {
+    return String::new();
+  }
+  let mut clipped: String = cell.chars().take(width.saturating_sub(1)).collect();
+  clipped.push('…');
+  clipped
 }
 
 fn render_delimited(value: &Value, delim: char) -> String {
@@ -272,5 +284,17 @@ mod tests {
     let md = render_markdown(&value);
     assert!(md.contains("| id | name |"));
     assert!(md.contains("| 1 | a |"));
+  }
+
+  #[test]
+  fn table_clips_multibyte_cells_without_panicking() {
+    let long = "测".repeat(70);
+    let value = serde_json::json!({
+      "columns": [{"name": "name"}],
+      "rows": [{"name": long}]
+    });
+    let table = render_table(&value);
+    assert!(table.contains('测'));
+    assert!(table.contains('…'));
   }
 }

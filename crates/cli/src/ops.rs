@@ -14,7 +14,9 @@ use crate::conn::{
 };
 use crate::profiles::{Profile, default_config_path, load_store, save_store};
 use crate::redact::redact_text;
-use crate::sql_guard::{ensure_read_only, is_read_only_sql, split_statements};
+use crate::sql_guard::{
+  ensure_read_only, ensure_single_read_sql, is_read_only_sql, split_statements,
+};
 use crate::sql_template::{analyze_sql_template_inner, expand_sql_template_inner};
 
 #[derive(Debug, Clone)]
@@ -691,6 +693,7 @@ async fn browse(flags: &ConnFlags, opts: &SessionOpts, params: &Value) -> anyhow
     .get("select_extras")
     .and_then(|v| v.as_str())
     .unwrap_or("");
+  ensure_browse_sql(table, where_, order_by, extras)?;
   let (_resolved, db) = open(flags)?;
   if opts.dry_run {
     return Ok(ok(json!({
@@ -720,6 +723,7 @@ async fn browse(flags: &ConnFlags, opts: &SessionOpts, params: &Value) -> anyhow
 async fn count(flags: &ConnFlags, opts: &SessionOpts, params: &Value) -> anyhow::Result<Value> {
   let table = param_str(params, "table")?;
   let where_ = params.get("where").and_then(|v| v.as_str()).unwrap_or("");
+  ensure_count_sql(table, where_)?;
   let (_resolved, db) = open(flags)?;
   let total = with_timeout(opts.timeout_ms, db.table_row_count(table, where_)).await?;
   Ok(ok(json!({ "table": table, "row_count": total })))
@@ -907,6 +911,9 @@ async fn explain(flags: &ConnFlags, opts: &SessionOpts, params: &Value) -> anyho
   let explain_sql = build_explain_sql(&sql, db.dialect(), analyze);
   if !opts.writes_allowed() {
     ensure_read_only(&sql).map_err(|e| anyhow::anyhow!(e))?;
+    if analyze {
+      ensure_read_only(&explain_sql).map_err(|e| anyhow::anyhow!(e))?;
+    }
   }
   if opts.dry_run {
     return Ok(ok(json!({ "dry_run": true, "sql": explain_sql })));
@@ -936,8 +943,8 @@ pub fn session_from_params(base: &SessionOpts, params: &Value) -> SessionOpts {
   if let Some(timeout) = params.get("timeout_ms").and_then(|v| v.as_u64()) {
     opts.timeout_ms = timeout;
   }
-  if let Some(read_only) = params.get("read_only").and_then(|v| v.as_bool()) {
-    opts.read_only = read_only;
+  if params.get("read_only").and_then(|v| v.as_bool()) == Some(true) {
+    opts.read_only = true;
   }
   if let Some(allow_write) = params.get("allow_write").and_then(|v| v.as_bool()) {
     opts.allow_write = allow_write;
@@ -946,4 +953,82 @@ pub fn session_from_params(base: &SessionOpts, params: &Value) -> SessionOpts {
     opts.dry_run = dry_run;
   }
   opts
+}
+
+fn quote_guard_table(table: &str) -> String {
+  table
+    .split('.')
+    .map(|part| format!("\"{}\"", part.replace('"', "\"\"")))
+    .collect::<Vec<_>>()
+    .join(".")
+}
+
+fn ensure_browse_sql(
+  table: &str,
+  where_: &str,
+  order_by: &str,
+  extras: &str,
+) -> anyhow::Result<()> {
+  let table_sql = quote_guard_table(table);
+  let extras = extras.trim();
+  let mut sql = if extras.is_empty() {
+    format!("SELECT * FROM {table_sql}")
+  } else {
+    format!("SELECT *{extras} FROM {table_sql}")
+  };
+  if !where_.trim().is_empty() {
+    sql = format!("{sql} WHERE {where_}");
+  }
+  if !order_by.trim().is_empty() {
+    sql = format!("{sql} ORDER BY {order_by}");
+  }
+  ensure_single_read_sql(&sql).map_err(|e| anyhow::anyhow!(e))
+}
+
+fn ensure_count_sql(table: &str, where_: &str) -> anyhow::Result<()> {
+  let table_sql = quote_guard_table(table);
+  let mut sql = format!("SELECT COUNT(*) AS num FROM {table_sql}");
+  if !where_.trim().is_empty() {
+    sql = format!("{sql} WHERE {where_}");
+  }
+  ensure_single_read_sql(&sql).map_err(|e| anyhow::anyhow!(e))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn read_only_session_ignores_read_only_false() {
+    let base = SessionOpts {
+      read_only: true,
+      allow_write: false,
+      ..SessionOpts::default()
+    };
+    let loosened = session_from_params(&base, &json!({ "read_only": false }));
+    assert!(loosened.read_only);
+    assert!(!loosened.writes_allowed());
+
+    let writable = session_from_params(&base, &json!({ "allow_write": true }));
+    assert!(writable.writes_allowed());
+
+    let tightened = session_from_params(
+      &SessionOpts {
+        read_only: false,
+        ..SessionOpts::default()
+      },
+      &json!({ "read_only": true }),
+    );
+    assert!(tightened.read_only);
+    assert!(!tightened.writes_allowed());
+  }
+
+  #[test]
+  fn browse_and_count_reject_stacked_filters() {
+    assert!(ensure_browse_sql("items", "1=1; DELETE FROM items", "", "").is_err());
+    assert!(ensure_browse_sql("items", "id = 1", "id; DELETE FROM items", "").is_err());
+    assert!(ensure_count_sql("items", "1=1; DELETE FROM items").is_err());
+    assert!(ensure_browse_sql("items", "id = 1", "id", "").is_ok());
+    assert!(ensure_count_sql("items", "id = 1").is_ok());
+  }
 }
