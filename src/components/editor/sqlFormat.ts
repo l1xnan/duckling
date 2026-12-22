@@ -30,6 +30,7 @@ export function toSqlFormatterLanguage(
     case 'postgres':
     case 'cockroachdb':
       return 'postgresql';
+    case 'mssql':
       return 'tsql';
     case 'sqlite':
       return 'sqlite';

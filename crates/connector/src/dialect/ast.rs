@@ -104,6 +104,7 @@ pub fn convert_dialect(d: &str) -> Box<dyn sqlparser::dialect::Dialect> {
     "clickhouse" => Box::new(sqlparser::dialect::ClickHouseDialect {}),
     "mysql" | "mariadb" | "tidb" => Box::new(sqlparser::dialect::MySqlDialect {}),
     "postgres" | "cockroachdb" => Box::new(sqlparser::dialect::PostgreSqlDialect {}),
+    "mssql" => Box::new(sqlparser::dialect::MsSqlDialect {}),
     "sqlite" => Box::new(sqlparser::dialect::SQLiteDialect {}),
     _ => Box::new(sqlparser::dialect::GenericDialect {}),
   }

@@ -164,6 +164,8 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
         return <PostgresIcon className="size-4" />;
       case 'clickhouse':
         return <ClickhouseIcon className="size-4" />;
+      case 'mssql':
+        return <IconDatabasePlus className="size-4" />;
       case 'folder':
         return  <FolderArchive  className="size-4" />;
       default:
@@ -181,6 +183,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       { label: t`MariaDB`, value: 'mariadb' },
       { label: t`TiDB`, value: 'tidb' },
       { label: t`CockroachDB`, value: 'cockroachdb' },
+      { label: t`SQL Server`, value: 'mssql' },
       { label: 'Postgres', value: 'postgres' },
       { label: 'Clickhouse', value: 'clickhouse' },
     ],

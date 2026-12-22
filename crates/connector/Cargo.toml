@@ -50,6 +50,8 @@ regex = "*"
 calamine = "^0.33.0"
 russh = "0.62"
 ssh2-config-rs = "0.7"
+tiberius = { version = "0.13", default-features = false, features = ["tds80", "chrono", "native-tls"] }
+tokio-util = { version = "0.7", features = ["compat"] }
 
 
 [target.'cfg(not(target_os = "windows"))'.dependencies]

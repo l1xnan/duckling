@@ -3,6 +3,7 @@ use crate::dialect::clickhouse::ClickhouseConnection;
 use crate::dialect::duckdb::DuckDbConnection;
 use crate::dialect::file::FileConnection;
 use crate::dialect::folder::FolderConnection;
+use crate::dialect::mssql::MssqlConnection;
 use crate::dialect::mysql::MySqlConnection;
 use crate::dialect::postgres::PostgresConnection;
 use crate::dialect::quack::QuackConnection;
@@ -171,6 +172,16 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
         dialect_name,
       )))
     }
+    "mssql" => Ok(Box::new(MssqlConnection::new(
+      config
+        .host
+        .ok_or_else(|| anyhow::anyhow!("host required for mssql"))?,
+      config.port.filter(|p| !p.is_empty()).unwrap_or_else(|| "1433".into()),
+      config.username.unwrap_or_default(),
+      config.password.unwrap_or_default(),
+      config.database,
+      config.ssh,
+    ))),
     "quack" => Ok(Box::new(QuackConnection {
       uri: config
         .uri
@@ -219,6 +230,7 @@ mod tests {
       "postgres",
       "cockroachdb",
       "clickhouse",
+      "mssql",
       "duckdb",
       "sqlite",
       "file",
@@ -274,6 +286,7 @@ mod tests {
       "postgres",
       "cockroachdb",
       "clickhouse",
+      "mssql",
     ] {
       let cfg = ConnectionConfig {
         dialect: dialect.into(),

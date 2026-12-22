@@ -21,6 +21,7 @@ describe('capsForDialect', () => {
       'cockroachdb',
       'clickhouse',
       'quack',
+      'mssql',
     ]) {
       expect(canExport(d)).toBe(true);
       expect(canDropTable(d)).toBe(false);
