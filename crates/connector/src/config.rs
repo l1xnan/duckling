@@ -120,18 +120,24 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
       conn.live = Some(std::sync::Arc::new(std::sync::Mutex::new(None)));
       Ok(Box::new(conn))
     }
-    "mysql" => Ok(Box::new(MySqlConnection::new(
-      config
-        .host
-        .ok_or_else(|| anyhow::anyhow!("host required for mysql"))?,
-      config
-        .port
-        .ok_or_else(|| anyhow::anyhow!("port required for mysql"))?,
-      config.username.unwrap_or_default(),
-      config.password.unwrap_or_default(),
-      config.database,
-      config.ssh,
-    ))),
+    "mysql" | "mariadb" => {
+      let dialect_name = match config.dialect.as_str() {
+        "mariadb" => "mariadb",
+        _ => "mysql",
+      };
+      let default_port = crate::dialect::mysql::default_mysql_port(dialect_name).to_string();
+      Ok(Box::new(MySqlConnection::with_dialect(
+        config
+          .host
+          .ok_or_else(|| anyhow::anyhow!("host required for {dialect_name}"))?,
+        config.port.filter(|p| !p.is_empty()).unwrap_or(default_port),
+        config.username.unwrap_or_default(),
+        config.password.unwrap_or_default(),
+        config.database,
+        config.ssh,
+        dialect_name,
+      )))
+    }
     "postgres" => {
       let ssl_mode = config
         .ssl_mode
@@ -195,6 +201,7 @@ mod tests {
 
     for dialect in [
       "mysql",
+      "mariadb",
       "postgres",
       "clickhouse",
       "duckdb",
@@ -245,7 +252,12 @@ mod tests {
 
   #[test]
   fn open_network_dialects() {
-    for dialect in ["mysql", "postgres", "clickhouse"] {
+    for dialect in [
+      "mysql",
+      "mariadb",
+      "postgres",
+      "clickhouse",
+    ] {
       let cfg = ConnectionConfig {
         dialect: dialect.into(),
         host: Some("127.0.0.1".into()),
