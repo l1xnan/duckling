@@ -6,6 +6,7 @@ use std::time::Duration;
 use crate::config::{open, ConnectionConfig};
 use crate::dialect::Connection;
 use crate::dialect::contract::{ContractFixture, run_core_contract};
+use crate::dialect::cassandra::CassandraConnection;
 use crate::dialect::mongodb::MongoConnection;
 use crate::dialect::mssql::MssqlConnection;
 use crate::dialect::mysql::MySqlConnection;
@@ -311,5 +312,65 @@ async fn mssql_live_contract() {
   .await;
   let _ = conn
     .query(&format!("DROP TABLE IF EXISTS {table}"), 0, 0)
+    .await;
+}
+
+#[tokio::test]
+async fn cassandra_live_cql_contract() {
+  if !port_open(9042) {
+    return;
+  }
+  let conn = CassandraConnection::new(
+    "127.0.0.1".into(),
+    "9042".into(),
+    String::new(),
+    String::new(),
+    None,
+    None,
+  );
+  let table = crate::dialect::contract::contract_table_name().to_ascii_lowercase();
+  conn
+    .query(
+      "CREATE KEYSPACE IF NOT EXISTS duckling WITH replication = {'class':'SimpleStrategy','replication_factor':1}",
+      0,
+      0,
+    )
+    .await
+    .ok();
+  let create = format!(
+    "CREATE TABLE IF NOT EXISTS duckling.{table} (id int PRIMARY KEY, name text, score double)"
+  );
+  if conn.query(&create, 0, 0).await.is_err() {
+    return;
+  }
+  conn
+    .query(
+      &format!("INSERT INTO duckling.{table} (id, name, score) VALUES (1, 'a', 1.5)"),
+      0,
+      0,
+    )
+    .await
+    .unwrap();
+  conn
+    .query(
+      &format!("INSERT INTO duckling.{table} (id, name, score) VALUES (2, 'b', 2.5)"),
+      0,
+      0,
+    )
+    .await
+    .unwrap();
+  let res = conn
+    .query(
+      &format!("SELECT id, name, score FROM duckling.{table}"),
+      0,
+      0,
+    )
+    .await
+    .unwrap();
+  assert_eq!(res.batch.num_rows(), 2);
+  let tree = conn.get_db().await.unwrap();
+  assert_eq!(tree.node_type, "root");
+  let _ = conn
+    .query(&format!("DROP TABLE IF EXISTS duckling.{table}"), 0, 0)
     .await;
 }

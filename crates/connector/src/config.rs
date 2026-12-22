@@ -1,4 +1,5 @@
 use crate::dialect::Connection;
+use crate::dialect::cassandra::CassandraConnection;
 use crate::dialect::clickhouse::ClickhouseConnection;
 use crate::dialect::duckdb::DuckDbConnection;
 use crate::dialect::file::FileConnection;
@@ -210,6 +211,19 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
       config.database,
       config.ssh,
     ))),
+    "cassandra" => Ok(Box::new(CassandraConnection::new(
+      config
+        .host
+        .ok_or_else(|| anyhow::anyhow!("host required for cassandra"))?,
+      config
+        .port
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| "9042".into()),
+      config.username.unwrap_or_default(),
+      config.password.unwrap_or_default(),
+      config.database,
+      config.ssh,
+    ))),
     "quack" => Ok(Box::new(QuackConnection {
       uri: config
         .uri
@@ -261,6 +275,7 @@ mod tests {
       "mssql",
       "mongodb",
       "redis",
+      "cassandra",
       "duckdb",
       "sqlite",
       "file",
@@ -319,6 +334,7 @@ mod tests {
       "mssql",
       "mongodb",
       "redis",
+      "cassandra",
     ] {
       let cfg = ConnectionConfig {
         dialect: dialect.into(),

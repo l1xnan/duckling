@@ -6,6 +6,7 @@ use itertools::Itertools;
 
 pub mod ast;
 pub mod capabilities;
+pub mod cassandra;
 pub mod clickhouse;
 #[cfg(test)]
 pub mod contract;
