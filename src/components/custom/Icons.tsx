@@ -272,11 +272,20 @@ export const getTypeIcon = (type: string, expanded?: boolean) => {
   if (type == 'sqlite') {
     return <SqliteIcon />;
   }
-  if (type == 'mysql') {
+  if (type == 'mysql' || type == 'mariadb' || type == 'tidb') {
     return <MySqlIcon />;
   }
-  if (type == 'postgres') {
+  if (type == 'postgres' || type == 'cockroachdb') {
     return <PostgresIcon />;
+  }
+  if (
+    type == 'mssql' ||
+    type == 'mongodb' ||
+    type == 'redis' ||
+    type == 'cassandra' ||
+    type == 'elasticsearch'
+  ) {
+    return <IconDatabase />;
   }
   if (type == 'database') {
     return <DatabaseIcon />;

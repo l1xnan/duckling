@@ -3,6 +3,7 @@ import { Activity, RefObject } from 'react';
 
 import { Content, Sidebar } from '@/components/Layout';
 import { StatusBar } from '@/components/StatusBar';
+import { TitleBar } from '@/components/TitleBar';
 import { MIN_SIDEBAR_WIDTH, useResize } from '@/hooks';
 import classes from '@/hooks/resize.module.css';
 import { Main } from '@/pages/main';
@@ -35,10 +36,15 @@ const RAIL_WIDTH = 36;
 
 function PopoutFrame({ ready }: { ready: boolean }) {
   if (!ready) {
-    return <div className="h-screen bg-background" />;
+    return (
+      <div className="flex h-screen max-h-screen flex-col overflow-hidden bg-background">
+        <TitleBar />
+      </div>
+    );
   }
   return (
     <div className="flex h-screen max-h-screen flex-col overflow-hidden">
+      <TitleBar />
       <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
         <Main />
       </div>
@@ -89,7 +95,8 @@ function WorkspaceHome() {
 
   return (
     <div className="h-screen max-h-screen p-0 m-0 flex flex-col">
-      <div className="h-full p-0 m-0 flex-1 relative overflow-hidden">
+      <TitleBar />
+      <div className="min-h-0 p-0 m-0 flex-1 relative overflow-hidden">
         <ASide />
         {leftPanelId != null ? (
           <div

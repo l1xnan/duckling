@@ -41,6 +41,10 @@ import {
 } from '@/components/custom/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/custom/ui/tabs';
+import {
+  defaultPortFor,
+  isServerDialect,
+} from '@/lib/dialects';
 import { resolveSchemaRefreshMinutes } from '@/lib/schemaRefresh';
 import { DialectConfig, DialectType, useDBListStore } from '@/stores/dbList';
 import { useSshProfileStore } from '@/stores/sshProfileList';
@@ -134,7 +138,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
   const [sshHosts, setSshHosts] = useState<SshConfigHost[]>([]);
   const [dbSearch, setDbSearch] = useState('');
   const sshProfiles = useSshProfileStore((s) => s.profiles);
-  const supportsSsh = watchDialect === 'mysql' || watchDialect === 'postgres' || watchDialect === 'clickhouse';
+  const supportsSsh = isServerDialect(watchDialect);
   const useSshProfile =
     !!watchSshProfileId && watchSshProfileId !== '__manual__';
   const selectedSshProfile = sshProfiles.find((p) => p.id === watchSshProfileId);
@@ -152,8 +156,11 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       case 'sqlite':
         return <SqliteIcon className="size-4" />;
       case 'mysql':
+      case 'mariadb':
+      case 'tidb':
         return <MySqlIcon className="size-4" />;
       case 'postgres':
+      case 'cockroachdb':
         return <PostgresIcon className="size-4" />;
       case 'clickhouse':
         return <ClickhouseIcon className="size-4" />;
@@ -171,6 +178,9 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       { label: t`Data Folder`, value: 'folder' },
       { label: 'SQLite', value: 'sqlite' },
       { label: 'MySQL', value: 'mysql' },
+      { label: t`MariaDB`, value: 'mariadb' },
+      { label: t`TiDB`, value: 'tidb' },
+      { label: t`CockroachDB`, value: 'cockroachdb' },
       { label: 'Postgres', value: 'postgres' },
       { label: 'Clickhouse', value: 'clickhouse' },
     ],
@@ -273,10 +283,14 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
                           form.getValues('disable_ssl') ?? true,
                         );
                       }
-                      if (value !== 'mysql' && value !== 'postgres' && value !== 'clickhouse') {
+                      if (!isServerDialect(value)) {
                         form.setValue('ssh_tunnel', undefined, {
                           shouldDirty: false,
                         });
+                      }
+                      const port = defaultPortFor(value ?? undefined);
+                      if (port && !form.getValues('port')) {
+                        form.setValue('port', port);
                       }
                     }}
                     disabled={!isNew}
@@ -327,9 +341,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
                 </FormItem>
               )}
             />
-            {watchDialect == 'clickhouse' ||
-            watchDialect == 'mysql' ||
-            watchDialect == 'postgres' ? (
+            {isServerDialect(watchDialect) ? (
               <>
                 <div className="flex">
                   <FormField
@@ -392,7 +404,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
                     </FormItem>
                   )}
                 />
-                {watchDialect === 'postgres' ? (
+                {watchDialect === 'postgres' || watchDialect === 'cockroachdb' ? (
                   <FormField
                     control={form.control}
                     name="ssl_mode"

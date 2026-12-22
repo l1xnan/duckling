@@ -10,6 +10,9 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 
 - PostgreSQL
 - MySQL
+- MariaDB
+- TiDB
+- CockroachDB
 - ClickHouse（HTTP 接口，端口一般为 `8123`）
 - Doris / StarRocks（通过 MySQL 协议，端口一般为 `9030`）
 
@@ -26,7 +29,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - **值查看器** — 以原始 / JSON 形式查看单元格，并提供「计算」标签页对选中单元格做统计（最小/最大/均值……）并导出为 Markdown。
 - **数据导出** — 将当前结果导出为 CSV / TSV / JSON / Parquet / XLSX，支持分隔符、表头与压缩选项。
 - **侧边栏** — 数据库资源管理器、查询历史与收藏（置顶表 + 已保存 SQL），均支持搜索。
-- **设置套件** — 外观、编辑器、SSH 配置、快捷键、SQL 格式化、导入导出选项以及应用内更新。
+- **设置套件** — 外观、自定义或系统原生窗口标题栏、编辑器、SSH 配置、快捷键、SQL 格式化、导入导出选项以及应用内更新。
 - **键盘快捷键** — 分类快捷键浮层（`Mod+/`）与可重映射的快捷键设置页。
 - **CLI 与 MCP** — `duckling` 同时是桌面应用和终端 / stdio MCP 入口，便于 Agent 查看结构、查询、导出与画像。启动 `duckling mcp` 时不必指定数据库，可按名称切换已保存的连接。
 
@@ -39,7 +42,10 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - **数据文件夹** — 选择一个目录以浏览 `parquet` / `csv` 等文件。
 - **SQLite** — 打开数据库文件。
 - **MySQL** — 主机 / 端口 / 数据库 / 用户名 / 密码。
+- **MariaDB** — 主机 / 端口 / 数据库 / 用户名 / 密码。
+- **TiDB** — 主机 / 端口 / 数据库 / 用户名 / 密码（端口一般为 `4000`）。
 - **PostgreSQL** — 主机 / 端口 / 数据库 / 用户名 / 密码 + SSL 模式。
+- **CockroachDB** — 主机 / 端口 / 数据库 / 用户名 / 密码 + SSL 模式（端口一般为 `26257`）。
 - **ClickHouse** — 主机 / 端口 / 数据库 / 用户名 / 密码（HTTP 接口）。
 
 实验性（未充分测试）：
@@ -49,7 +55,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 其他入口：
 
 - **文件关联** — 直接打开 `.duckdb` 或 `.parquet` 文件即可启动 Duckling。
-- **SSH 隧道** — 适用于 MySQL / PostgreSQL，可使用可复用的 SSH 配置或手动配置。
+- **SSH 隧道** — 适用于服务器数据库，可使用可复用的 SSH 配置或手动配置。
 - **连接传输** — 将一个或所有连接导出 / 导入为 JSON，可选择用主密码加密密钥。
 
 ## 安装

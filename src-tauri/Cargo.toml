@@ -34,7 +34,7 @@ log = "^0.4"
 url = "^2.5.0"
 sqlparser = { version = "^0.63", features = ["json_example"] }
 sqlformat = "0.5.0"
-connector = { path = "../connector" }
+connector = { path = "../crates/connector" }
 duckling-cli = { path = "../crates/cli" }
 anyhow = "1.0.98"
 open = "5"

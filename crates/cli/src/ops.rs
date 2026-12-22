@@ -126,14 +126,14 @@ fn quote_literal(value: &str) -> String {
 pub fn build_explain_sql(source_sql: &str, dialect: &str, analyze: bool) -> String {
   let inner = source_sql.trim().trim_end_matches(';').trim();
   let d = dialect.to_ascii_lowercase();
-  if d == "mysql" {
+  if d == "mysql" || d == "mariadb" || d == "tidb" {
     return if analyze {
       format!("EXPLAIN ANALYZE {inner}")
     } else {
       format!("EXPLAIN {inner}")
     };
   }
-  if d == "postgres" || d == "duckdb" {
+  if d == "postgres" || d == "cockroachdb" || d == "duckdb" {
     return if analyze {
       format!("EXPLAIN (ANALYZE, BUFFERS) {inner}")
     } else {
@@ -146,7 +146,7 @@ pub fn build_explain_sql(source_sql: &str, dialect: &str, analyze: bool) -> Stri
 pub fn build_sample_sql(conn: &dyn Connection, table: &str, limit: usize) -> String {
   let from = conn.quote_table_ref(table);
   let dialect = conn.dialect();
-  if dialect == "postgres" {
+  if dialect == "postgres" || dialect == "cockroachdb" {
     return format!("SELECT * FROM {from} TABLESAMPLE SYSTEM (1) LIMIT {limit}");
   }
   if dialect == "duckdb" {
@@ -155,7 +155,7 @@ pub fn build_sample_sql(conn: &dyn Connection, table: &str, limit: usize) -> Str
   if dialect == "clickhouse" {
     return format!("SELECT * FROM {from} SAMPLE 0.01 LIMIT {limit}");
   }
-  if dialect == "mysql" {
+  if dialect == "mysql" || dialect == "mariadb" || dialect == "tidb" {
     return format!("SELECT * FROM {from} ORDER BY RAND() LIMIT {limit}");
   }
   format!("SELECT * FROM {from} ORDER BY RANDOM() LIMIT {limit}")

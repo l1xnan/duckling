@@ -1,4 +1,5 @@
 mod decode;
+pub mod opt;
 #[allow(dead_code)]
 mod type_arrow;
 #[allow(dead_code)]
@@ -58,6 +59,7 @@ pub struct PostgresConnection {
   pub database: Option<String>,
   pub ssh: Option<DbSshConfig>,
   pub ssl_mode: SslMode,
+  pub dialect_name: &'static str,
   live: Arc<Mutex<Option<PostgresLive>>>,
 }
 
@@ -111,6 +113,30 @@ impl PostgresConnection {
       database,
       ssh,
       ssl_mode,
+      dialect_name: "postgres",
+      live: Arc::new(Mutex::new(None)),
+    }
+  }
+
+  pub fn with_dialect(
+    host: String,
+    port: String,
+    username: String,
+    password: String,
+    database: Option<String>,
+    ssh: Option<DbSshConfig>,
+    ssl_mode: SslMode,
+    dialect_name: &'static str,
+  ) -> Self {
+    Self {
+      host,
+      port,
+      username,
+      password,
+      database,
+      ssh,
+      ssl_mode,
+      dialect_name,
       live: Arc::new(Mutex::new(None)),
     }
   }
@@ -126,6 +152,7 @@ impl Clone for PostgresConnection {
       database: self.database.clone(),
       ssh: self.ssh.clone(),
       ssl_mode: self.ssl_mode,
+      dialect_name: self.dialect_name,
       live: Arc::clone(&self.live),
     }
   }
@@ -167,7 +194,7 @@ impl Connection for PostgresConnection {
   }
 
   fn dialect(&self) -> &'static str {
-    "postgres"
+    self.dialect_name
   }
 
   async fn query_count(&self, sql: &str) -> anyhow::Result<usize> {
@@ -194,14 +221,7 @@ impl Connection for PostgresConnection {
 
   async fn show_column(&self, schema: Option<&str>, table: &str) -> anyhow::Result<RawArrowData> {
     let rel = parse_table_ref(schema, table);
-    let mut sql = format!(
-      "select * from information_schema.columns where table_name='{}'",
-      sql_literal(&rel.table)
-    );
-    if let Some(schema_name) = &rel.schema {
-      sql.push_str(&format!(" and table_schema='{}'", sql_literal(schema_name)));
-    }
-    sql.push_str(" order by ordinal_position");
+    let sql = show_column_sql(rel.schema.as_deref(), &rel.table);
     log::info!("show columns: {}", &sql);
     let db = rel.database.unwrap_or_else(|| self.database());
     self.query_on(&db, &sql).await
@@ -360,10 +380,10 @@ impl PostgresConnection {
     Ok(guard.as_ref().and_then(|l| l.tunnel_port))
   }
 
-  async fn get_client(&self, db: &str) -> anyhow::Result<Arc<Client>> {
+  pub(crate) async fn get_client(&self, db: &str) -> anyhow::Result<Arc<Client>> {
     let tunnel_port = self.ensure_tunnel().await?;
     let db_key = if db.is_empty() {
-      "postgres".to_string()
+      self.admin_database()
     } else {
       db.to_string()
     };
@@ -399,8 +419,12 @@ impl PostgresConnection {
   }
 
   pub async fn databases(&self) -> anyhow::Result<Vec<String>> {
-    let client = self.get_client("postgres").await?;
-    let sql = "SELECT datname FROM pg_database WHERE datistemplate = false";
+    let client = self.get_client(&self.admin_database()).await?;
+    let sql = if self.dialect_name == "cockroachdb" {
+      "SELECT datname FROM pg_database WHERE datname <> 'system'"
+    } else {
+      "SELECT datname FROM pg_database WHERE datistemplate = false"
+    };
 
     let mut names = vec![];
     for row in client.query(sql, &[]).await? {
@@ -415,7 +439,7 @@ impl PostgresConnection {
   pub async fn get_tables(&self, db: &str) -> anyhow::Result<Vec<Table>> {
     let client = self.get_client(db).await?;
 
-    let sql = list_tables_sql();
+    let sql = list_tables_sql_for(self.dialect_name);
     let mut tables = vec![];
     for row in client.query(&sql, &[]).await? {
       tables.push(Table {
@@ -508,7 +532,19 @@ impl PostgresConnection {
   }
 
   fn database(&self) -> String {
-    self.database.clone().unwrap_or("postgres".to_string())
+    self
+      .database
+      .clone()
+      .filter(|d| !d.is_empty())
+      .unwrap_or_else(|| self.admin_database())
+  }
+
+  fn admin_database(&self) -> String {
+    if self.dialect_name == "cockroachdb" {
+      "defaultdb".to_string()
+    } else {
+      "postgres".to_string()
+    }
   }
 
   async fn query_on(&self, db: &str, sql: &str) -> anyhow::Result<RawArrowData> {
@@ -628,9 +664,19 @@ const USER_SCHEMA_PREDICATE: &str = "\
 table_schema <> 'information_schema' \
 AND table_schema <> 'pg_catalog' \
 AND table_schema NOT LIKE 'pg_toast%' \
-AND table_schema NOT LIKE 'pg_temp%'";
+AND table_schema NOT LIKE 'pg_temp%' \
+AND table_schema <> 'crdb_internal'";
 
 fn list_tables_sql() -> String {
+  list_tables_sql_for("postgres")
+}
+
+fn list_tables_sql_for(dialect: &str) -> String {
+  let predicate = if dialect == "cockroachdb" {
+    opt::user_schema_predicate()
+  } else {
+    USER_SCHEMA_PREDICATE
+  };
   format!(
     "
       select
@@ -640,7 +686,7 @@ fn list_tables_sql() -> String {
         table_type::text as table_type,
         CASE WHEN table_type='BASE TABLE' THEN 'table' ELSE 'view' END as type
       from information_schema.tables
-      where {USER_SCHEMA_PREDICATE}
+      where {predicate}
       order by table_schema, table_type, table_name
     "
   )
@@ -669,6 +715,39 @@ fn show_schema_sql() -> String {
     order by table_schema, table_type, table_name
     "
   )
+}
+
+/// `information_schema.columns` has no comment field. Join `pg_catalog` so
+/// `COMMENT ON COLUMN` values show up as `column_comment`.
+fn show_column_sql(schema: Option<&str>, table: &str) -> String {
+  let mut sql = format!(
+    "
+    select
+      cols.*,
+      pg_catalog.col_description(cls.oid, attr.attnum) as column_comment
+    from information_schema.columns as cols
+    left join pg_catalog.pg_namespace as nsp
+      on nsp.nspname = cols.table_schema
+    left join pg_catalog.pg_class as cls
+      on cls.relnamespace = nsp.oid
+     and cls.relname = cols.table_name
+    left join pg_catalog.pg_attribute as attr
+      on attr.attrelid = cls.oid
+     and attr.attname = cols.column_name
+     and attr.attnum > 0
+     and not attr.attisdropped
+    where cols.table_name='{}'
+    ",
+    sql_literal(table)
+  );
+  if let Some(schema_name) = schema {
+    sql.push_str(&format!(
+      " and cols.table_schema='{}'",
+      sql_literal(schema_name)
+    ));
+  }
+  sql.push_str(" order by cols.ordinal_position");
+  sql
 }
 
 fn sql_literal(value: &str) -> String {
@@ -812,6 +891,25 @@ fn all_columns_skips_system_schemas() {
   assert!(sql.contains("table_schema <> 'information_schema'"));
   assert!(sql.contains("table_schema <> 'pg_catalog'"));
   assert!(sql.contains("order by table_schema, table_name, ordinal_position"));
+}
+
+#[test]
+fn show_column_includes_comment() {
+  let sql = show_column_sql(Some("sales"), "orders");
+  assert!(sql.contains("information_schema.columns as cols"));
+  assert!(sql.contains("col_description(cls.oid, attr.attnum) as column_comment"));
+  assert!(sql.contains("cols.table_name='orders'"));
+  assert!(sql.contains("cols.table_schema='sales'"));
+  assert!(sql.contains("not attr.attisdropped"));
+  assert!(sql.contains("order by cols.ordinal_position"));
+
+  let unqualified = show_column_sql(None, "orders");
+  assert!(unqualified.contains("cols.table_name='orders'"));
+  assert!(!unqualified.contains("cols.table_schema="));
+
+  let quoted = show_column_sql(Some("sa'les"), "or'ders");
+  assert!(quoted.contains("cols.table_name='or''ders'"));
+  assert!(quoted.contains("cols.table_schema='sa''les'"));
 }
 
 #[test]

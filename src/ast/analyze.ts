@@ -705,7 +705,10 @@ export function refineContext(
 /** Quote identifiers that are not plain SQL names. Postgres uses double quotes. */
 export function quoteIdent(name: string, dialect?: string): string {
   if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return name;
-  if (dialect === 'postgres') return `"${name.replace(/"/g, '""')}"`;
+  if (dialect === 'postgres' || dialect === 'cockroachdb' || dialect === 'cassandra') {
+    return `"${name.replace(/"/g, '""')}"`;
+  }
+  if (dialect === 'mssql') return `[${name.replace(/]/g, ']]')}]`;
   return `\`${name.replace(/`/g, '``')}\``;
 }
 

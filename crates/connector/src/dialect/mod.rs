@@ -18,6 +18,8 @@ pub mod mysql;
 pub mod postgres;
 pub mod quack;
 pub mod sqlite;
+#[cfg(test)]
+mod live_tests;
 
 pub use capabilities::{Caps, caps_for_dialect};
 

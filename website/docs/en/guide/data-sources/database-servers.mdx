@@ -1,6 +1,6 @@
 ---
 title: Database Servers
-description: MySQL, PostgreSQL, ClickHouse, and experimental Doris / StarRocks connectors.
+description: MySQL, MariaDB, TiDB, PostgreSQL, CockroachDB, ClickHouse, and experimental Doris / StarRocks connectors.
 ---
 
 # Database Servers
@@ -24,6 +24,18 @@ The sidebar lists each database, then its schemas, then tables and views. System
 Host / port / database / user / password over the **HTTP interface** (usually port `8123`).
 
 Opening a database (its table list) prioritizes the key `system.tables` columns, in this order: table name, schema name, engine parameters, engine, table size (shown as `MiB` / `GiB`), last modified, table comment, row count, and metadata path. Sizes are only rendered readably — sorting still compares the real byte counts. Every other column is hidden by default — turn them on from the **Hidden Column** menu in the toolbar.
+
+## MariaDB
+
+Host / port / database / user / password. Default port `3306`. Uses the MySQL protocol with MariaDB catalog handling, including sequences listed from `information_schema.tables`. Sessions start with `utf8mb4`, and system schemas are hidden from the table list.
+
+## TiDB
+
+Host / port / database / user / password. Default port `4000`. Uses the MySQL protocol and hides TiDB system schemas such as `METRICS_SCHEMA` and `LIGHTNING_TASK_INFO`.
+
+## CockroachDB
+
+Host / port / database / user / password, plus **SSL mode**. Default port `26257`. Uses the PostgreSQL wire protocol. The sidebar lists databases, schemas, then tables. System catalogs `crdb_internal` and `pg_extension` are left out. Opening a table switches to that table's database, same as PostgreSQL.
 
 ## Doris / StarRocks
 

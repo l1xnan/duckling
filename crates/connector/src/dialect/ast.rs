@@ -102,8 +102,8 @@ pub fn convert_dialect(d: &str) -> Box<dyn sqlparser::dialect::Dialect> {
   match d {
     "folder" | "file" | "duckdb" | "quack" => Box::new(sqlparser::dialect::DuckDbDialect {}),
     "clickhouse" => Box::new(sqlparser::dialect::ClickHouseDialect {}),
-    "mysql" => Box::new(sqlparser::dialect::MySqlDialect {}),
-    "postgres" => Box::new(sqlparser::dialect::PostgreSqlDialect {}),
+    "mysql" | "mariadb" | "tidb" => Box::new(sqlparser::dialect::MySqlDialect {}),
+    "postgres" | "cockroachdb" => Box::new(sqlparser::dialect::PostgreSqlDialect {}),
     "sqlite" => Box::new(sqlparser::dialect::SQLiteDialect {}),
     _ => Box::new(sqlparser::dialect::GenericDialect {}),
   }

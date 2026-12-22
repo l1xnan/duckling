@@ -120,36 +120,55 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
       conn.live = Some(std::sync::Arc::new(std::sync::Mutex::new(None)));
       Ok(Box::new(conn))
     }
-    "mysql" => Ok(Box::new(MySqlConnection::new(
-      config
-        .host
-        .ok_or_else(|| anyhow::anyhow!("host required for mysql"))?,
-      config
-        .port
-        .ok_or_else(|| anyhow::anyhow!("port required for mysql"))?,
-      config.username.unwrap_or_default(),
-      config.password.unwrap_or_default(),
-      config.database,
-      config.ssh,
-    ))),
-    "postgres" => {
+    "mysql" | "mariadb" | "tidb" => {
+      let dialect_name = match config.dialect.as_str() {
+        "mariadb" => "mariadb",
+        "tidb" => "tidb",
+        _ => "mysql",
+      };
+      let default_port = crate::dialect::mysql::default_mysql_port(dialect_name).to_string();
+      Ok(Box::new(MySqlConnection::with_dialect(
+        config
+          .host
+          .ok_or_else(|| anyhow::anyhow!("host required for {dialect_name}"))?,
+        config.port.filter(|p| !p.is_empty()).unwrap_or(default_port),
+        config.username.unwrap_or_default(),
+        config.password.unwrap_or_default(),
+        config.database,
+        config.ssh,
+        dialect_name,
+      )))
+    }
+    "postgres" | "cockroachdb" => {
+      let dialect_name = if config.dialect == "cockroachdb" {
+        "cockroachdb"
+      } else {
+        "postgres"
+      };
       let ssl_mode = config
         .ssl_mode
         .as_deref()
         .map(crate::dialect::postgres::SslMode::parse)
         .unwrap_or_default();
-      Ok(Box::new(PostgresConnection::with_ssl(
+      let default_port = if dialect_name == "cockroachdb" {
+        "26257"
+      } else {
+        "5432"
+      };
+      Ok(Box::new(PostgresConnection::with_dialect(
         config
           .host
-          .ok_or_else(|| anyhow::anyhow!("host required for postgres"))?,
+          .ok_or_else(|| anyhow::anyhow!("host required for {dialect_name}"))?,
         config
           .port
-          .ok_or_else(|| anyhow::anyhow!("port required for postgres"))?,
+          .filter(|p| !p.is_empty())
+          .unwrap_or_else(|| default_port.to_string()),
         config.username.unwrap_or_default(),
         config.password.unwrap_or_default(),
         config.database,
         config.ssh,
         ssl_mode,
+        dialect_name,
       )))
     }
     "quack" => Ok(Box::new(QuackConnection {
@@ -195,7 +214,10 @@ mod tests {
 
     for dialect in [
       "mysql",
+      "mariadb",
+      "tidb",
       "postgres",
+      "cockroachdb",
       "clickhouse",
       "duckdb",
       "sqlite",
@@ -245,7 +267,14 @@ mod tests {
 
   #[test]
   fn open_network_dialects() {
-    for dialect in ["mysql", "postgres", "clickhouse"] {
+    for dialect in [
+      "mysql",
+      "mariadb",
+      "tidb",
+      "postgres",
+      "cockroachdb",
+      "clickhouse",
+    ] {
       let cfg = ConnectionConfig {
         dialect: dialect.into(),
         host: Some("127.0.0.1".into()),

@@ -68,6 +68,9 @@ export type UpdaterSource = 'official' | 'china';
 /** Persisted UI language preference. `system` follows OS locale with English fallback. */
 export type LocalePreference = 'system' | 'en' | 'zh-CN';
 
+/** Window chrome: in-app title bar, or the OS native title bar. */
+export type WindowChrome = 'custom' | 'native';
+
 /** Dock side for the sidebar rail and/or an individual panel. */
 export type DockSide = 'left' | 'right';
 
@@ -117,6 +120,10 @@ export function resolveTableRender(value?: string | null): TableRender {
   return value === 'dom' ? 'dom' : 'canvas';
 }
 
+export function resolveWindowChrome(value?: string | null): WindowChrome {
+  return value === 'native' ? 'native' : 'custom';
+}
+
 export type SettingState = {
   precision: number;
   /** Default rows per page for new data views and previews. */
@@ -147,6 +154,11 @@ export type SettingState = {
   debug?: string;
   /** UI language: follow system, or a fixed supported locale. */
   locale?: LocalePreference;
+  /**
+   * `custom` draws an in-app title bar with window controls and shortcuts.
+   * `native` restores the OS title bar.
+   */
+  window_chrome?: WindowChrome;
   /** Updater endpoint source: official GitHub or China mirror. */
   updater_source?: UpdaterSource;
   /** Sidebar dock layout: global rail side + optional per-panel overrides. */
@@ -240,6 +252,7 @@ export const defaultSettings: SettingState = {
   default_statement_split: false,
   auto_update: false,
   locale: 'system',
+  window_chrome: 'custom',
   updater_source: 'official',
   sidebar: defaultSidebarLayout,
   session_idle_ttl_minutes: DEFAULT_SESSION_IDLE_TTL_MINUTES,
@@ -519,6 +532,9 @@ export const useAutoUpdate = () => useSettingStore((s) => s.auto_update);
 
 export const useLocalePreference = () =>
   useSettingStore((s) => s.locale ?? defaultSettings.locale!);
+
+export const useWindowChromeSetting = () =>
+  useSettingStore((s) => resolveWindowChrome(s.window_chrome));
 
 export const useUpdaterSource = () =>
   useSettingStore(

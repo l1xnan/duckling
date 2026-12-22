@@ -14,7 +14,7 @@ name = "duckling_cli"
 path = "src/lib.rs"
 
 [dependencies]
-connector = { path = "../../connector" }
+connector = { path = "../connector" }
 anyhow = "1"
 clap = { version = "4", features = ["derive", "env"] }
 log = "0.4"

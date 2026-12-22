@@ -31,6 +31,9 @@ duckling --dialect folder --path ./data files
 
 # Network databases
 duckling --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
+duckling --url 'mariadb://root@127.0.0.1:3306/shop' tables
+duckling --url 'tidb://root@127.0.0.1:4000/app' tables
+duckling --url 'cockroachdb://root@127.0.0.1:26257/defaultdb' tables
 duckling --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
 ```
 

@@ -13,7 +13,7 @@ Duckling is a **Tauri 2** desktop app for browsing files/databases and running S
 | State | Zustand (persist) + Jotai; dual-write durable config via `@tauri-apps/plugin-store` |
 | i18n | **Lingui** (`en` source, `zh-CN`) |
 | Editor / grid | Monaco, VisActor VTable |
-| Backend | Rust workspace: `src-tauri` (Tauri commands) + `connector` (DB dialects) + `crates/cli` (shared by the `duckling` GUI/CLI/MCP binary) |
+| Backend | Rust workspace: `src-tauri` (Tauri commands) + `crates/connector` (DB dialects) + `crates/cli` (shared by the `duckling` GUI/CLI/MCP binary) |
 | Package manager | **pnpm only** (`pnpm-lock.yaml`) |
 
 ## Commands (always use these)
@@ -139,7 +139,7 @@ src/
   hotkeys/            # Registry + bindings
   locales/            # Lingui catalogs (.po)
 src-tauri/src/cmd/    # Tauri commands (app, db, secrets, …)
-connector/            # Rust DB connectors
+crates/connector/     # Rust DB connectors
 crates/cli/           # CLI/MCP implementation used by `duckling`
 tests/                # Vitest suite
 ```
@@ -149,7 +149,7 @@ tests/                # Vitest suite
 
 ## Rust conventions
 
-- Workspace members: `src-tauri`, `connector`, `crates/cli`.
+- Workspace members: `src-tauri`, `crates/connector`, `crates/cli`.
 - Prefer small, tested pure functions in `connector` for dialect SQL/behavior.
 - Log with existing `log` macros; do not print secrets.
 - Sanitize filenames/ids before writing under app data (see scratch / vault helpers).

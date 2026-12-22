@@ -20,7 +20,7 @@ pub struct ConnFlags {
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub url: Option<String>,
 
-  /// Dialect: duckdb, sqlite, mysql, postgres, clickhouse, file, folder, quack.
+  /// Dialect: duckdb, sqlite, mysql, mariadb, tidb, postgres, cockroachdb, clickhouse, file, folder, quack.
   #[arg(long, global = true, env = "DUCKLING_DIALECT")]
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub dialect: Option<String>,
@@ -289,7 +289,10 @@ pub fn apply_url(flags: &mut ConnFlags, raw: &str) -> anyhow::Result<()> {
   let scheme = parsed.scheme().to_ascii_lowercase();
   let dialect = match scheme.as_str() {
     "mysql" => "mysql",
+    "mariadb" => "mariadb",
+    "tidb" => "tidb",
     "postgres" | "postgresql" => "postgres",
+    "cockroach" | "cockroachdb" => "cockroachdb",
     "clickhouse" => "clickhouse",
     "quack" => "quack",
     other => anyhow::bail!("unsupported URL scheme '{other}'"),
@@ -322,8 +325,10 @@ pub fn apply_url(flags: &mut ConnFlags, raw: &str) -> anyhow::Result<()> {
 
 fn default_port(dialect: &str) -> &'static str {
   match dialect {
-    "mysql" => "3306",
+    "mysql" | "mariadb" => "3306",
+    "tidb" => "4000",
     "postgres" => "5432",
+    "cockroachdb" => "26257",
     "clickhouse" => "8123",
     _ => "",
   }
@@ -411,7 +416,10 @@ pub fn supported_dialects() -> Vec<&'static str> {
     "duckdb",
     "sqlite",
     "mysql",
+    "mariadb",
+    "tidb",
     "postgres",
+    "cockroachdb",
     "clickhouse",
     "file",
     "folder",
@@ -441,6 +449,21 @@ mod tests {
     assert_eq!(pg.username.as_deref(), Some("alice"));
     assert_eq!(pg.password.as_deref(), Some("secret"));
     assert_eq!(pg.database.as_deref(), Some("analytics"));
+
+    let mut maria = ConnFlags::default();
+    apply_url(&mut maria, "mariadb://root@127.0.0.1/shop").unwrap();
+    assert_eq!(maria.dialect.as_deref(), Some("mariadb"));
+    assert_eq!(maria.port.as_deref(), Some("3306"));
+
+    let mut tidb = ConnFlags::default();
+    apply_url(&mut tidb, "tidb://root@127.0.0.1/app").unwrap();
+    assert_eq!(tidb.dialect.as_deref(), Some("tidb"));
+    assert_eq!(tidb.port.as_deref(), Some("4000"));
+
+    let mut crdb = ConnFlags::default();
+    apply_url(&mut crdb, "cockroachdb://root@127.0.0.1/defaultdb").unwrap();
+    assert_eq!(crdb.dialect.as_deref(), Some("cockroachdb"));
+    assert_eq!(crdb.port.as_deref(), Some("26257"));
   }
 
   #[test]

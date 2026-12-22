@@ -106,9 +106,9 @@ msgstr "Accent foreground"
 #: src/pages/settings/SshProfilesForm.tsx:486
 #: src/pages/settings/SshProfilesForm.tsx:510
 #: src/pages/settings/SshProfilesForm.tsx:512
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1000
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1024
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1026
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1023
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1047
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1049
 msgid "Accept new keys"
 msgstr "Accept new keys"
 
@@ -121,7 +121,7 @@ msgstr "Add"
 msgid "Add column"
 msgstr "Add column"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1251
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1274
 msgid "Add data"
 msgstr "Add data"
 
@@ -142,7 +142,7 @@ msgstr "Add SQL select items with an alias, for example <0>a + 1 AS a1</0>. Filt
 msgid "Advanced copy"
 msgstr "Advanced copy"
 
-#: src/stores/setting.ts:580
+#: src/stores/setting.ts:596
 msgid "After operator"
 msgstr "After operator"
 
@@ -150,7 +150,7 @@ msgstr "After operator"
 msgid "All Files"
 msgstr "All Files"
 
-#: src/pages/settings/AppSetting.tsx:99
+#: src/pages/settings/AppSetting.tsx:103
 msgid "Appearance"
 msgstr "Appearance"
 
@@ -166,11 +166,11 @@ msgstr "Apply filter to WHERE"
 msgid "Are you absolutely sure?"
 msgstr "Are you absolutely sure?"
 
-#: src/pages/settings/AppSetting.tsx:1546
+#: src/pages/settings/AppSetting.tsx:1630
 msgid "Automatic updates"
 msgstr "Automatic updates"
 
-#: src/pages/settings/AppSetting.tsx:1217
+#: src/pages/settings/AppSetting.tsx:1301
 msgid "Available"
 msgstr "Available"
 
@@ -182,7 +182,7 @@ msgstr "Background"
 msgid "Base"
 msgstr "Base"
 
-#: src/stores/setting.ts:579
+#: src/stores/setting.ts:595
 msgid "Before operator"
 msgstr "Before operator"
 
@@ -207,7 +207,7 @@ msgid "Border & status"
 msgstr "Border & status"
 
 #: src/components/views/ExportDialog.tsx:276
-#: src/pages/settings/AppSetting.tsx:1190
+#: src/pages/settings/AppSetting.tsx:1274
 msgid "Browse"
 msgstr "Browse"
 
@@ -219,24 +219,24 @@ msgstr "Built-in"
 msgid "Calculate"
 msgstr "Calculate"
 
-#: src/pages/settings/AppSetting.tsx:1153
+#: src/pages/settings/AppSetting.tsx:1237
 msgid "Calls the external <0>sqlfmt</0> binary via Tauri."
 msgstr "Calls the external <0>sqlfmt</0> binary via Tauri."
 
-#: src/components/PageTabs.tsx:769
+#: src/components/PageTabs.tsx:771
 #: src/components/views/ComputedColumnsDialog.tsx:127
 #: src/components/views/ExportDialog.tsx:423
 #: src/components/views/MacroRunDialog.tsx:186
-#: src/pages/settings/AppSetting.tsx:511
-#: src/pages/settings/AppSetting.tsx:1317
-#: src/pages/settings/AppSetting.tsx:1617
-#: src/pages/settings/AppSetting.tsx:1744
+#: src/pages/settings/AppSetting.tsx:595
+#: src/pages/settings/AppSetting.tsx:1401
+#: src/pages/settings/AppSetting.tsx:1701
+#: src/pages/settings/AppSetting.tsx:1828
 #: src/pages/settings/EditorForm.tsx:289
 #: src/pages/settings/SshProfilesForm.tsx:537
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:150
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:282
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1255
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1278
 #: src/pages/sidebar/dialog/RenameDialog.tsx:61
 #: src/pages/sidebar/dialog/SearchDialog.tsx:69
 #: src/pages/sidebar/SqlCode.tsx:660
@@ -252,13 +252,13 @@ msgstr "Cannot find this tab in the database explorer"
 msgid "Cannot resolve table name from row"
 msgstr "Cannot resolve table name from row"
 
-#: src/pages/settings/AppSetting.tsx:325
-#: src/pages/settings/AppSetting.tsx:336
-#: src/pages/settings/AppSetting.tsx:337
+#: src/pages/settings/AppSetting.tsx:409
+#: src/pages/settings/AppSetting.tsx:420
+#: src/pages/settings/AppSetting.tsx:421
 msgid "Canvas (VTable)"
 msgstr "Canvas (VTable)"
 
-#: src/pages/settings/AppSetting.tsx:346
+#: src/pages/settings/AppSetting.tsx:430
 msgid "Canvas keeps the current grid. DOM uses a virtualized TanStack Table with the same paging, pinning, copy, and column actions."
 msgstr "Canvas keeps the current grid. DOM uses a virtualized TanStack Table with the same paging, pinning, copy, and column actions."
 
@@ -269,6 +269,10 @@ msgstr "Card"
 #: src/pages/settings/ColorThemePanel.tsx:55
 msgid "Card foreground"
 msgstr "Card foreground"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:195
+msgid "Cassandra"
+msgstr "Cassandra"
 
 #: src/components/views/ColumnProfileDialog.tsx:445
 msgid "Chart"
@@ -298,15 +302,15 @@ msgstr "Chart 5"
 msgid "Charts"
 msgstr "Charts"
 
-#: src/pages/settings/AppSetting.tsx:1201
+#: src/pages/settings/AppSetting.tsx:1285
 msgid "Check"
 msgstr "Check"
 
-#: src/pages/settings/AppSetting.tsx:1486
+#: src/pages/settings/AppSetting.tsx:1570
 msgid "Check for updates"
 msgstr "Check for updates"
 
-#: src/stores/setting.ts:104
+#: src/stores/setting.ts:107
 msgid "China Mirror"
 msgstr "China Mirror"
 
@@ -353,21 +357,22 @@ msgstr "Clear sort"
 msgid "Click a shortcut to record a new combination. Built-in editor and table shortcuts cannot be remapped here."
 msgstr "Click a shortcut to record a new combination. Built-in editor and table shortcuts cannot be remapped here."
 
-#: src/pages/settings/AppSetting.tsx:1474
+#: src/pages/settings/AppSetting.tsx:1558
 msgid "Click to update"
 msgstr "Click to update"
 
-#: src/stores/setting.ts:588
+#: src/stores/setting.ts:604
 msgid "ClickHouse"
 msgstr "ClickHouse"
 
 #: src/components/PageTabs.tsx:134
+#: src/components/TitleBar.tsx:145
 #: src/components/ui/sheet.tsx:75
 #: src/components/views/ValueViewer.tsx:330
 msgid "Close"
 msgstr "Close"
 
-#: src/pages/settings/AppSetting.tsx:467
+#: src/pages/settings/AppSetting.tsx:551
 msgid "Close idle database sessions (connection pools, SSH tunnels) after this many minutes. Use 0 to keep sessions until the app exits or the connection is removed."
 msgstr "Close idle database sessions (connection pools, SSH tunnels) after this many minutes. Use 0 to keep sessions until the app exits or the connection is removed."
 
@@ -379,7 +384,11 @@ msgstr "Close Other"
 msgid "Close tab"
 msgstr "Close tab"
 
-#: src/pages/sidebar/aside.tsx:184
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:190
+msgid "CockroachDB"
+msgstr "CockroachDB"
+
+#: src/pages/sidebar/aside.tsx:185
 #: src/pages/sidebar/SqlCode.tsx:514
 msgid "Code"
 msgstr "Code"
@@ -445,12 +454,17 @@ msgstr "Confirm deletion of table: <0>{0}</0>"
 msgid "Confirm password"
 msgstr "Confirm password"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:241
+#: src/components/TitleBar.tsx:233
+#: src/components/TitleBar.tsx:237
+msgid "Connect a database to open a SQL editor"
+msgstr "Connect a database to open a SQL editor"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:262
 msgid "Connection"
 msgstr "Connection"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:112
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1215
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1238
 msgid "Connection failed"
 msgstr "Connection failed"
 
@@ -465,7 +479,7 @@ msgid "Connection properties"
 msgstr "Connection properties"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:108
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1211
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1234
 msgid "Connection successful"
 msgstr "Connection successful"
 
@@ -573,7 +587,7 @@ msgstr "CSV / TSV options"
 msgid "CTE {cteName}"
 msgstr "CTE {cteName}"
 
-#: src/pages/settings/AppSetting.tsx:1447
+#: src/pages/settings/AppSetting.tsx:1531
 msgid "Current version: {version}"
 msgstr "Current version: {version}"
 
@@ -581,6 +595,16 @@ msgstr "Current version: {version}"
 #: src/pages/settings/HotkeysForm.tsx:222
 msgid "Custom"
 msgstr "Custom"
+
+#: src/pages/settings/AppSetting.tsx:318
+msgid "Custom draws the title bar in the app, with shortcuts and window buttons. Native restores the operating system title bar. The change applies immediately."
+msgstr "Custom draws the title bar in the app, with shortcuts and window buttons. Native restores the operating system title bar. The change applies immediately."
+
+#: src/pages/settings/AppSetting.tsx:297
+#: src/pages/settings/AppSetting.tsx:308
+#: src/pages/settings/AppSetting.tsx:309
+msgid "Custom title bar"
+msgstr "Custom title bar"
 
 #: src/pages/settings/ColorThemePanel.tsx:373
 msgid "Customize colors"
@@ -590,21 +614,25 @@ msgstr "Customize colors"
 msgid "Dark"
 msgstr "Dark"
 
+#: src/components/TitleBar.tsx:312
+msgid "Dark theme"
+msgstr "Dark theme"
+
 #: src/components/views/DataViewToolbar.tsx:195
 #: src/components/views/SchemaView.tsx:166
 msgid "Data Columns"
 msgstr "Data Columns"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:171
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:184
 msgid "Data Folder"
 msgstr "Data Folder"
 
-#: src/pages/settings/AppSetting.tsx:935
+#: src/pages/settings/AppSetting.tsx:1019
 msgid "Data type case"
 msgstr "Data type case"
 
-#: src/pages/sidebar/aside.tsx:182
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:373
+#: src/pages/sidebar/aside.tsx:183
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:396
 msgid "Database"
 msgstr "Database"
 
@@ -617,7 +645,7 @@ msgid "Database tree"
 msgstr "Database tree"
 
 #: src/components/custom/OpenAnythingDialog.tsx:46
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:250
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:271
 msgid "Databases"
 msgstr "Databases"
 
@@ -629,11 +657,11 @@ msgstr "DB sessions"
 msgid "DB setting"
 msgstr "DB setting"
 
-#: src/pages/settings/AppSetting.tsx:1587
+#: src/pages/settings/AppSetting.tsx:1671
 msgid "Debug"
 msgstr "Debug"
 
-#: src/pages/settings/AppSetting.tsx:374
+#: src/pages/settings/AppSetting.tsx:458
 msgid "Default page size"
 msgstr "Default page size"
 
@@ -670,7 +698,7 @@ msgstr "Delete temporary SQL"
 msgid "Delete temporary SQL?"
 msgstr "Delete temporary SQL?"
 
-#: src/pages/settings/AppSetting.tsx:1665
+#: src/pages/settings/AppSetting.tsx:1749
 msgid "Delim"
 msgstr "Delim"
 
@@ -678,7 +706,7 @@ msgstr "Delim"
 msgid "Delimiter"
 msgstr "Delimiter"
 
-#: src/pages/settings/AppSetting.tsx:1036
+#: src/pages/settings/AppSetting.tsx:1120
 msgid "Dense operators"
 msgstr "Dense operators"
 
@@ -686,7 +714,7 @@ msgstr "Dense operators"
 msgid "Describe table"
 msgstr "Describe table"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1074
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1097
 msgid "Deselect All"
 msgstr "Deselect All"
 
@@ -698,31 +726,31 @@ msgstr "Destructive"
 msgid "Destructive foreground"
 msgstr "Destructive foreground"
 
-#: src/pages/settings/AppSetting.tsx:106
+#: src/pages/settings/AppSetting.tsx:110
 msgid "Diagnostics"
 msgstr "Diagnostics"
 
-#: src/pages/settings/AppSetting.tsx:1273
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:265
+#: src/pages/settings/AppSetting.tsx:1357
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:286
 msgid "Dialect"
 msgstr "Dialect"
 
-#: src/pages/settings/AppSetting.tsx:691
+#: src/pages/settings/AppSetting.tsx:775
 msgid "Dialect still follows the active connection. Defaults match previous behavior."
 msgstr "Dialect still follows the active connection. Defaults match previous behavior."
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:416
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:427
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:428
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:439
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:450
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:451
 msgid "Disable"
 msgstr "Disable"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:513
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:536
 msgid "Disable SSL"
 msgstr "Disable SSL"
 
 #. placeholder {0}: update?.version
-#: src/pages/settings/AppSetting.tsx:1452
+#: src/pages/settings/AppSetting.tsx:1536
 msgid "Discover new version: {0}"
 msgstr "Discover new version: {0}"
 
@@ -730,13 +758,13 @@ msgstr "Discover new version: {0}"
 msgid "Distinct"
 msgstr "Distinct"
 
-#: src/pages/settings/AppSetting.tsx:326
-#: src/pages/settings/AppSetting.tsx:339
-#: src/pages/settings/AppSetting.tsx:340
+#: src/pages/settings/AppSetting.tsx:410
+#: src/pages/settings/AppSetting.tsx:423
+#: src/pages/settings/AppSetting.tsx:424
 msgid "DOM (TanStack Table)"
 msgstr "DOM (TanStack Table)"
 
-#: src/pages/settings/AppSetting.tsx:1461
+#: src/pages/settings/AppSetting.tsx:1545
 msgid "Downloading"
 msgstr "Downloading"
 
@@ -748,9 +776,9 @@ msgstr "Duckling"
 msgid "e.g. Production bastion"
 msgstr "e.g. Production bastion"
 
-#: src/components/PageTabs.tsx:649
+#: src/components/PageTabs.tsx:651
 #: src/hotkeys/registry.ts:163
-#: src/pages/settings/AppSetting.tsx:100
+#: src/pages/settings/AppSetting.tsx:104
 msgid "Editor"
 msgstr "Editor"
 
@@ -776,6 +804,10 @@ msgstr "elapsed time: {0}"
 msgid "elapsed: {elapsed}ms"
 msgstr "elapsed: {elapsed}ms"
 
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:196
+msgid "Elasticsearch"
+msgstr "Elasticsearch"
+
 #: src/pages/editor/index.tsx:367
 #: src/pages/editor/index.tsx:387
 #: src/pages/editor/index.tsx:449
@@ -786,7 +818,7 @@ msgstr "elapsed: {elapsed}ms"
 msgid "Empty SQL"
 msgstr "Empty SQL"
 
-#: src/pages/settings/AppSetting.tsx:421
+#: src/pages/settings/AppSetting.tsx:505
 msgid "Enable float precision display by default"
 msgstr "Enable float precision display by default"
 
@@ -794,7 +826,7 @@ msgstr "Enable float precision display by default"
 msgid "Enable sampling"
 msgstr "Enable sampling"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:653
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:676
 msgid "Enable SSH"
 msgstr "Enable SSH"
 
@@ -807,7 +839,7 @@ msgstr "Enable statement split by default"
 msgid "Equals"
 msgstr "Equals"
 
-#: src/pages/settings/AppSetting.tsx:1704
+#: src/pages/settings/AppSetting.tsx:1788
 msgid "Escape"
 msgstr "Escape"
 
@@ -888,11 +920,11 @@ msgstr "Exported connections with encrypted secrets"
 msgid "Exporting…"
 msgstr "Exporting…"
 
-#: src/pages/settings/AppSetting.tsx:731
+#: src/pages/settings/AppSetting.tsx:815
 msgid "Expression width"
 msgstr "Expression width"
 
-#: src/stores/setting.ts:556
+#: src/stores/setting.ts:572
 msgid "External sqlfmt CLI (dbt-oriented, via Tauri)"
 msgstr "External sqlfmt CLI (dbt-oriented, via Tauri)"
 
@@ -904,16 +936,20 @@ msgstr "Failed to clear memory log"
 msgid "Failed to open diagnostics folder"
 msgstr "Failed to open diagnostics folder"
 
-#: src/pages/settings/AppSetting.tsx:497
+#: src/pages/settings/AppSetting.tsx:581
 msgid "Failed to open settings folder: {message}"
 msgstr "Failed to open settings folder: {message}"
+
+#: src/components/TitleBar.tsx:249
+msgid "Failed to open SQL editor: {message}"
+msgstr "Failed to open SQL editor: {message}"
 
 #: src/pages/settings/DiagnosticsPanel.tsx:65
 msgid "Failed to read memory log"
 msgstr "Failed to read memory log"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:137
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1240
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1263
 msgid "Failed to refresh databases"
 msgstr "Failed to refresh databases"
 
@@ -930,7 +966,7 @@ msgid "Failed to save connection secrets"
 msgstr "Failed to save connection secrets"
 
 #: src/components/PageTabs.tsx:179
-#: src/pages/sidebar/aside.tsx:183
+#: src/pages/sidebar/aside.tsx:184
 #: src/pages/sidebar/Favorite.tsx:94
 msgid "Favorite"
 msgstr "Favorite"
@@ -970,7 +1006,7 @@ msgid "Flat view"
 msgstr "Flat view"
 
 #: src/components/views/DataViewToolbar.tsx:163
-#: src/pages/settings/AppSetting.tsx:360
+#: src/pages/settings/AppSetting.tsx:444
 msgid "Float precision"
 msgstr "Float precision"
 
@@ -978,15 +1014,15 @@ msgstr "Float precision"
 msgid "Fold nested fields"
 msgstr "Fold nested fields"
 
-#: src/pages/sidebar/aside.tsx:89
+#: src/pages/sidebar/aside.tsx:90
 msgid "Follow sidebar"
 msgstr "Follow sidebar"
 
-#: src/pages/settings/AppSetting.tsx:236
+#: src/pages/settings/AppSetting.tsx:274
 msgid "Follow the system language when available; otherwise fall back to English."
 msgstr "Follow the system language when available; otherwise fall back to English."
 
-#: src/pages/settings/AppSetting.tsx:308
+#: src/pages/settings/AppSetting.tsx:392
 msgid "Font size in pixels for the data table (8–32)."
 msgstr "Font size in pixels for the data table (8–32)."
 
@@ -1012,7 +1048,7 @@ msgstr "Format document"
 msgid "Format document ({0})"
 msgstr "Format document ({0})"
 
-#: src/pages/settings/AppSetting.tsx:424
+#: src/pages/settings/AppSetting.tsx:508
 msgid "Format float columns using Float precision above in new results. You can still toggle this per view from the toolbar."
 msgstr "Format float columns using Float precision above in new results. You can still toggle this per view from the toolbar."
 
@@ -1041,7 +1077,7 @@ msgstr "From @vars comment"
 msgid "From ~/.ssh/config"
 msgstr "From ~/.ssh/config"
 
-#: src/pages/settings/AppSetting.tsx:898
+#: src/pages/settings/AppSetting.tsx:982
 msgid "Function case"
 msgstr "Function case"
 
@@ -1049,19 +1085,19 @@ msgstr "Function case"
 msgid "General"
 msgstr "General"
 
-#: src/stores/setting.ts:546
+#: src/stores/setting.ts:562
 msgid "General-purpose SQL formatter"
 msgstr "General-purpose SQL formatter"
 
-#: src/stores/setting.ts:105
+#: src/stores/setting.ts:108
 msgid "gh-proxy.com mirror for mainland China"
 msgstr "gh-proxy.com mirror for mainland China"
 
-#: src/stores/setting.ts:98
+#: src/stores/setting.ts:101
 msgid "GitHub (Official)"
 msgstr "GitHub (Official)"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:532
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:555
 msgid "Glob"
 msgstr "Glob"
 
@@ -1084,7 +1120,7 @@ msgstr "Go to source"
 msgid "Greater than"
 msgstr "Greater than"
 
-#: src/pages/sidebar/aside.tsx:222
+#: src/pages/sidebar/aside.tsx:224
 msgid "Help"
 msgstr "Help"
 
@@ -1100,10 +1136,10 @@ msgstr "Hidden Column"
 
 #: src/pages/settings/SshProfilesForm.tsx:387
 #: src/pages/settings/SshProfilesForm.tsx:455
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:458
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:499
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:901
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:969
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:481
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:522
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:924
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:992
 msgid "Hide password"
 msgstr "Hide password"
 
@@ -1111,22 +1147,22 @@ msgstr "Hide password"
 msgid "High column cardinality may produce a very wide pivot: {parts}. Results are capped at {cap} groups."
 msgstr "High column cardinality may produce a very wide pivot: {parts}. Results are capped at {cap} groups."
 
-#: src/pages/sidebar/aside.tsx:185
+#: src/pages/sidebar/aside.tsx:186
 #: src/pages/sidebar/History.tsx:254
 msgid "History"
 msgstr "History"
 
 #: src/pages/settings/SshProfilesForm.tsx:328
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:341
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:364
 msgid "Host"
 msgstr "Host"
 
 #: src/pages/settings/SshProfilesForm.tsx:468
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:982
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1005
 msgid "Host key"
 msgstr "Host key"
 
-#: src/pages/settings/AppSetting.tsx:859
+#: src/pages/settings/AppSetting.tsx:943
 msgid "Identifier case"
 msgstr "Identifier case"
 
@@ -1150,7 +1186,7 @@ msgstr "Import connections from a Duckling export file. Existing connections are
 msgid "Import failed"
 msgstr "Import failed"
 
-#: src/pages/settings/AppSetting.tsx:104
+#: src/pages/settings/AppSetting.tsx:108
 msgid "Import/Export"
 msgstr "Import/Export"
 
@@ -1170,11 +1206,11 @@ msgstr "Include header row"
 msgid "Include passwords (encrypted)"
 msgstr "Include passwords (encrypted)"
 
-#: src/pages/settings/AppSetting.tsx:785
+#: src/pages/settings/AppSetting.tsx:869
 msgid "Indent style"
 msgstr "Indent style"
 
-#: src/pages/settings/AppSetting.tsx:1017
+#: src/pages/settings/AppSetting.tsx:1101
 msgid "Indent with tabs instead of spaces"
 msgstr "Indent with tabs instead of spaces"
 
@@ -1190,7 +1226,7 @@ msgstr "Insert @vars template"
 msgid "Inserted @vars template"
 msgstr "Inserted @vars template"
 
-#: src/pages/settings/AppSetting.tsx:1206
+#: src/pages/settings/AppSetting.tsx:1290
 msgid "Install with <0>uv tool install shandy-sqlfmt</0> or set the full path to the <1>sqlfmt</1> binary."
 msgstr "Install with <0>uv tool install shandy-sqlfmt</0> or set the full path to the <1>sqlfmt</1> binary."
 
@@ -1198,11 +1234,11 @@ msgstr "Install with <0>uv tool install shandy-sqlfmt</0> or set the full path t
 msgid "Interval"
 msgstr "Interval"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1087
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1110
 msgid "Invert"
 msgstr "Invert"
 
-#: src/pages/settings/AppSetting.tsx:1391
+#: src/pages/settings/AppSetting.tsx:1475
 msgid "It's the latest version"
 msgstr "It's the latest version"
 
@@ -1210,27 +1246,27 @@ msgstr "It's the latest version"
 msgid "JSON options"
 msgstr "JSON options"
 
-#: src/pages/settings/AppSetting.tsx:1129
+#: src/pages/settings/AppSetting.tsx:1213
 msgid "Keep unparseable statements as raw text instead of failing"
 msgstr "Keep unparseable statements as raw text instead of failing"
 
 #: src/pages/settings/SshProfilesForm.tsx:442
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:958
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:981
 msgid "Key Passphrase"
 msgstr "Key Passphrase"
 
 #: src/hotkeys/HotkeysHelpDialog.tsx:43
 #: src/hotkeys/registry.ts:62
-#: src/pages/settings/AppSetting.tsx:102
+#: src/pages/settings/AppSetting.tsx:106
 #: src/pages/settings/HotkeysForm.tsx:68
 msgid "Keyboard shortcuts"
 msgstr "Keyboard shortcuts"
 
-#: src/pages/settings/AppSetting.tsx:822
+#: src/pages/settings/AppSetting.tsx:906
 msgid "Keyword case"
 msgstr "Keyword case"
 
-#: src/pages/settings/AppSetting.tsx:213
+#: src/pages/settings/AppSetting.tsx:251
 msgid "Language"
 msgstr "Language"
 
@@ -1240,15 +1276,15 @@ msgstr "Leave empty for plain exports"
 
 #: src/pages/settings/SshProfilesForm.tsx:382
 #: src/pages/settings/SshProfilesForm.tsx:450
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:454
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:495
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:897
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:965
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:477
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:518
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:920
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:988
 msgid "Leave empty to keep current"
 msgstr "Leave empty to keep current"
 
-#: src/pages/sidebar/aside.tsx:91
-#: src/pages/sidebar/aside.tsx:244
+#: src/pages/sidebar/aside.tsx:92
+#: src/pages/sidebar/aside.tsx:252
 msgid "Left"
 msgstr "Left"
 
@@ -1261,6 +1297,10 @@ msgstr "Less than"
 msgid "Light"
 msgstr "Light"
 
+#: src/components/TitleBar.tsx:312
+msgid "Light theme"
+msgstr "Light theme"
+
 #: src/components/tables/CanvasTable.tsx:129
 #: src/components/tables/TanStackDataTable.tsx:830
 msgid "LIKE"
@@ -1270,11 +1310,11 @@ msgstr "LIKE"
 msgid "limit 500"
 msgstr "limit 500"
 
-#: src/pages/settings/AppSetting.tsx:1240
+#: src/pages/settings/AppSetting.tsx:1324
 msgid "Line length"
 msgstr "Line length"
 
-#: src/pages/settings/AppSetting.tsx:758
+#: src/pages/settings/AppSetting.tsx:842
 msgid "Lines between queries"
 msgstr "Lines between queries"
 
@@ -1307,15 +1347,15 @@ msgstr "Loading"
 msgid "Loading fonts..."
 msgstr "Loading fonts..."
 
-#: src/pages/settings/AppSetting.tsx:972
+#: src/pages/settings/AppSetting.tsx:1056
 msgid "Logical operator newline"
 msgstr "Logical operator newline"
 
-#: src/stores/setting.ts:562
+#: src/stores/setting.ts:578
 msgid "Lower"
 msgstr "Lower"
 
-#: src/pages/settings/AppSetting.tsx:249
+#: src/pages/settings/AppSetting.tsx:333
 msgid "Main Font Family"
 msgstr "Main Font Family"
 
@@ -1323,24 +1363,28 @@ msgstr "Main Font Family"
 msgid "Main tabs"
 msgstr "Main tabs"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:745
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:768
 msgid "Manage reusable tunnels in Settings → SSH Profiles."
 msgstr "Manage reusable tunnels in Settings → SSH Profiles."
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:704
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:724
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:726
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:727
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:747
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:749
 msgid "Manual configuration"
 msgstr "Manual configuration"
 
 #: src/pages/settings/SshProfilesForm.tsx:282
 #: src/pages/settings/SshProfilesForm.tsx:300
 #: src/pages/settings/SshProfilesForm.tsx:302
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:791
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:809
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:811
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:814
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:832
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:834
 msgid "Manual Input"
 msgstr "Manual Input"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:187
+msgid "MariaDB"
+msgstr "MariaDB"
 
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:232
 msgid "Master password"
@@ -1354,9 +1398,13 @@ msgstr "Master password (if file is encrypted)"
 msgid "Max"
 msgstr "Max"
 
-#: src/pages/settings/AppSetting.tsx:1095
+#: src/pages/settings/AppSetting.tsx:1179
 msgid "Max line length"
 msgstr "Max line length"
+
+#: src/components/TitleBar.tsx:137
+msgid "Maximize"
+msgstr "Maximize"
 
 #: src/components/views/PivotWorkbench.tsx:561
 msgid "Measures"
@@ -1373,6 +1421,14 @@ msgstr "Memory log cleared"
 #: src/components/views/ColumnProfileDialog.tsx:397
 msgid "Min"
 msgstr "Min"
+
+#: src/components/TitleBar.tsx:129
+msgid "Minimize"
+msgstr "Minimize"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:193
+msgid "MongoDB"
+msgstr "MongoDB"
 
 #: src/pages/sidebar/SideToolbar.tsx:153
 msgid "More actions"
@@ -1418,22 +1474,32 @@ msgstr "Muted foreground"
 msgid "N/A"
 msgstr "N/A"
 
-#: src/components/PageTabs.tsx:758
+#: src/components/PageTabs.tsx:760
 #: src/pages/settings/SshProfilesForm.tsx:244
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:317
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:342
 #: src/pages/sidebar/dialog/RenameDialog.tsx:51
 msgid "Name"
 msgstr "Name"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1249
+#: src/pages/settings/AppSetting.tsx:298
+#: src/pages/settings/AppSetting.tsx:311
+#: src/pages/settings/AppSetting.tsx:312
+msgid "Native title bar"
+msgstr "Native title bar"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1272
 msgid "New Connection"
 msgstr "New Connection"
 
-#: src/pages/settings/AppSetting.tsx:1724
+#: src/pages/settings/AppSetting.tsx:1808
 msgid "New line"
 msgstr "New line"
 
-#: src/pages/settings/AppSetting.tsx:1058
+#: src/components/TitleBar.tsx:232
+msgid "New SQL editor ({editorShortcut})"
+msgstr "New SQL editor ({editorShortcut})"
+
+#: src/pages/settings/AppSetting.tsx:1142
 msgid "Newline before semicolon"
 msgstr "Newline before semicolon"
 
@@ -1445,7 +1511,7 @@ msgstr "No connections to export"
 msgid "No data"
 msgstr "No data"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1140
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1163
 msgid "No databases available. Click refresh to fetch."
 msgstr "No databases available. Click refresh to fetch."
 
@@ -1508,7 +1574,7 @@ msgstr "No SQL to export"
 msgid "No SSH profiles yet."
 msgstr "No SSH profiles yet."
 
-#: src/components/PageTabs.tsx:481
+#: src/components/PageTabs.tsx:482
 msgid "No tabs in this pane"
 msgstr "No tabs in this pane"
 
@@ -1520,7 +1586,7 @@ msgstr "No template variables found"
 msgid "None"
 msgstr "None"
 
-#: src/pages/settings/AppSetting.tsx:1223
+#: src/pages/settings/AppSetting.tsx:1307
 msgid "Not available"
 msgstr "Not available"
 
@@ -1556,17 +1622,17 @@ msgstr "Nulls"
 msgid "of {total}"
 msgstr "of {total}"
 
-#: src/stores/setting.ts:99
+#: src/stores/setting.ts:102
 msgid "Official GitHub Releases endpoint"
 msgstr "Official GitHub Releases endpoint"
 
-#: src/pages/settings/AppSetting.tsx:1529
+#: src/pages/settings/AppSetting.tsx:1613
 msgid "Official uses GitHub Releases. China Mirror goes through gh-proxy.com for better connectivity in mainland China."
 msgstr "Official uses GitHub Releases. China Mirror goes through gh-proxy.com for better connectivity in mainland China."
 
-#: src/components/PageTabs.tsx:772
+#: src/components/PageTabs.tsx:774
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:162
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1265
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1288
 #: src/pages/sidebar/dialog/RenameDialog.tsx:64
 #: src/pages/sidebar/dialog/SearchDialog.tsx:71
 msgid "Ok"
@@ -1580,11 +1646,11 @@ msgstr "One value per line"
 msgid "One value per line. Multiple lines run the query once per value (cartesian product when several variables have multiple values)."
 msgstr "One value per line. Multiple lines run the query once per value (cartesian product when several variables have multiple values)."
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1099
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1122
 msgid "Only selected databases will be shown in the sidebar"
 msgstr "Only selected databases will be shown in the sidebar"
 
-#: src/pages/settings/AppSetting.tsx:1606
+#: src/pages/settings/AppSetting.tsx:1690
 msgid "Open"
 msgstr "Open"
 
@@ -1593,15 +1659,16 @@ msgstr "Open"
 msgid "Open anything"
 msgstr "Open anything"
 
+#: src/components/TitleBar.tsx:293
 #: src/pages/sidebar/SideToolbar.tsx:107
 msgid "Open anything ({openAnythingShortcut})"
 msgstr "Open anything ({openAnythingShortcut})"
 
-#: src/pages/settings/AppSetting.tsx:1590
+#: src/pages/settings/AppSetting.tsx:1674
 msgid "Open developer debugging page"
 msgstr "Open developer debugging page"
 
-#: src/pages/settings/AppSetting.tsx:502
+#: src/pages/settings/AppSetting.tsx:586
 #: src/pages/settings/DiagnosticsPanel.tsx:201
 msgid "Open folder"
 msgstr "Open folder"
@@ -1641,7 +1708,7 @@ msgstr "Open SQL folder"
 msgid "Open table"
 msgstr "Open table"
 
-#: src/pages/settings/AppSetting.tsx:482
+#: src/pages/settings/AppSetting.tsx:566
 msgid "Open the local folder that stores app settings (settings.json)."
 msgstr "Open the local folder that stores app settings (settings.json)."
 
@@ -1649,7 +1716,7 @@ msgstr "Open the local folder that stores app settings (settings.json)."
 msgid "overrides active"
 msgstr "overrides active"
 
-#: src/pages/settings/AppSetting.tsx:1039
+#: src/pages/settings/AppSetting.tsx:1123
 msgid "Pack operators without spaces"
 msgstr "Pack operators without spaces"
 
@@ -1661,12 +1728,12 @@ msgstr "pagination"
 msgid "Parquet options"
 msgstr "Parquet options"
 
-#: src/pages/settings/AppSetting.tsx:1259
+#: src/pages/settings/AppSetting.tsx:1343
 msgid "Passed as <0>--line-length</0> (default 88)"
 msgstr "Passed as <0>--line-length</0> (default 88)"
 
 #: src/pages/settings/SshProfilesForm.tsx:374
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:447
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:470
 msgid "Password"
 msgstr "Password"
 
@@ -1682,7 +1749,7 @@ msgstr "Password is required to import encrypted secrets"
 msgid "Passwords do not match"
 msgstr "Passwords do not match"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:557
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:580
 msgid "Path"
 msgstr "Path"
 
@@ -1704,7 +1771,7 @@ msgstr "Pin to left"
 msgid "Pin to right"
 msgstr "Pin to right"
 
-#: src/components/PageTabs.tsx:661
+#: src/components/PageTabs.tsx:663
 #: src/components/views/PivotDialog.tsx:94
 msgid "Pivot"
 msgstr "Pivot"
@@ -1729,11 +1796,11 @@ msgstr "Pivot: {label}"
 msgid "Pivot: query"
 msgstr "Pivot: query"
 
-#: src/pages/settings/AppSetting.tsx:1061
+#: src/pages/settings/AppSetting.tsx:1145
 msgid "Place `;` on its own line"
 msgstr "Place `;` on its own line"
 
-#: src/stores/setting.ts:587
+#: src/stores/setting.ts:603
 msgid "Polyglot (default)"
 msgstr "Polyglot (default)"
 
@@ -1746,15 +1813,15 @@ msgid "Popover foreground"
 msgstr "Popover foreground"
 
 #: src/pages/settings/SshProfilesForm.tsx:343
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:357
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:380
 msgid "Port"
 msgstr "Port"
 
-#: src/pages/settings/AppSetting.tsx:1114
+#: src/pages/settings/AppSetting.tsx:1198
 msgid "Preferred maximum output width in display columns."
 msgstr "Preferred maximum output width in display columns."
 
-#: src/stores/setting.ts:563
+#: src/stores/setting.ts:579
 msgid "Preserve"
 msgstr "Preserve"
 
@@ -1772,7 +1839,7 @@ msgid "Primary foreground"
 msgstr "Primary foreground"
 
 #: src/pages/settings/SshProfilesForm.tsx:400
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:914
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:937
 msgid "Private Key"
 msgstr "Private Key"
 
@@ -1784,11 +1851,11 @@ msgstr "Properties"
 msgid "Protect secrets with a master password. Without this option, passwords are not exported."
 msgstr "Protect secrets with a master password. Without this option, passwords are not exported."
 
-#: src/pages/settings/AppSetting.tsx:1570
+#: src/pages/settings/AppSetting.tsx:1654
 msgid "Proxy"
 msgstr "Proxy"
 
-#: src/components/PageTabs.tsx:659
+#: src/components/PageTabs.tsx:661
 msgid "Query"
 msgstr "Query"
 
@@ -1804,7 +1871,7 @@ msgid "Query failed"
 msgstr "Query failed"
 
 #: src/components/views/ExportDialog.tsx:311
-#: src/pages/settings/AppSetting.tsx:1685
+#: src/pages/settings/AppSetting.tsx:1769
 msgid "Quote"
 msgstr "Quote"
 
@@ -1816,7 +1883,7 @@ msgstr "Raw"
 msgid "Raw(JSON)"
 msgstr "Raw(JSON)"
 
-#: src/pages/settings/AppSetting.tsx:1646
+#: src/pages/settings/AppSetting.tsx:1730
 msgid "Read csv file parameters, see: <0>csv parameters</0>"
 msgstr "Read csv file parameters, see: <0>csv parameters</0>"
 
@@ -1851,9 +1918,13 @@ msgstr "Recent WHERE clauses"
 msgid "Record"
 msgstr "Record"
 
-#: src/pages/settings/AppSetting.tsx:1126
+#: src/pages/settings/AppSetting.tsx:1210
 msgid "Recover on parse errors"
 msgstr "Recover on parse errors"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:194
+msgid "Redis"
+msgstr "Redis"
 
 #: src/pages/settings/EditorForm.tsx:273
 msgid "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
@@ -1867,11 +1938,11 @@ msgstr "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 msgid "Refresh"
 msgstr "Refresh"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:611
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:634
 msgid "Refresh (min)"
 msgstr "Refresh (min)"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1091
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1114
 msgid "Refresh database list"
 msgstr "Refresh database list"
 
@@ -1893,7 +1964,7 @@ msgid "Remove measure"
 msgstr "Remove measure"
 
 #: src/components/PageTabs.tsx:249
-#: src/components/PageTabs.tsx:749
+#: src/components/PageTabs.tsx:751
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:123
 #: src/pages/sidebar/dialog/RenameDialog.tsx:42
 msgid "Rename"
@@ -1903,9 +1974,9 @@ msgstr "Rename"
 msgid "Rename connection"
 msgstr "Rename connection"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:417
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:430
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:431
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:440
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:453
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:454
 msgid "Require"
 msgstr "Require"
 
@@ -1917,7 +1988,7 @@ msgstr "Reset all"
 msgid "Reset all overrides"
 msgstr "Reset all overrides"
 
-#: src/pages/sidebar/aside.tsx:256
+#: src/pages/sidebar/aside.tsx:264
 msgid "Reset panel positions"
 msgstr "Reset panel positions"
 
@@ -1928,6 +1999,10 @@ msgstr "Reset this mode"
 #: src/pages/settings/HotkeysForm.tsx:235
 msgid "Reset to default"
 msgstr "Reset to default"
+
+#: src/components/TitleBar.tsx:137
+msgid "Restore"
+msgstr "Restore"
 
 #: src/pages/editor/index.tsx:518
 msgid "Result · {label}"
@@ -1957,8 +2032,8 @@ msgstr "Reveal current tab"
 msgid "Reveal in sidebar"
 msgstr "Reveal in sidebar"
 
-#: src/pages/sidebar/aside.tsx:92
-#: src/pages/sidebar/aside.tsx:246
+#: src/pages/sidebar/aside.tsx:93
+#: src/pages/sidebar/aside.tsx:254
 msgid "Right"
 msgstr "Right"
 
@@ -1970,7 +2045,7 @@ msgstr "Right align tab text"
 msgid "Ring"
 msgstr "Ring"
 
-#: src/pages/settings/AppSetting.tsx:1084
+#: src/pages/settings/AppSetting.tsx:1168
 msgid "River-alignment style; dialect follows the active connection."
 msgstr "River-alignment style; dialect follows the active connection."
 
@@ -1979,7 +2054,7 @@ msgstr "River-alignment style; dialect follows the active connection."
 msgid "Rows"
 msgstr "Rows"
 
-#: src/pages/settings/AppSetting.tsx:406
+#: src/pages/settings/AppSetting.tsx:490
 msgid "Rows per page for newly opened data views and preview dialogs."
 msgstr "Rows per page for newly opened data views and preview dialogs."
 
@@ -2065,7 +2140,7 @@ msgid "Saved"
 msgstr "Saved"
 
 #: src/components/custom/search.tsx:50
-#: src/components/PageTabs.tsx:647
+#: src/components/PageTabs.tsx:649
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:283
 msgid "Search"
 msgstr "Search"
@@ -2074,9 +2149,13 @@ msgstr "Search"
 msgid "Search databases, tables, favorites, and SQL files"
 msgstr "Search databases, tables, favorites, and SQL files"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1102
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1125
 msgid "Search databases..."
 msgstr "Search databases..."
+
+#: src/components/TitleBar.tsx:339
+msgid "Search Duckling"
+msgstr "Search Duckling"
 
 #: src/pages/sidebar/SqlCode.tsx:541
 #: src/pages/sidebar/SqlCode.tsx:544
@@ -2092,7 +2171,7 @@ msgstr "Search file names only"
 msgid "Search history…"
 msgstr "Search history…"
 
-#: src/pages/settings/AppSetting.tsx:257
+#: src/pages/settings/AppSetting.tsx:341
 msgid "Search installed fonts, or type any font name / CSS stack and choose Use."
 msgstr "Search installed fonts, or type any font name / CSS stack and choose Use."
 
@@ -2100,8 +2179,8 @@ msgstr "Search installed fonts, or type any font name / CSS stack and choose Use
 msgid "Search or type a font name..."
 msgstr "Search or type a font name..."
 
-#: src/pages/settings/AppSetting.tsx:254
-#: src/pages/settings/AppSetting.tsx:275
+#: src/pages/settings/AppSetting.tsx:338
+#: src/pages/settings/AppSetting.tsx:359
 #: src/pages/settings/EditorForm.tsx:96
 msgid "Search system fonts"
 msgstr "Search system fonts"
@@ -2111,7 +2190,7 @@ msgstr "Search system fonts"
 msgid "Search: {0}"
 msgstr "Search: {0}"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:561
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:584
 msgid "Search..."
 msgstr "Search..."
 
@@ -2124,18 +2203,18 @@ msgid "Secondary foreground"
 msgstr "Secondary foreground"
 
 #: src/pages/settings/SshProfilesForm.tsx:428
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:563
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:576
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:944
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:586
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:599
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:967
 msgid "Select"
 msgstr "Select"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:288
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:313
 msgid "Select a dialect"
 msgstr "Select a dialect"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:102
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1198
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1221
 msgid "Select a dialect first"
 msgstr "Select a dialect first"
 
@@ -2143,15 +2222,15 @@ msgstr "Select a dialect first"
 msgid "Select a font"
 msgstr "Select a font"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:716
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:739
 msgid "Select a saved SSH profile"
 msgstr "Select a saved SSH profile"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1065
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1088
 msgid "Select All"
 msgstr "Select All"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1055
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1078
 msgid "Select databases to display"
 msgstr "Select databases to display"
 
@@ -2161,15 +2240,15 @@ msgid "Select editor theme"
 msgstr "Select editor theme"
 
 #: src/pages/settings/SshProfilesForm.tsx:292
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:801
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:824
 msgid "Select from ~/.ssh/config"
 msgstr "Select from ~/.ssh/config"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:924
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:947
 msgid "Select private key"
 msgstr "Select private key"
 
-#: src/pages/settings/AppSetting.tsx:657
+#: src/pages/settings/AppSetting.tsx:741
 msgid "Select SQL formatter"
 msgstr "Select SQL formatter"
 
@@ -2181,23 +2260,28 @@ msgstr "Selection"
 msgid "Session"
 msgstr "Session"
 
-#: src/pages/settings/AppSetting.tsx:446
+#: src/pages/settings/AppSetting.tsx:530
 msgid "Session idle timeout (minutes)"
 msgstr "Session idle timeout (minutes)"
 
-#: src/pages/settings/AppSetting.tsx:1730
+#: src/pages/settings/AppSetting.tsx:1814
 msgid "Set the new line character(s) in the file. Options are '\\r','\\n', or '\\r\\n'."
 msgstr "Set the new line character(s) in the file. Options are '\\r','\\n', or '\\r\\n'."
 
-#: src/pages/settings/AppSetting.tsx:123
+#: src/pages/settings/AppSetting.tsx:134
 msgid "Setting"
 msgstr "Setting"
 
-#: src/pages/settings/AppSetting.tsx:479
+#: src/components/TitleBar.tsx:324
+#: src/pages/sidebar/aside.tsx:234
+msgid "Settings"
+msgstr "Settings"
+
+#: src/pages/settings/AppSetting.tsx:563
 msgid "Settings folder"
 msgstr "Settings folder"
 
-#: src/pages/settings/AppSetting.tsx:1150
+#: src/pages/settings/AppSetting.tsx:1234
 msgid "shandy-sqlfmt options"
 msgstr "shandy-sqlfmt options"
 
@@ -2232,27 +2316,27 @@ msgstr "Show a run icon in the gutter at the start of each SQL statement."
 msgid "Show as"
 msgstr "Show as"
 
-#: src/components/PageTabs.tsx:657
+#: src/components/PageTabs.tsx:659
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:254
 msgid "Show columns"
 msgstr "Show columns"
 
-#: src/components/PageTabs.tsx:655
+#: src/components/PageTabs.tsx:657
 #: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:49
 msgid "Show Database"
 msgstr "Show Database"
 
-#: src/components/PageTabs.tsx:654
+#: src/components/PageTabs.tsx:656
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:265
 msgid "Show file list"
 msgstr "Show file list"
 
 #: src/pages/settings/SshProfilesForm.tsx:386
 #: src/pages/settings/SshProfilesForm.tsx:454
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:457
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:498
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:900
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:968
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:480
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:521
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:923
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:991
 msgid "Show password"
 msgstr "Show password"
 
@@ -2292,7 +2376,7 @@ msgstr "Sidebar border"
 msgid "Sidebar foreground"
 msgstr "Sidebar foreground"
 
-#: src/pages/sidebar/aside.tsx:243
+#: src/pages/sidebar/aside.tsx:251
 msgid "Sidebar position"
 msgstr "Sidebar position"
 
@@ -2308,7 +2392,7 @@ msgstr "Sidebar primary foreground"
 msgid "Sidebar ring"
 msgstr "Sidebar ring"
 
-#: src/stores/setting.ts:551
+#: src/stores/setting.ts:567
 msgid "Simon Holywell's sqlstyle.guide (river alignment)"
 msgstr "Simon Holywell's sqlstyle.guide (river alignment)"
 
@@ -2316,7 +2400,7 @@ msgstr "Simon Holywell's sqlstyle.guide (river alignment)"
 msgid "Soft-closed editors"
 msgstr "Soft-closed editors"
 
-#: src/pages/settings/AppSetting.tsx:105
+#: src/pages/settings/AppSetting.tsx:109
 msgid "Software Update"
 msgstr "Software Update"
 
@@ -2324,8 +2408,8 @@ msgstr "Software Update"
 msgid "Some shortcuts share the same keys within a scope. Resolve conflicts by reassigning one of them."
 msgstr "Some shortcuts share the same keys within a scope. Resolve conflicts by reassigning one of them."
 
-#: src/components/PageTabs.tsx:500
-#: src/components/PageTabs.tsx:519
+#: src/components/PageTabs.tsx:501
+#: src/components/PageTabs.tsx:520
 #: src/components/views/ValueViewer.tsx:384
 msgid "Something went wrong"
 msgstr "Something went wrong"
@@ -2340,15 +2424,15 @@ msgstr "Sort ascending"
 msgid "Sort descending"
 msgstr "Sort descending"
 
-#: src/pages/settings/AppSetting.tsx:1691
+#: src/pages/settings/AppSetting.tsx:1775
 msgid "Specifies the quoting string to be used when a data value is quoted."
 msgstr "Specifies the quoting string to be used when a data value is quoted."
 
-#: src/pages/settings/AppSetting.tsx:1671
+#: src/pages/settings/AppSetting.tsx:1755
 msgid "Specifies the string that separates columns within each row (line) of the file."
 msgstr "Specifies the string that separates columns within each row (line) of the file."
 
-#: src/pages/settings/AppSetting.tsx:1710
+#: src/pages/settings/AppSetting.tsx:1794
 msgid "Specifies the string that should appear before a data character sequence that matches the quote value."
 msgstr "Specifies the string that should appear before a data character sequence that matches the quote value."
 
@@ -2378,35 +2462,39 @@ msgstr "SQL Editor"
 msgid "SQL files"
 msgstr "SQL files"
 
-#: src/pages/settings/AppSetting.tsx:645
+#: src/pages/settings/AppSetting.tsx:729
 msgid "SQL Formatter Engine"
 msgstr "SQL Formatter Engine"
 
-#: src/pages/settings/AppSetting.tsx:103
+#: src/pages/settings/AppSetting.tsx:107
 msgid "SQL Formatting"
 msgstr "SQL Formatting"
 
-#: src/pages/settings/AppSetting.tsx:688
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:192
+msgid "SQL Server"
+msgstr "SQL Server"
+
+#: src/pages/settings/AppSetting.tsx:772
 msgid "sql-formatter options"
 msgstr "sql-formatter options"
 
-#: src/pages/settings/AppSetting.tsx:1171
+#: src/pages/settings/AppSetting.tsx:1255
 msgid "sqlfmt (from PATH) or absolute path"
 msgstr "sqlfmt (from PATH) or absolute path"
 
-#: src/pages/settings/AppSetting.tsx:1165
+#: src/pages/settings/AppSetting.tsx:1249
 msgid "sqlfmt Executable"
 msgstr "sqlfmt Executable"
 
-#: src/pages/settings/AppSetting.tsx:1081
+#: src/pages/settings/AppSetting.tsx:1165
 msgid "sqlriver options"
 msgstr "sqlriver options"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:771
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:794
 msgid "SSH Config"
 msgstr "SSH Config"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:836
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:859
 msgid "SSH Host"
 msgstr "SSH Host"
 
@@ -2414,15 +2502,15 @@ msgstr "SSH Host"
 msgid "SSH host and username are required"
 msgstr "SSH host and username are required"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:890
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:913
 msgid "SSH Password"
 msgstr "SSH Password"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:855
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:878
 msgid "SSH Port"
 msgstr "SSH Port"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:673
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:696
 msgid "SSH Profile"
 msgstr "SSH Profile"
 
@@ -2438,11 +2526,11 @@ msgstr "SSH profile deleted"
 msgid "SSH profile updated"
 msgstr "SSH profile updated"
 
-#: src/pages/settings/AppSetting.tsx:101
+#: src/pages/settings/AppSetting.tsx:105
 msgid "SSH Profiles"
 msgstr "SSH Profiles"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:245
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:266
 msgid "SSH Tunnel"
 msgstr "SSH Tunnel"
 
@@ -2450,15 +2538,15 @@ msgstr "SSH Tunnel"
 msgid "SSH Tunnel Profiles"
 msgstr "SSH Tunnel Profiles"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:875
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:898
 msgid "SSH User"
 msgstr "SSH User"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:402
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:425
 msgid "SSL"
 msgstr "SSL"
 
-#: src/stores/setting.ts:570
+#: src/stores/setting.ts:586
 msgid "Standard"
 msgstr "Standard"
 
@@ -2487,34 +2575,34 @@ msgstr "Stop query"
 #: src/pages/settings/SshProfilesForm.tsx:490
 #: src/pages/settings/SshProfilesForm.tsx:516
 #: src/pages/settings/SshProfilesForm.tsx:518
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1004
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1030
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1032
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1027
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1053
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1055
 msgid "Strict (known_hosts)"
 msgstr "Strict (known_hosts)"
 
-#: src/pages/settings/AppSetting.tsx:176
+#: src/pages/settings/AppSetting.tsx:205
 msgid "System"
 msgstr "System"
 
-#: src/pages/settings/AppSetting.tsx:704
+#: src/pages/settings/AppSetting.tsx:788
 msgid "Tab width"
 msgstr "Tab width"
 
-#: src/components/PageTabs.tsx:651
+#: src/components/PageTabs.tsx:653
 #: src/components/views/ColumnProfileDialog.tsx:442
 msgid "Table"
 msgstr "Table"
 
-#: src/pages/settings/AppSetting.tsx:270
+#: src/pages/settings/AppSetting.tsx:354
 msgid "Table Font Family"
 msgstr "Table Font Family"
 
-#: src/pages/settings/AppSetting.tsx:289
+#: src/pages/settings/AppSetting.tsx:373
 msgid "Table Font Size"
 msgstr "Table Font Size"
 
-#: src/pages/settings/AppSetting.tsx:319
+#: src/pages/settings/AppSetting.tsx:403
 msgid "Table renderer"
 msgstr "Table renderer"
 
@@ -2523,16 +2611,16 @@ msgid "Tables"
 msgstr "Tables"
 
 #: src/hotkeys/registry.ts:164
-#: src/pages/sidebar/aside.tsx:186
+#: src/pages/sidebar/aside.tsx:187
 #: src/pages/sidebar/VerticalTabs.tsx:570
 msgid "Tabs"
 msgstr "Tabs"
 
-#: src/stores/setting.ts:571
+#: src/stores/setting.ts:587
 msgid "Tabular left"
 msgstr "Tabular left"
 
-#: src/stores/setting.ts:572
+#: src/stores/setting.ts:588
 msgid "Tabular right"
 msgstr "Tabular right"
 
@@ -2545,12 +2633,12 @@ msgid "Temporary queries"
 msgstr "Temporary queries"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1262
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1285
 msgid "Test Connection"
 msgstr "Test Connection"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1262
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1285
 msgid "Testing…"
 msgstr "Testing…"
 
@@ -2567,6 +2655,10 @@ msgstr "This will permanently delete temporary SQL \"{pendingDisplayName}\". Thi
 msgid "This will run {0} queries. Continue?"
 msgstr "This will run {0} queries. Continue?"
 
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:188
+msgid "TiDB"
+msgstr "TiDB"
+
 #: src/pages/settings/DiagnosticsPanel.tsx:281
 msgid "Time"
 msgstr "Time"
@@ -2581,7 +2673,7 @@ msgstr "Toggle sidebar"
 msgid "Toggle Sidebar"
 msgstr "Toggle Sidebar"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:488
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:511
 msgid "Token"
 msgstr "Token"
 
@@ -2610,9 +2702,9 @@ msgstr "Tree view"
 #: src/pages/settings/SshProfilesForm.tsx:482
 #: src/pages/settings/SshProfilesForm.tsx:504
 #: src/pages/settings/SshProfilesForm.tsx:506
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:996
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1018
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1020
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1019
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1041
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1043
 msgid "Trust all (insecure)"
 msgstr "Trust all (insecure)"
 
@@ -2620,7 +2712,7 @@ msgstr "Trust all (insecure)"
 msgid "TSV uses tab as delimiter."
 msgstr "TSV uses tab as delimiter."
 
-#: src/pages/settings/AppSetting.tsx:1549
+#: src/pages/settings/AppSetting.tsx:1633
 msgid "Turn this off to prevent the app from checking for updates."
 msgstr "Turn this off to prevent the app from checking for updates."
 
@@ -2644,23 +2736,23 @@ msgstr "unknown"
 msgid "Unknown"
 msgstr "Unknown"
 
-#: src/pages/settings/AppSetting.tsx:516
-#: src/pages/settings/AppSetting.tsx:1322
-#: src/pages/settings/AppSetting.tsx:1622
-#: src/pages/settings/AppSetting.tsx:1749
+#: src/pages/settings/AppSetting.tsx:600
+#: src/pages/settings/AppSetting.tsx:1406
+#: src/pages/settings/AppSetting.tsx:1706
+#: src/pages/settings/AppSetting.tsx:1833
 #: src/pages/settings/EditorForm.tsx:294
 msgid "Update"
 msgstr "Update"
 
-#: src/pages/settings/AppSetting.tsx:1395
+#: src/pages/settings/AppSetting.tsx:1479
 msgid "Update check failed: {message}"
 msgstr "Update check failed: {message}"
 
-#: src/pages/settings/AppSetting.tsx:1430
+#: src/pages/settings/AppSetting.tsx:1514
 msgid "Update failed: {message}"
 msgstr "Update failed: {message}"
 
-#: src/pages/settings/AppSetting.tsx:1497
+#: src/pages/settings/AppSetting.tsx:1581
 msgid "Update source"
 msgstr "Update source"
 
@@ -2668,7 +2760,7 @@ msgstr "Update source"
 msgid "Updated @vars template"
 msgstr "Updated @vars template"
 
-#: src/stores/setting.ts:561
+#: src/stores/setting.ts:577
 msgid "Upper"
 msgstr "Upper"
 
@@ -2677,27 +2769,27 @@ msgstr "Upper"
 msgid "Use \"{0}\""
 msgstr "Use \"{0}\""
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:631
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:654
 msgid "Use 0 to keep the current list. A positive number reloads databases, schemas, and tables on that interval."
 msgstr "Use 0 to keep the current list. A positive number reloads databases, schemas, and tables on that interval."
 
-#: src/pages/settings/AppSetting.tsx:1573
+#: src/pages/settings/AppSetting.tsx:1657
 msgid "use a proxy server for updater"
 msgstr "use a proxy server for updater"
 
-#: src/pages/settings/AppSetting.tsx:1302
+#: src/pages/settings/AppSetting.tsx:1386
 msgid "Use ClickHouse to preserve identifier case sensitivity"
 msgstr "Use ClickHouse to preserve identifier case sensitivity"
 
-#: src/pages/settings/AppSetting.tsx:1014
+#: src/pages/settings/AppSetting.tsx:1098
 msgid "Use tabs"
 msgstr "Use tabs"
 
-#: src/pages/settings/AppSetting.tsx:675
+#: src/pages/settings/AppSetting.tsx:759
 msgid "Used by Format Document / Format Selection in the SQL editor."
 msgstr "Used by Format Document / Format Selection in the SQL editor."
 
-#: src/pages/settings/AppSetting.tsx:278
+#: src/pages/settings/AppSetting.tsx:362
 msgid "Used by the data table. Custom names are allowed."
 msgstr "Used by the data table. Custom names are allowed."
 
@@ -2706,7 +2798,7 @@ msgid "Used by the Monaco SQL editor and other code viewers. Prefer monospace fo
 msgstr "Used by the Monaco SQL editor and other code viewers. Prefer monospace fonts."
 
 #: src/pages/settings/SshProfilesForm.tsx:359
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:387
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:410
 msgid "Username"
 msgstr "Username"
 
@@ -2743,7 +2835,11 @@ msgstr "When enabled, new SQL editor tabs run and highlight only the statement a
 msgid "Will run {comboHint} time(s)"
 msgstr "Will run {comboHint} time(s)"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:593
+#: src/pages/settings/AppSetting.tsx:287
+msgid "Window title bar"
+msgstr "Window title bar"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:616
 msgid "Work Path"
 msgstr "Work Path"
 
