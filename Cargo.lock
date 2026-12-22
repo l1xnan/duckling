@@ -2001,6 +2001,7 @@ dependencies = [
  "argon2 0.5.3",
  "base64 0.22.1",
  "connector",
+ "duckling-cli",
  "fontdb",
  "keyring",
  "log",

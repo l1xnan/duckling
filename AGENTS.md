@@ -13,7 +13,7 @@ Duckling is a **Tauri 2** desktop app for browsing files/databases and running S
 | State | Zustand (persist) + Jotai; dual-write durable config via `@tauri-apps/plugin-store` |
 | i18n | **Lingui** (`en` source, `zh-CN`) |
 | Editor / grid | Monaco, VisActor VTable |
-| Backend | Rust workspace: `src-tauri` (Tauri commands) + `connector` (DB dialects) + `cli` (`duckling-cli` / MCP) |
+| Backend | Rust workspace: `src-tauri` (Tauri commands) + `connector` (DB dialects) + `cli` (shared by the `duckling` GUI/CLI/MCP binary) |
 | Package manager | **pnpm only** (`pnpm-lock.yaml`) |
 
 ## Commands (always use these)
@@ -140,7 +140,7 @@ src/
   locales/            # Lingui catalogs (.po)
 src-tauri/src/cmd/    # Tauri commands (app, db, secrets, …)
 connector/            # Rust DB connectors
-cli/                  # duckling-cli + MCP server
+cli/                  # CLI/MCP implementation used by `duckling`
 tests/                # Vitest suite
 ```
 

@@ -5,8 +5,11 @@ pub mod ops;
 pub mod output;
 pub mod profiles;
 pub mod redact;
+pub mod run;
 pub mod sql_guard;
 pub mod sql_template;
 
+pub use run::{ensure_cli_console, run_cli, should_run_cli};
+
 pub const CLI_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub const CLI_NAME: &str = "duckling-cli";
+pub const CLI_NAME: &str = "duckling";

@@ -191,7 +191,7 @@ fn mcp_initialize_list_and_query() {
     r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}"#,
   );
   let init = recv(&mut reader);
-  assert_eq!(init["result"]["serverInfo"]["name"], "duckling-cli");
+  assert_eq!(init["result"]["serverInfo"]["name"], "duckling");
 
   send(
     &mut stdin,

@@ -1,19 +1,21 @@
 ---
 title: CLI 与 MCP
-description: 通过 duckling-cli 和 stdio MCP 服务，让 Agent 浏览数据库、执行 SQL、导出结果并查看结构。
+description: 通过 duckling 命令行和 stdio MCP 服务，让 Agent 浏览数据库、执行 SQL、导出结果并查看结构。
 ---
 
 # CLI 与 MCP
 
-`duckling-cli` 把 Duckling 的连接器暴露为命令行和 Model Context Protocol（MCP）服务。Agent 可以通过 CLI 或 MCP 工具测试连接、查看结构、执行 SQL、抽样、列画像、导出结果，以及展开 SQL 模板。
+`duckling` 同时是桌面应用和命令行 / MCP 入口。不带 CLI 参数启动时打开图形界面；传入 `query`、`mcp` 等子命令时走命令行。Agent 可以用同一个二进制测试连接、查看结构、执行 SQL、抽样、列画像、导出结果，以及展开 SQL 模板。
 
-桌面应用二进制仍为 `duckling`。命令行二进制为 `duckling-cli`。
+`duckling-cli` 仍作为同一套命令的纯 CLI 别名保留。
 
 ## 构建
 
 ```bash
-cargo build -p duckling-cli --release
-# 二进制：target/release/duckling-cli
+cargo build -p duckling --release
+# 统一二进制：target/release/duckling
+# 图形界面：duckling
+# CLI / MCP：duckling query ...  或  duckling mcp
 ```
 
 ## 连接
@@ -22,14 +24,14 @@ cargo build -p duckling-cli --release
 
 ```bash
 # SQLite / DuckDB / 文件
-duckling-cli --dialect sqlite --path ./demo.db test
-duckling-cli --url sqlite:///absolute/path/demo.db tables
-duckling-cli --url duckdb:///absolute/path/demo.duckdb schema
-duckling-cli --dialect folder --path ./data files
+duckling --dialect sqlite --path ./demo.db test
+duckling --url sqlite:///absolute/path/demo.db tables
+duckling --url duckdb:///absolute/path/demo.duckdb schema
+duckling --dialect folder --path ./data files
 
 # 网络数据库
-duckling-cli --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
-duckling-cli --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
+duckling --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
+duckling --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
 ```
 
 环境变量：`DUCKLING_URL`、`DUCKLING_DIALECT`、`DUCKLING_PATH`、`DUCKLING_HOST`、`DUCKLING_PORT`、`DUCKLING_DATABASE`、`DUCKLING_USERNAME`、`DUCKLING_PASSWORD`、`DUCKLING_CONNECTION`。
@@ -66,8 +68,8 @@ duckling-cli --dialect mysql --host 127.0.0.1 --port 3306 --username root --pass
 当 stdout 不是 TTY 时默认输出 JSON，便于 Agent 解析。查询结果包含 `rows`、`columns`、`total`、`truncated`、`elapsed_ms`；若还有后续行，还会给出 `next_offset`。
 
 ```bash
-duckling-cli --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
-duckling-cli --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
+duckling --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
+duckling --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
 ```
 
 ## 命名连接
@@ -75,15 +77,15 @@ duckling-cli --format markdown --dialect sqlite --path ./demo.db browse --table 
 配置文件位于 `~/.config/duckling/cli-connections.json`（可用 `--config` 或 `DUCKLING_CLI_CONFIG` 覆盖）。保存配置时会省略密码和 token；请使用环境变量或 `${ENV_NAME}` 占位符。
 
 ```bash
-duckling-cli --dialect sqlite --path ./demo.db profile add local
-duckling-cli --connection local tables
-duckling-cli profile list
+duckling --dialect sqlite --path ./demo.db profile add local
+duckling --connection local tables
+duckling profile list
 ```
 
 ## MCP 服务
 
 ```bash
-duckling-cli --dialect sqlite --path ./demo.db mcp
+duckling --dialect sqlite --path ./demo.db mcp
 ```
 
 服务在 stdio 上使用按行分隔的 JSON-RPC，同时兼容 `Content-Length` 帧，日志输出到 stderr。MCP 会话**默认只读**：允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA`；写入需要 `allow_write: true` 或 `--allow-write`。
@@ -94,7 +96,7 @@ Cursor / Claude MCP 配置示例：
 {
   "mcpServers": {
     "duckling": {
-      "command": "duckling-cli",
+      "command": "duckling",
       "args": ["--dialect", "sqlite", "--path", "/absolute/path/demo.db", "mcp"]
     }
   }

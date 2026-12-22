@@ -4,9 +4,9 @@ use crate::conn::ConnFlags;
 
 #[derive(Debug, Parser)]
 #[command(
-  name = "duckling-cli",
+  name = "duckling",
   version,
-  about = "Duckling CLI and MCP server for database browsing, SQL, and agent tools"
+  about = "Duckling desktop app, CLI, and MCP server for database browsing, SQL, and agent tools"
 )]
 pub struct Cli {
   #[command(flatten)]

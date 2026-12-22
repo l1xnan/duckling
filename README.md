@@ -28,7 +28,7 @@ Note: The current objective of this project is not to develop a fully functional
 - **Sidebar** — Database explorer, query history, and favorites (pinned tables + saved SQL), all searchable.
 - **Settings suite** — Appearance, editor, SSH profiles, keyboard shortcuts, SQL formatting, import/export options, and in-app updates.
 - **Keyboard shortcuts** — A categorized shortcut overlay (`Mod+/`) and a reconfigurable hotkey settings page.
-- **CLI and MCP** — `duckling-cli` runs the same connectors from a terminal or as a stdio MCP server so agents can inspect schema, query, export, and profile data.
+- **CLI and MCP** — the `duckling` binary is both the desktop app and a terminal / stdio MCP entry point so agents can inspect schema, query, export, and profile data.
 
 ## Supported data sources
 
@@ -277,7 +277,7 @@ pnpm test               # run the Vitest test suite
 pnpm lint               # type-check (tsc)
 pnpm i18n:extract       # extract i18n messages (Lingui)
 pnpm i18n:compile       # compile i18n catalogs (Lingui)
-cargo build -p duckling-cli   # CLI + MCP binary (target/debug/duckling-cli)
+cargo build -p duckling         # unified GUI + CLI/MCP binary (target/debug/duckling)
 cargo test -p duckling-cli
 ```
 

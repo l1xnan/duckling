@@ -1,19 +1,21 @@
 ---
 title: CLI and MCP
-description: Use duckling-cli and the stdio MCP server so agents can browse databases, run SQL, export, and inspect schema.
+description: Use the duckling CLI and stdio MCP server so agents can browse databases, run SQL, export, and inspect schema.
 ---
 
 # CLI and MCP
 
-`duckling-cli` exposes Duckling's connectors on the command line and as a Model Context Protocol (MCP) server. Agents can call the CLI or MCP tools to test connections, inspect schema, run SQL, sample tables, profile columns, export results, and expand SQL templates.
+The `duckling` binary is both the desktop app and the command-line / MCP entry point. Launch it with no CLI arguments to open the GUI. Pass a subcommand such as `query` or `mcp` to run the CLI. Agents can call the same binary to test connections, inspect schema, run SQL, sample tables, profile columns, export results, and expand SQL templates.
 
-The desktop app binary stays `duckling`. The command-line binary is `duckling-cli`.
+`duckling-cli` remains available as a CLI-only alias of the same commands.
 
 ## Build
 
 ```bash
-cargo build -p duckling-cli --release
-# binary: target/release/duckling-cli
+cargo build -p duckling --release
+# unified binary: target/release/duckling
+# GUI: duckling
+# CLI / MCP: duckling query ...   or   duckling mcp
 ```
 
 ## Connect
@@ -22,14 +24,14 @@ Pass connection flags, a URL, or a named profile.
 
 ```bash
 # SQLite / DuckDB / files
-duckling-cli --dialect sqlite --path ./demo.db test
-duckling-cli --url sqlite:///absolute/path/demo.db tables
-duckling-cli --url duckdb:///absolute/path/demo.duckdb schema
-duckling-cli --dialect folder --path ./data files
+duckling --dialect sqlite --path ./demo.db test
+duckling --url sqlite:///absolute/path/demo.db tables
+duckling --url duckdb:///absolute/path/demo.duckdb schema
+duckling --dialect folder --path ./data files
 
 # Network databases
-duckling-cli --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
-duckling-cli --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
+duckling --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
+duckling --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
 ```
 
 Environment variables: `DUCKLING_URL`, `DUCKLING_DIALECT`, `DUCKLING_PATH`, `DUCKLING_HOST`, `DUCKLING_PORT`, `DUCKLING_DATABASE`, `DUCKLING_USERNAME`, `DUCKLING_PASSWORD`, `DUCKLING_CONNECTION`.
@@ -66,8 +68,8 @@ Global flags:
 JSON is the default when stdout is not a TTY, which is the usual agent case. Query results include `rows`, `columns`, `total`, `truncated`, `elapsed_ms`, and `next_offset` when more rows exist.
 
 ```bash
-duckling-cli --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
-duckling-cli --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
+duckling --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
+duckling --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
 ```
 
 ## Profiles
@@ -75,15 +77,15 @@ duckling-cli --format markdown --dialect sqlite --path ./demo.db browse --table 
 Profiles live in `~/.config/duckling/cli-connections.json` (override with `--config` or `DUCKLING_CLI_CONFIG`). Passwords and tokens are omitted when saving a profile; use environment variables or `${ENV_NAME}` placeholders.
 
 ```bash
-duckling-cli --dialect sqlite --path ./demo.db profile add local
-duckling-cli --connection local tables
-duckling-cli profile list
+duckling --dialect sqlite --path ./demo.db profile add local
+duckling --connection local tables
+duckling profile list
 ```
 
 ## MCP server
 
 ```bash
-duckling-cli --dialect sqlite --path ./demo.db mcp
+duckling --dialect sqlite --path ./demo.db mcp
 ```
 
 The server speaks newline-delimited JSON-RPC on stdio and still accepts `Content-Length` frames. Logs go to stderr. MCP sessions are **read-only by default**: `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA` are allowed; writes need `allow_write: true` or `--allow-write`.
@@ -94,7 +96,7 @@ Example Cursor / Claude MCP config:
 {
   "mcpServers": {
     "duckling": {
-      "command": "duckling-cli",
+      "command": "duckling",
       "args": ["--dialect", "sqlite", "--path", "/absolute/path/demo.db", "mcp"]
     }
   }
