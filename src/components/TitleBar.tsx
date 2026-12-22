@@ -1,10 +1,9 @@
 import { useLingui } from '@lingui/react/macro';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { useAtomValue, useSetAtom } from 'jotai';
+import { useSetAtom } from 'jotai';
 import {
   FilePlusIcon,
   MoonIcon,
-  PanelLeftIcon,
   SearchIcon,
   SettingsIcon,
   SunIcon,
@@ -24,14 +23,12 @@ import { useWindowChrome } from '@/hooks/useWindowChrome';
 import { formatHotkey, getHotkey } from '@/hotkeys';
 import { isPopoutWindow, isTauriRuntime } from '@/lib/popoutLocation';
 import { createScratchEditor } from '@/lib/scratchSql';
-import { toggleDatabaseSidebar } from '@/lib/sidebarToggle';
 import { cn } from '@/lib/utils';
 import {
   formatWindowTitle,
   isMacWindowChrome,
   resolveTitleBarEditorTarget,
 } from '@/lib/windowChrome';
-import { activePanelsAtom } from '@/pages/sidebar/aside';
 import { docsAtom } from '@/stores/app';
 import { useDBListStore, useSelectedNodeStore } from '@/stores/dbList';
 import { openAnythingOpenAtom } from '@/stores/openAnything';
@@ -43,13 +40,11 @@ function TitleBarButton({
   label,
   onClick,
   disabled,
-  active,
   children,
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
-  active?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -62,12 +57,8 @@ function TitleBarButton({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className={cn(
-                  'size-7 rounded-md focus-visible:ring-2',
-                  active ? 'bg-muted' : '',
-                )}
+                className="size-7 rounded-md focus-visible:ring-2"
                 aria-label={label}
-                aria-pressed={active}
                 disabled={disabled}
                 onClick={onClick}
               >
@@ -173,7 +164,6 @@ export function TitleBar() {
   const setOpenAnythingOpen = useSetAtom(openAnythingOpenAtom);
   const setSettingsOpen = useSetAtom(settingsOpenAtom);
   const setDocs = useSetAtom(docsAtom);
-  const activePanels = useAtomValue(activePanelsAtom);
   const selectedDbId = useSelectedNodeStore((s) => s.selectedNode?.dbId);
   const dbList = useDBListStore((s) => s.dbList);
   const updateTab = useTabsStore((s) => s.update);
@@ -185,7 +175,6 @@ export function TitleBar() {
   const [fullscreen, setFullscreen] = useState(false);
 
   const title = formatWindowTitle(currentTab?.displayName);
-  const sidebarOpen = activePanels.left != null || activePanels.right != null;
 
   useEffect(() => {
     document.title = title;
@@ -231,7 +220,6 @@ export function TitleBar() {
   }
 
   const editorTarget = resolveTitleBarEditorTarget(selectedDbId, dbList);
-  const sidebarShortcut = formatHotkey(getHotkey('sidebar.toggle'));
   const openAnythingShortcut = formatHotkey(getHotkey('openAnything'));
   const editorShortcut = formatHotkey(getHotkey('connection.editor'));
   const newEditorLabel = editorTarget
@@ -295,15 +283,6 @@ export function TitleBar() {
         </span>
       </div>
       <div className="titlebar-no-drag flex items-center gap-0.5 px-1">
-        {popout ? null : (
-          <TitleBarButton
-            label={t`Toggle sidebar (${sidebarShortcut})`}
-            active={sidebarOpen}
-            onClick={() => toggleDatabaseSidebar()}
-          >
-            <PanelLeftIcon className="size-3.5" />
-          </TitleBarButton>
-        )}
         <TitleBarButton
           label={t`Open anything (${openAnythingShortcut})`}
           onClick={() => setOpenAnythingOpen(true)}
@@ -321,24 +300,28 @@ export function TitleBar() {
             <FilePlusIcon className="size-3.5" />
           </TitleBarButton>
         )}
-        <TitleBarButton
-          label={isDarkTheme(theme) ? t`Light theme` : t`Dark theme`}
-          onClick={() => {
-            theme.setTheme(isDarkTheme(theme) ? 'light' : 'dark');
-          }}
-        >
-          {isDarkTheme(theme) ? (
-            <MoonIcon className="size-3.5" />
-          ) : (
-            <SunIcon className="size-3.5" />
-          )}
-        </TitleBarButton>
-        <TitleBarButton
-          label={t`Settings`}
-          onClick={() => setSettingsOpen(true)}
-        >
-          <SettingsIcon className="size-3.5" />
-        </TitleBarButton>
+        {popout ? (
+          <>
+            <TitleBarButton
+              label={isDarkTheme(theme) ? t`Light theme` : t`Dark theme`}
+              onClick={() => {
+                theme.setTheme(isDarkTheme(theme) ? 'light' : 'dark');
+              }}
+            >
+              {isDarkTheme(theme) ? (
+                <MoonIcon className="size-3.5" />
+              ) : (
+                <SunIcon className="size-3.5" />
+              )}
+            </TitleBarButton>
+            <TitleBarButton
+              label={t`Settings`}
+              onClick={() => setSettingsOpen(true)}
+            >
+              <SettingsIcon className="size-3.5" />
+            </TitleBarButton>
+          </>
+        ) : null}
       </div>
       <div className="pointer-events-none absolute inset-0 hidden items-center justify-center md:flex">
         <button

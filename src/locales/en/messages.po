@@ -362,7 +362,7 @@ msgid "ClickHouse"
 msgstr "ClickHouse"
 
 #: src/components/PageTabs.tsx:134
-#: src/components/TitleBar.tsx:146
+#: src/components/TitleBar.tsx:145
 #: src/components/ui/sheet.tsx:75
 #: src/components/views/ValueViewer.tsx:330
 msgid "Close"
@@ -446,8 +446,8 @@ msgstr "Confirm deletion of table: <0>{0}</0>"
 msgid "Confirm password"
 msgstr "Confirm password"
 
+#: src/components/TitleBar.tsx:233
 #: src/components/TitleBar.tsx:237
-#: src/components/TitleBar.tsx:241
 msgid "Connect a database to open a SQL editor"
 msgstr "Connect a database to open a SQL editor"
 
@@ -606,7 +606,7 @@ msgstr "Customize colors"
 msgid "Dark"
 msgstr "Dark"
 
-#: src/components/TitleBar.tsx:323
+#: src/components/TitleBar.tsx:312
 msgid "Dark theme"
 msgstr "Dark theme"
 
@@ -928,7 +928,7 @@ msgstr "Failed to open diagnostics folder"
 msgid "Failed to open settings folder: {message}"
 msgstr "Failed to open settings folder: {message}"
 
-#: src/components/TitleBar.tsx:253
+#: src/components/TitleBar.tsx:249
 msgid "Failed to open SQL editor: {message}"
 msgstr "Failed to open SQL editor: {message}"
 
@@ -1285,7 +1285,7 @@ msgstr "Less than"
 msgid "Light"
 msgstr "Light"
 
-#: src/components/TitleBar.tsx:323
+#: src/components/TitleBar.tsx:312
 msgid "Light theme"
 msgstr "Light theme"
 
@@ -1386,7 +1386,7 @@ msgstr "Max"
 msgid "Max line length"
 msgstr "Max line length"
 
-#: src/components/TitleBar.tsx:138
+#: src/components/TitleBar.tsx:137
 msgid "Maximize"
 msgstr "Maximize"
 
@@ -1406,7 +1406,7 @@ msgstr "Memory log cleared"
 msgid "Min"
 msgstr "Min"
 
-#: src/components/TitleBar.tsx:130
+#: src/components/TitleBar.tsx:129
 msgid "Minimize"
 msgstr "Minimize"
 
@@ -1475,7 +1475,7 @@ msgstr "New Connection"
 msgid "New line"
 msgstr "New line"
 
-#: src/components/TitleBar.tsx:236
+#: src/components/TitleBar.tsx:232
 msgid "New SQL editor ({editorShortcut})"
 msgstr "New SQL editor ({editorShortcut})"
 
@@ -1639,7 +1639,7 @@ msgstr "Open"
 msgid "Open anything"
 msgstr "Open anything"
 
-#: src/components/TitleBar.tsx:306
+#: src/components/TitleBar.tsx:293
 #: src/pages/sidebar/SideToolbar.tsx:107
 msgid "Open anything ({openAnythingShortcut})"
 msgstr "Open anything ({openAnythingShortcut})"
@@ -1976,7 +1976,7 @@ msgstr "Reset this mode"
 msgid "Reset to default"
 msgstr "Reset to default"
 
-#: src/components/TitleBar.tsx:138
+#: src/components/TitleBar.tsx:137
 msgid "Restore"
 msgstr "Restore"
 
@@ -2129,7 +2129,7 @@ msgstr "Search databases, tables, favorites, and SQL files"
 msgid "Search databases..."
 msgstr "Search databases..."
 
-#: src/components/TitleBar.tsx:347
+#: src/components/TitleBar.tsx:339
 msgid "Search Duckling"
 msgstr "Search Duckling"
 
@@ -2248,7 +2248,7 @@ msgstr "Set the new line character(s) in the file. Options are '\\r','\\n', or '
 msgid "Setting"
 msgstr "Setting"
 
-#: src/components/TitleBar.tsx:335
+#: src/components/TitleBar.tsx:324
 #: src/pages/sidebar/aside.tsx:234
 msgid "Settings"
 msgstr "Settings"
@@ -2640,10 +2640,6 @@ msgstr "Toggle sidebar"
 #: src/components/ui/sidebar.tsx:274
 msgid "Toggle Sidebar"
 msgstr "Toggle Sidebar"
-
-#: src/components/TitleBar.tsx:298
-msgid "Toggle sidebar ({sidebarShortcut})"
-msgstr "Toggle sidebar ({sidebarShortcut})"
 
 #: src/pages/sidebar/dialog/DatabaseDialog.tsx:488
 msgid "Token"

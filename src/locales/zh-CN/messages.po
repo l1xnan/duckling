@@ -362,7 +362,7 @@ msgid "ClickHouse"
 msgstr "ClickHouse"
 
 #: src/components/PageTabs.tsx:134
-#: src/components/TitleBar.tsx:146
+#: src/components/TitleBar.tsx:145
 #: src/components/ui/sheet.tsx:75
 #: src/components/views/ValueViewer.tsx:330
 msgid "Close"
@@ -446,8 +446,8 @@ msgstr "确认删除表：<0>{0}</0>"
 msgid "Confirm password"
 msgstr "确认密码"
 
+#: src/components/TitleBar.tsx:233
 #: src/components/TitleBar.tsx:237
-#: src/components/TitleBar.tsx:241
 msgid "Connect a database to open a SQL editor"
 msgstr "请先连接数据库，再打开 SQL 编辑器"
 
@@ -606,7 +606,7 @@ msgstr "自定义颜色"
 msgid "Dark"
 msgstr "深色"
 
-#: src/components/TitleBar.tsx:323
+#: src/components/TitleBar.tsx:312
 msgid "Dark theme"
 msgstr "深色主题"
 
@@ -928,7 +928,7 @@ msgstr "打开诊断文件夹失败"
 msgid "Failed to open settings folder: {message}"
 msgstr "无法打开设置文件夹：{message}"
 
-#: src/components/TitleBar.tsx:253
+#: src/components/TitleBar.tsx:249
 msgid "Failed to open SQL editor: {message}"
 msgstr "无法打开 SQL 编辑器：{message}"
 
@@ -1285,7 +1285,7 @@ msgstr "小于"
 msgid "Light"
 msgstr "浅色"
 
-#: src/components/TitleBar.tsx:323
+#: src/components/TitleBar.tsx:312
 msgid "Light theme"
 msgstr "浅色主题"
 
@@ -1386,7 +1386,7 @@ msgstr "最大值"
 msgid "Max line length"
 msgstr "最大行宽"
 
-#: src/components/TitleBar.tsx:138
+#: src/components/TitleBar.tsx:137
 msgid "Maximize"
 msgstr "最大化"
 
@@ -1406,7 +1406,7 @@ msgstr "内存日志已清空"
 msgid "Min"
 msgstr "最小值"
 
-#: src/components/TitleBar.tsx:130
+#: src/components/TitleBar.tsx:129
 msgid "Minimize"
 msgstr "最小化"
 
@@ -1475,7 +1475,7 @@ msgstr "新建连接"
 msgid "New line"
 msgstr "换行符"
 
-#: src/components/TitleBar.tsx:236
+#: src/components/TitleBar.tsx:232
 msgid "New SQL editor ({editorShortcut})"
 msgstr "新建 SQL 编辑器（{editorShortcut}）"
 
@@ -1639,7 +1639,7 @@ msgstr "打开"
 msgid "Open anything"
 msgstr "打开任意对象"
 
-#: src/components/TitleBar.tsx:306
+#: src/components/TitleBar.tsx:293
 #: src/pages/sidebar/SideToolbar.tsx:107
 msgid "Open anything ({openAnythingShortcut})"
 msgstr "打开任意对象（{openAnythingShortcut}）"
@@ -1976,7 +1976,7 @@ msgstr "重置当前模式"
 msgid "Reset to default"
 msgstr "恢复默认"
 
-#: src/components/TitleBar.tsx:138
+#: src/components/TitleBar.tsx:137
 msgid "Restore"
 msgstr "还原"
 
@@ -2129,7 +2129,7 @@ msgstr "搜索数据库、表、收藏和 SQL 文件"
 msgid "Search databases..."
 msgstr "搜索数据库…"
 
-#: src/components/TitleBar.tsx:347
+#: src/components/TitleBar.tsx:339
 msgid "Search Duckling"
 msgstr "搜索 Duckling"
 
@@ -2248,7 +2248,7 @@ msgstr "设置文件中的换行符。可选 '\\r'、'\\n' 或 '\\r\\n'。"
 msgid "Setting"
 msgstr "设置"
 
-#: src/components/TitleBar.tsx:335
+#: src/components/TitleBar.tsx:324
 #: src/pages/sidebar/aside.tsx:234
 msgid "Settings"
 msgstr "设置"
@@ -2640,10 +2640,6 @@ msgstr "切换侧边栏"
 #: src/components/ui/sidebar.tsx:274
 msgid "Toggle Sidebar"
 msgstr "切换侧边栏"
-
-#: src/components/TitleBar.tsx:298
-msgid "Toggle sidebar ({sidebarShortcut})"
-msgstr "切换侧边栏（{sidebarShortcut}）"
 
 #: src/pages/sidebar/dialog/DatabaseDialog.tsx:488
 msgid "Token"
