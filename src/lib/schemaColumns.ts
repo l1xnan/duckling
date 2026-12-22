@@ -212,6 +212,7 @@ export function schemaColumnDefaultsFor(
 ): SchemaTableDefaults | undefined {
   switch ((dialect ?? '').toLowerCase()) {
     case 'postgres':
+    case 'cockroachdb':
       return postgresColumnDefaults(rows);
     default:
       return undefined;
