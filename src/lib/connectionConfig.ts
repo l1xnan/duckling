@@ -1,3 +1,4 @@
+import { isServerDialect } from '@/lib/dialects';
 import type { DialectConfig, SshTunnelConfig } from '@/stores/dbList';
 import {
   getSshProfile,
@@ -95,7 +96,7 @@ export function normalizeDialectConfig<
   if (!config) {
     return config;
   }
-  if (config.dialect !== 'mysql' && config.dialect !== 'postgres' && config.dialect !== 'clickhouse') {
+  if (!isServerDialect(config.dialect)) {
     return config;
   }
 
@@ -201,7 +202,7 @@ export async function resolveConnectionSecretsForRegister(
 
   const tunnel =
     config &&
-    (config.dialect === 'mysql' || config.dialect === 'postgres') &&
+    isServerDialect(config.dialect) &&
     isRecord((config as Record<string, unknown>).ssh_tunnel)
       ? ((config as Record<string, unknown>).ssh_tunnel as SshTunnelConfig)
       : undefined;

@@ -10,7 +10,15 @@ It supports [DuckDB](https://github.com/duckdb/duckdb) / SQLite natively, and pr
 
 - PostgreSQL
 - MySQL
+- MariaDB
+- TiDB
+- CockroachDB
+- SQL Server
 - ClickHouse (HTTP interface, usually port `8123`)
+- MongoDB
+- Redis
+- Cassandra
+- Elasticsearch
 - Doris / StarRocks (MySQL protocol, usually port `9030`)
 
 Note: The current objective of this project is not to develop a fully functional database management tool, but rather to facilitate quick browsing and lightweight analysis of various types of data.
@@ -38,8 +46,16 @@ Implemented connectors:
 - **Data folder** — pick a directory to browse `parquet` / `csv` / etc.
 - **SQLite** — open a database file.
 - **MySQL** — host / port / database / user / password.
+- **MariaDB** — host / port / database / user / password.
+- **TiDB** — host / port / database / user / password (usually port `4000`).
 - **PostgreSQL** — host / port / database / user / password + SSL mode.
+- **CockroachDB** — host / port / database / user / password + SSL mode (usually port `26257`).
+- **SQL Server** — host / port / database / user / password (usually port `1433`).
 - **ClickHouse** — host / port / database / user / password (HTTP interface).
+- **MongoDB** — host / port / database / user / password.
+- **Redis** — host / port / database index / user / password.
+- **Cassandra** — host / port / keyspace / user / password.
+- **Elasticsearch** — host / port / user / password.
 
 Experimental (not heavily tested):
 
@@ -48,7 +64,7 @@ Experimental (not heavily tested):
 Additional entry points:
 
 - **File association** — opening a `.duckdb` or `.parquet` file launches Duckling directly.
-- **SSH tunnel** — available for MySQL / PostgreSQL, using reusable SSH profiles or manual configuration.
+- **SSH tunnel** — available for server databases, using reusable SSH profiles or manual configuration.
 - **Connection transfer** — export / import one or all connections as JSON, with optional master-password-encrypted secrets.
 
 ## Installation

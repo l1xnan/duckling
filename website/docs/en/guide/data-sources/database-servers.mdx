@@ -1,6 +1,6 @@
 ---
 title: Database Servers
-description: MySQL, PostgreSQL, ClickHouse, and experimental Doris / StarRocks connectors.
+description: MySQL, MariaDB, TiDB, PostgreSQL, CockroachDB, SQL Server, ClickHouse, MongoDB, Redis, Cassandra, Elasticsearch, and experimental Doris / StarRocks connectors.
 ---
 
 # Database Servers
@@ -24,6 +24,54 @@ The sidebar lists each database, then its schemas, then tables and views. System
 Host / port / database / user / password over the **HTTP interface** (usually port `8123`).
 
 Opening a database (its table list) prioritizes the key `system.tables` columns, in this order: table name, schema name, engine parameters, engine, table size (shown as `MiB` / `GiB`), last modified, table comment, row count, and metadata path. Sizes are only rendered readably — sorting still compares the real byte counts. Every other column is hidden by default — turn them on from the **Hidden Column** menu in the toolbar.
+
+## MariaDB
+
+Host / port / database / user / password. Default port `3306`. Uses the MySQL protocol with MariaDB catalog handling, including sequences listed from `information_schema.tables`. Sessions start with `utf8mb4`, and system schemas are hidden from the table list.
+
+## TiDB
+
+Host / port / database / user / password. Default port `4000`. Uses the MySQL protocol and hides TiDB system schemas such as `METRICS_SCHEMA` and `LIGHTNING_TASK_INFO`.
+
+## CockroachDB
+
+Host / port / database / user / password, plus **SSL mode**. Default port `26257`. Uses the PostgreSQL wire protocol. The sidebar lists databases, schemas, then tables. System catalogs `crdb_internal` and `pg_extension` are left out. Opening a table switches to that table's database, same as PostgreSQL.
+
+## SQL Server
+
+Host / port / database / user / password. Default port `1433`. Identifiers are quoted with `[brackets]`. Table browsing pages with `OFFSET ... FETCH`.
+
+## MongoDB
+
+Host / port / database / user / password. Default port `27017`. The sidebar lists each collection as a table. Opening it runs `find` and shows the page in the existing result grid. There is no separate document browser.
+
+Before the page is sent, each document becomes a preview table and travels through the app's existing Arrow result channel. Arrow describes that preview page. It is not the collection's storage format. `_id` is its own column, nested objects become dotted columns, and arrays stay JSON text. At most 32 flattened fields become columns; the rest are collected in `_extra`, so one sparse document cannot widen the grid without bound. The cell viewer's JSON tab reads those text cells.
+
+The editor accepts:
+
+- `SELECT` with projection, `WHERE`, `ORDER BY`, `LIMIT`, and `OFFSET`
+- `db.collection.find({...})`
+- JSON: `{"collection":"users","filter":{"active":true},"limit":50}`
+
+Unfiltered counts use `estimatedDocumentCount`. Finds use a 256-document batch, a 30s `maxTimeMS`, and `_id` sort when no order is given.
+
+## Redis
+
+Host / port / database index / user / password. Default port `6379`. Keys are grouped by prefix (`user:1` → table `user`). Browsing uses `SCAN`, never `KEYS`. Each key preview pipelines `TYPE` and `TTL`, and sets use `SSCAN`. The editor accepts Redis commands (`GET user:1`), JSON (`{"cmd":"HGETALL","args":["user:1"]}`), or `SELECT * FROM user`.
+
+## Cassandra
+
+Host / port / keyspace / user / password. Default port `9042`. Query with CQL. System keyspaces are hidden. Result pages use driver page size; Cassandra has no SQL `OFFSET`.
+
+## Elasticsearch
+
+Host / port / user / password. Default port `9200`. Indices appear as tables; dotted system indices are hidden. The editor accepts:
+
+- `SELECT` with `_source` projection, `WHERE` as `query_string`, `LIMIT`, and `OFFSET`
+- JSON search DSL, optionally with `"index"`
+- `GET` / `POST` paths for raw HTTP
+
+Deep pages past 10,000 hits use `search_after`.
 
 ## Doris / StarRocks
 

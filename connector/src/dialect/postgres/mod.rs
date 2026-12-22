@@ -1,4 +1,5 @@
 mod decode;
+pub mod opt;
 #[allow(dead_code)]
 mod type_arrow;
 #[allow(dead_code)]
@@ -58,6 +59,7 @@ pub struct PostgresConnection {
   pub database: Option<String>,
   pub ssh: Option<DbSshConfig>,
   pub ssl_mode: SslMode,
+  pub dialect_name: &'static str,
   live: Arc<Mutex<Option<PostgresLive>>>,
 }
 
@@ -111,6 +113,30 @@ impl PostgresConnection {
       database,
       ssh,
       ssl_mode,
+      dialect_name: "postgres",
+      live: Arc::new(Mutex::new(None)),
+    }
+  }
+
+  pub fn with_dialect(
+    host: String,
+    port: String,
+    username: String,
+    password: String,
+    database: Option<String>,
+    ssh: Option<DbSshConfig>,
+    ssl_mode: SslMode,
+    dialect_name: &'static str,
+  ) -> Self {
+    Self {
+      host,
+      port,
+      username,
+      password,
+      database,
+      ssh,
+      ssl_mode,
+      dialect_name,
       live: Arc::new(Mutex::new(None)),
     }
   }
@@ -126,6 +152,7 @@ impl Clone for PostgresConnection {
       database: self.database.clone(),
       ssh: self.ssh.clone(),
       ssl_mode: self.ssl_mode,
+      dialect_name: self.dialect_name,
       live: Arc::clone(&self.live),
     }
   }
@@ -167,7 +194,7 @@ impl Connection for PostgresConnection {
   }
 
   fn dialect(&self) -> &'static str {
-    "postgres"
+    self.dialect_name
   }
 
   async fn query_count(&self, sql: &str) -> anyhow::Result<usize> {
@@ -360,10 +387,10 @@ impl PostgresConnection {
     Ok(guard.as_ref().and_then(|l| l.tunnel_port))
   }
 
-  async fn get_client(&self, db: &str) -> anyhow::Result<Arc<Client>> {
+  pub(crate) async fn get_client(&self, db: &str) -> anyhow::Result<Arc<Client>> {
     let tunnel_port = self.ensure_tunnel().await?;
     let db_key = if db.is_empty() {
-      "postgres".to_string()
+      self.admin_database()
     } else {
       db.to_string()
     };
@@ -399,8 +426,12 @@ impl PostgresConnection {
   }
 
   pub async fn databases(&self) -> anyhow::Result<Vec<String>> {
-    let client = self.get_client("postgres").await?;
-    let sql = "SELECT datname FROM pg_database WHERE datistemplate = false";
+    let client = self.get_client(&self.admin_database()).await?;
+    let sql = if self.dialect_name == "cockroachdb" {
+      "SELECT datname FROM pg_database WHERE datname <> 'system'"
+    } else {
+      "SELECT datname FROM pg_database WHERE datistemplate = false"
+    };
 
     let mut names = vec![];
     for row in client.query(sql, &[]).await? {
@@ -415,7 +446,7 @@ impl PostgresConnection {
   pub async fn get_tables(&self, db: &str) -> anyhow::Result<Vec<Table>> {
     let client = self.get_client(db).await?;
 
-    let sql = list_tables_sql();
+    let sql = list_tables_sql_for(self.dialect_name);
     let mut tables = vec![];
     for row in client.query(&sql, &[]).await? {
       tables.push(Table {
@@ -508,7 +539,19 @@ impl PostgresConnection {
   }
 
   fn database(&self) -> String {
-    self.database.clone().unwrap_or("postgres".to_string())
+    self
+      .database
+      .clone()
+      .filter(|d| !d.is_empty())
+      .unwrap_or_else(|| self.admin_database())
+  }
+
+  fn admin_database(&self) -> String {
+    if self.dialect_name == "cockroachdb" {
+      "defaultdb".to_string()
+    } else {
+      "postgres".to_string()
+    }
   }
 
   async fn query_on(&self, db: &str, sql: &str) -> anyhow::Result<RawArrowData> {
@@ -628,9 +671,19 @@ const USER_SCHEMA_PREDICATE: &str = "\
 table_schema <> 'information_schema' \
 AND table_schema <> 'pg_catalog' \
 AND table_schema NOT LIKE 'pg_toast%' \
-AND table_schema NOT LIKE 'pg_temp%'";
+AND table_schema NOT LIKE 'pg_temp%' \
+AND table_schema <> 'crdb_internal'";
 
 fn list_tables_sql() -> String {
+  list_tables_sql_for("postgres")
+}
+
+fn list_tables_sql_for(dialect: &str) -> String {
+  let predicate = if dialect == "cockroachdb" {
+    opt::user_schema_predicate()
+  } else {
+    USER_SCHEMA_PREDICATE
+  };
   format!(
     "
       select
@@ -640,7 +693,7 @@ fn list_tables_sql() -> String {
         table_type::text as table_type,
         CASE WHEN table_type='BASE TABLE' THEN 'table' ELSE 'view' END as type
       from information_schema.tables
-      where {USER_SCHEMA_PREDICATE}
+      where {predicate}
       order by table_schema, table_type, table_name
     "
   )

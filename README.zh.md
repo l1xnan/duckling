@@ -10,7 +10,15 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 
 - PostgreSQL
 - MySQL
+- MariaDB
+- TiDB
+- CockroachDB
+- SQL Server
 - ClickHouse（HTTP 接口，端口一般为 `8123`）
+- MongoDB
+- Redis
+- Cassandra
+- Elasticsearch
 - Doris / StarRocks（通过 MySQL 协议，端口一般为 `9030`）
 
 注意：本项目当前的目标不是构建一个全功能的数据库管理工具，只是为了方便快速浏览和轻量分析各种类型的数据。
@@ -38,8 +46,16 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - **数据文件夹** — 选择一个目录以浏览 `parquet` / `csv` 等文件。
 - **SQLite** — 打开数据库文件。
 - **MySQL** — 主机 / 端口 / 数据库 / 用户名 / 密码。
+- **MariaDB** — 主机 / 端口 / 数据库 / 用户名 / 密码。
+- **TiDB** — 主机 / 端口 / 数据库 / 用户名 / 密码（端口一般为 `4000`）。
 - **PostgreSQL** — 主机 / 端口 / 数据库 / 用户名 / 密码 + SSL 模式。
+- **CockroachDB** — 主机 / 端口 / 数据库 / 用户名 / 密码 + SSL 模式（端口一般为 `26257`）。
+- **SQL Server** — 主机 / 端口 / 数据库 / 用户名 / 密码（端口一般为 `1433`）。
 - **ClickHouse** — 主机 / 端口 / 数据库 / 用户名 / 密码（HTTP 接口）。
+- **MongoDB** — 主机 / 端口 / 数据库 / 用户名 / 密码。
+- **Redis** — 主机 / 端口 / 数据库编号 / 用户名 / 密码。
+- **Cassandra** — 主机 / 端口 / keyspace / 用户名 / 密码。
+- **Elasticsearch** — 主机 / 端口 / 用户名 / 密码。
 
 实验性（未充分测试）：
 
@@ -48,7 +64,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 其他入口：
 
 - **文件关联** — 直接打开 `.duckdb` 或 `.parquet` 文件即可启动 Duckling。
-- **SSH 隧道** — 适用于 MySQL / PostgreSQL，可使用可复用的 SSH 配置或手动配置。
+- **SSH 隧道** — 适用于服务器数据库，可使用可复用的 SSH 配置或手动配置。
 - **连接传输** — 将一个或所有连接导出 / 导入为 JSON，可选择用主密码加密密钥。
 
 ## 安装

@@ -6,18 +6,26 @@ use itertools::Itertools;
 
 pub mod ast;
 pub mod capabilities;
+pub mod cassandra;
 pub mod clickhouse;
 #[cfg(test)]
 pub mod contract;
 pub mod duckdb;
+pub mod elasticsearch;
 pub mod file;
 /// File listings shared by the file-backed dialects (folder, quack).
 pub(crate) mod file_list;
 pub mod folder;
+pub mod mongodb;
+pub mod mssql;
 pub mod mysql;
 pub mod postgres;
 pub mod quack;
+pub mod redis;
+pub mod rows;
 pub mod sqlite;
+#[cfg(test)]
+mod live_tests;
 
 pub use capabilities::{Caps, caps_for_dialect};
 

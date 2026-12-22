@@ -27,9 +27,17 @@ export function capsForDialect(dialect: string | undefined | null): Set<Capabili
   let list: Capability[];
   switch (d) {
     case 'mysql':
+    case 'mariadb':
+    case 'tidb':
     case 'postgres':
+    case 'cockroachdb':
     case 'clickhouse':
     case 'quack':
+    case 'mssql':
+    case 'cassandra':
+    case 'mongodb':
+    case 'redis':
+    case 'elasticsearch':
       list = [...SQL_CORE];
       break;
     case 'duckdb':
