@@ -10,6 +10,7 @@ use crate::dialect::mongodb::MongoConnection;
 use crate::dialect::mssql::MssqlConnection;
 use crate::dialect::mysql::MySqlConnection;
 use crate::dialect::postgres::{PostgresConnection, SslMode};
+use crate::dialect::redis::RedisConnection;
 
 fn port_open(port: u16) -> bool {
   TcpStream::connect_timeout(
@@ -123,6 +124,48 @@ async fn tidb_dialect_opens_with_default_port() {
   })
   .unwrap();
   assert_eq!(conn.dialect(), "tidb");
+}
+
+#[tokio::test]
+async fn redis_live_scan_and_get() {
+  if !port_open(6379) {
+    return;
+  }
+  let client = redis::Client::open("redis://127.0.0.1:6379/0").unwrap();
+  let mut raw = client.get_multiplexed_async_connection().await.unwrap();
+  let _: () = redis::cmd("SET")
+    .arg("user:1")
+    .arg("ada")
+    .query_async(&mut raw)
+    .await
+    .unwrap();
+  let _: () = redis::cmd("HSET")
+    .arg("user:1:profile")
+    .arg("role")
+    .arg("admin")
+    .query_async(&mut raw)
+    .await
+    .unwrap();
+
+  let conn = RedisConnection::new(
+    "127.0.0.1".into(),
+    "6379".into(),
+    String::new(),
+    String::new(),
+    Some("0".into()),
+    None,
+  );
+  let tree = conn.get_db().await.unwrap();
+  assert_eq!(tree.node_type, "root");
+  let page = conn
+    .paging_query("SELECT * FROM user", Some(10), Some(0))
+    .await
+    .unwrap();
+  assert!(page.batch.num_rows() >= 1);
+  let got = conn.query("GET user:1", 0, 0).await.unwrap();
+  assert_eq!(got.batch.num_rows(), 1);
+  let keys_err = conn.query("KEYS *", 0, 0).await;
+  assert!(keys_err.is_err());
 }
 
 #[tokio::test]

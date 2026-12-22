@@ -53,6 +53,7 @@ ssh2-config-rs = "0.7"
 tiberius = { version = "0.13", default-features = false, features = ["tds80", "chrono", "native-tls"] }
 tokio-util = { version = "0.7", features = ["compat"] }
 mongodb = { version = "3.11", default-features = false, features = ["rustls-tls", "compat-3-0-0"] }
+redis = { version = "1.0", default-features = false, features = ["tokio-comp", "aio"] }
 
 
 [target.'cfg(not(target_os = "windows"))'.dependencies]

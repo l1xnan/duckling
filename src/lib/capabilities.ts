@@ -35,6 +35,7 @@ export function capsForDialect(dialect: string | undefined | null): Set<Capabili
     case 'quack':
     case 'mssql':
     case 'mongodb':
+    case 'redis':
       list = [...SQL_CORE];
       break;
     case 'duckdb':

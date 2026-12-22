@@ -23,6 +23,7 @@ describe('capsForDialect', () => {
       'quack',
       'mssql',
       'mongodb',
+      'redis',
     ]) {
       expect(canExport(d)).toBe(true);
       expect(canDropTable(d)).toBe(false);
