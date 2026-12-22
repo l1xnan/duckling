@@ -46,7 +46,8 @@ export type DialectType =
   | 'cockroachdb'
   | 'mssql'
   | 'mongodb'
-  | 'redis';
+  | 'redis'
+  | 'cassandra';
 
 export type DuckdbConfig = {
   path: string;
@@ -130,7 +131,8 @@ export type ServerDialectType = {
     | 'cockroachdb'
     | 'mssql'
     | 'mongodb'
-    | 'redis';
+    | 'redis'
+    | 'cassandra';
   ssl_mode?: 'disable' | 'require';
   ssh_tunnel?: SshTunnelConfig;
 };
