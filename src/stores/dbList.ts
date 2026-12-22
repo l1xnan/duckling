@@ -42,7 +42,8 @@ export type DialectType =
   | 'postgres'
   | 'mysql'
   | 'mariadb'
-  | 'tidb';
+  | 'tidb'
+  | 'cockroachdb';
 
 export type DuckdbConfig = {
   path: string;
@@ -116,6 +117,17 @@ export type MySqlDialectType = {
   ssh_tunnel?: SshTunnelConfig;
 };
 
+export type ServerDialectType = {
+  host: string;
+  port: string;
+  password: string;
+  username: string;
+  database: string;
+  dialect:
+    | 'cockroachdb';
+  ssl_mode?: 'disable' | 'require';
+  ssh_tunnel?: SshTunnelConfig;
+};
 
 export type QuackConfig = {
   uri: string;
@@ -133,6 +145,7 @@ export type DialectConfig =
   | FileConfig
   | PostgresDialectType
   | MySqlDialectType
+  | ServerDialectType
   | QuackConfig;
 
 export type DBType = {

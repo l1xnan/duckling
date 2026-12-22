@@ -139,24 +139,36 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
         dialect_name,
       )))
     }
-    "postgres" => {
+    "postgres" | "cockroachdb" => {
+      let dialect_name = if config.dialect == "cockroachdb" {
+        "cockroachdb"
+      } else {
+        "postgres"
+      };
       let ssl_mode = config
         .ssl_mode
         .as_deref()
         .map(crate::dialect::postgres::SslMode::parse)
         .unwrap_or_default();
-      Ok(Box::new(PostgresConnection::with_ssl(
+      let default_port = if dialect_name == "cockroachdb" {
+        "26257"
+      } else {
+        "5432"
+      };
+      Ok(Box::new(PostgresConnection::with_dialect(
         config
           .host
-          .ok_or_else(|| anyhow::anyhow!("host required for postgres"))?,
+          .ok_or_else(|| anyhow::anyhow!("host required for {dialect_name}"))?,
         config
           .port
-          .ok_or_else(|| anyhow::anyhow!("port required for postgres"))?,
+          .filter(|p| !p.is_empty())
+          .unwrap_or_else(|| default_port.to_string()),
         config.username.unwrap_or_default(),
         config.password.unwrap_or_default(),
         config.database,
         config.ssh,
         ssl_mode,
+        dialect_name,
       )))
     }
     "quack" => Ok(Box::new(QuackConnection {
@@ -205,6 +217,7 @@ mod tests {
       "mariadb",
       "tidb",
       "postgres",
+      "cockroachdb",
       "clickhouse",
       "duckdb",
       "sqlite",
@@ -259,6 +272,7 @@ mod tests {
       "mariadb",
       "tidb",
       "postgres",
+      "cockroachdb",
       "clickhouse",
     ] {
       let cfg = ConnectionConfig {

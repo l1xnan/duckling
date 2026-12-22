@@ -28,6 +28,7 @@ export function toSqlFormatterLanguage(
     case 'tidb':
       return 'mysql';
     case 'postgres':
+    case 'cockroachdb':
       return 'postgresql';
       return 'tsql';
     case 'sqlite':
@@ -54,6 +55,7 @@ export function toSqlriverDialect(
     case 'tidb':
       return 'mysql';
     case 'postgres':
+    case 'cockroachdb':
       return 'postgres';
     case 'duckdb':
     case 'quack':

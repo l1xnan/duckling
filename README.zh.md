@@ -12,6 +12,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - MySQL
 - MariaDB
 - TiDB
+- CockroachDB
 - ClickHouse（HTTP 接口，端口一般为 `8123`）
 - Doris / StarRocks（通过 MySQL 协议，端口一般为 `9030`）
 
@@ -43,6 +44,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - **MariaDB** — 主机 / 端口 / 数据库 / 用户名 / 密码。
 - **TiDB** — 主机 / 端口 / 数据库 / 用户名 / 密码（端口一般为 `4000`）。
 - **PostgreSQL** — 主机 / 端口 / 数据库 / 用户名 / 密码 + SSL 模式。
+- **CockroachDB** — 主机 / 端口 / 数据库 / 用户名 / 密码 + SSL 模式（端口一般为 `26257`）。
 - **ClickHouse** — 主机 / 端口 / 数据库 / 用户名 / 密码（HTTP 接口）。
 
 实验性（未充分测试）：

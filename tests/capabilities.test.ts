@@ -18,6 +18,7 @@ describe('capsForDialect', () => {
       'mariadb',
       'tidb',
       'postgres',
+      'cockroachdb',
       'clickhouse',
       'quack',
     ]) {

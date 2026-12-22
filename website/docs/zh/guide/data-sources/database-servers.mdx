@@ -33,6 +33,10 @@ description: MySQL、MariaDB、TiDB、PostgreSQL、CockroachDB、SQL Server、Cl
 
 主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `4000`。走 MySQL 协议，并隐藏 `METRICS_SCHEMA`、`LIGHTNING_TASK_INFO` 等 TiDB 系统库。
 
+## CockroachDB
+
+主机 / 端口 / 数据库 / 用户名 / 密码，外加 **SSL 模式**。默认端口 `26257`。走 PostgreSQL 协议。侧边栏按数据库、模式、表分层显示，并排除系统目录 `crdb_internal` 与 `pg_extension`。打开表时会切到该表所属数据库，与 PostgreSQL 相同。
+
 ## Doris / StarRocks
 
 实验性，未充分测试。通过 **MySQL 协议**连接，端口默认为 `9030`。
