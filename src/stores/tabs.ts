@@ -19,6 +19,7 @@ import {
 } from '@/api';
 
 import { isQueryErrorCode } from '@/lib/capabilities';
+import { dialectProfile } from '@/lib/dialectProfile';
 import { connectionRef, type DialectRef } from '@/lib/connectionRef';
 import type { EditorViewStateSnapshot } from '@/lib/editorViewState';
 import {
@@ -570,7 +571,7 @@ export async function getParams(
 
   let tableName = ctx.tableName ?? table?.path ?? tableId;
 
-  if ((db?.dialect === 'postgres' || db?.dialect === 'cockroachdb') && table?.path) {
+  if (dialectProfile(db?.dialect).sessionDatabaseFromPath && table?.path) {
     dialect = connectionRef(dbId, {
       database: table.path.split('.')[0],
     });

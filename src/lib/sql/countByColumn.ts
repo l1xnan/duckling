@@ -1,33 +1,16 @@
+import { quoteSqlIdent, quoteTableExpr as quoteTableFromProfile } from '@/lib/dialectProfile';
+
 /**
  * Build GROUP BY COUNT SQL for "count by this column" feature.
  */
 
 export function quoteIdent(name: string, dialect: string): string {
-  const d = dialect.toLowerCase();
-  if (d === 'mssql') {
-    return `[${name.replaceAll(']', ']]')}]`;
-  }
-  const q =
-    d === 'mysql' || d === 'mariadb' || d === 'tidb' || d === 'clickhouse'
-      ? '`'
-      : '"';
-  return `${q}${name.replaceAll(q, q + q)}${q}`;
+  return quoteSqlIdent(name, dialect);
 }
 
 /** Quote a bare table ref (`schema.table`); leave function expressions alone. */
 export function quoteTableExpr(tableExpr: string, dialect: string): string {
-  const t = tableExpr.trim();
-  // DuckDB table functions / subqueries
-  if (t.includes('(') || t.includes(' ') || t.startsWith('(')) {
-    return t;
-  }
-  const parts = t.split('.').filter((part) => part.length > 0);
-  const relation =
-    (dialect.toLowerCase() === 'postgres' || dialect.toLowerCase() === 'cockroachdb') &&
-    parts.length >= 3
-      ? parts.slice(1)
-      : parts;
-  return relation.map((part) => quoteIdent(part, dialect)).join('.');
+  return quoteTableFromProfile(tableExpr, dialect);
 }
 
 /** Postgres `database.schema.table` (or `schema.table`) for catalog queries. */

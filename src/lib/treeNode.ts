@@ -1,3 +1,4 @@
+import { dialectProfile } from '@/lib/dialectProfile';
 import type { NodeElementType, TreeNode } from '@/types';
 
 export function isSyntheticSchemaPath(path: string | undefined): boolean {
@@ -35,7 +36,8 @@ export function isBrowsablePathNode(
   dialect: string,
 ): boolean {
   if (node.type !== 'path') return false;
-  if (dialect === 'folder') return true;
-  if (dialect === 'quack') return !isSyntheticSchemaPath(node.path);
+  const browse = dialectProfile(dialect).browsePath;
+  if (browse === 'folder') return true;
+  if (browse === 'quack') return !isSyntheticSchemaPath(node.path);
   return false;
 }

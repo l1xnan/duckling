@@ -22,6 +22,7 @@ import {
 } from '@/components/custom/ui/context-menu';
 import { formatHotkey, getHotkey } from '@/hotkeys';
 import { canDropTable, canFind, canMetadata } from '@/lib/capabilities';
+import { dialectProfile } from '@/lib/dialectProfile';
 import { isBrowsablePathNode } from '@/lib/treeNode';
 import { pgSchemaAndTable, quoteTableExpr } from '@/lib/sql/countByColumn';
 import { createScratchEditor } from '@/lib/scratchSql';
@@ -212,24 +213,32 @@ export function TableContextMenu({
     const d = (db.dialect || '').toLowerCase();
     const t = quoteTableExpr(node.path || node.name, d);
     let sql: string;
-    if (d === 'mysql' || d === 'mariadb' || d === 'tidb') {
-      sql = `DESCRIBE ${t}`;
-    } else if (d === 'postgres' || d === 'cockroachdb') {
-      const { schema, table } = pgSchemaAndTable(node.path || node.name);
-      sql =
-        `SELECT column_name, data_type, is_nullable, column_default` +
-        ` FROM information_schema.columns` +
-        ` WHERE table_schema = '${schema.replaceAll("'", "''")}'` +
-        ` AND table_name = '${table.replaceAll("'", "''")}'` +
-        ` ORDER BY ordinal_position`;
-    } else if (d === 'sqlite') {
-      sql = `PRAGMA table_info(${t})`;
-    } else if (d === 'duckdb') {
-      sql = `DESCRIBE SELECT * FROM ${t} LIMIT 0`;
-    } else if (d === 'clickhouse') {
-      sql = `DESCRIBE TABLE ${t}`;
-    } else {
-      sql = `SELECT * FROM ${t} WHERE 1=0`;
+    switch (dialectProfile(d).describe) {
+      case 'mysql':
+        sql = `DESCRIBE ${t}`;
+        break;
+      case 'postgres': {
+        const { schema, table } = pgSchemaAndTable(node.path || node.name);
+        sql =
+          `SELECT column_name, data_type, is_nullable, column_default` +
+          ` FROM information_schema.columns` +
+          ` WHERE table_schema = '${schema.replaceAll("'", "''")}'` +
+          ` AND table_name = '${table.replaceAll("'", "''")}'` +
+          ` ORDER BY ordinal_position`;
+        break;
+      }
+      case 'sqlite':
+        sql = `PRAGMA table_info(${t})`;
+        break;
+      case 'duckdb':
+        sql = `DESCRIBE SELECT * FROM ${t} LIMIT 0`;
+        break;
+      case 'clickhouse':
+        sql = `DESCRIBE TABLE ${t}`;
+        break;
+      case 'empty':
+        sql = `SELECT * FROM ${t} WHERE 1=0`;
+        break;
     }
     openSqlInEditor(sql, `describe:${node.name}`);
   };
@@ -267,7 +276,7 @@ export function TableContextMenu({
               <ContextMenuSeparator />
             </>
           ) : null}
-          {db.dialect === 'folder' ? (
+          {dialectProfile(db.dialect).fileActions ? (
             <>
               <ContextMenuItem onSelect={handleShowParquet}>
                 <Trans>Show *.parquet</Trans>

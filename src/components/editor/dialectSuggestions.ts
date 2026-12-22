@@ -1,4 +1,5 @@
 import { ContextType, SuggestionType } from '@/ast/analyze';
+import { findDialectProfile } from '@/lib/dialectProfile';
 
 /**
  * Universal SQL keyword set (uppercase by SQL convention; keywords are
@@ -53,9 +54,8 @@ const STATEMENT_KEYWORDS = new Set([
 ]);
 
 function keywordDialect(dialect?: string): string {
-  const name = dialect ?? 'duckdb';
-  if (name === 'quack' || name === 'folder' || name === 'file') return 'duckdb';
-  return name;
+  if (!dialect) return 'duckdb';
+  return findDialectProfile(dialect)?.keywordFamily ?? dialect;
 }
 
 /** Universal keywords plus the extras for one dialect. An override replaces both. */
@@ -213,17 +213,10 @@ export const DIALECT_FUNCTIONS: Record<string, string[]> = {
 
 /** duckdb group covers quack / folder / file connections (DuckDB engine). */
 export function functionsForDialect(dialect?: string): string[] {
-  const d = dialect ?? 'duckdb';
-  if (d === 'quack' || d === 'folder' || d === 'file') {
-    return DIALECT_FUNCTIONS.duckdb;
-  }
-  if (d === 'mariadb' || d === 'tidb') {
-    return DIALECT_FUNCTIONS.mysql;
-  }
-  if (d === 'cockroachdb') {
-    return DIALECT_FUNCTIONS.postgres;
-  }
-  return DIALECT_FUNCTIONS[d] ?? DIALECT_FUNCTIONS.duckdb;
+  const family = dialect
+    ? (findDialectProfile(dialect)?.functionFamily ?? 'duckdb')
+    : 'duckdb';
+  return DIALECT_FUNCTIONS[family] ?? DIALECT_FUNCTIONS.duckdb;
 }
 
 /** Keywords used as values/literals; no trailing space after insert. */

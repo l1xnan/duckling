@@ -2,6 +2,7 @@ import { formatSQL as formatWithSqlriver, type SQLDialect } from 'sqlriver';
 import { format as formatWithSqlFormatter, type SqlLanguage } from 'sql-formatter';
 
 import { formatSqlWithSqlfmt } from '@/api';
+import { dialectProfile } from '@/lib/dialectProfile';
 import { getDuckdbSqlriverProfile } from '@/components/editor/sqlriverDuckdbProfile';
 import { DialectType } from '@/stores/dbList';
 import {
@@ -22,50 +23,16 @@ export type FormatSqlOptions = {
 export function toSqlFormatterLanguage(
   dialect?: DialectType | string | null,
 ): SqlLanguage {
-  switch (dialect) {
-    case 'mysql':
-    case 'mariadb':
-    case 'tidb':
-      return 'mysql';
-    case 'postgres':
-    case 'cockroachdb':
-      return 'postgresql';
-    case 'mssql':
-      return 'tsql';
-    case 'sqlite':
-      return 'sqlite';
-    case 'clickhouse':
-      return 'clickhouse';
-    case 'duckdb':
-    case 'quack':
-    case 'folder':
-    case 'file':
-      return 'duckdb';
-    default:
-      return 'sql';
-  }
+  return dialectProfile(dialect).formatter;
 }
 
 /** Map app connection dialect → sqlriver dialect / custom profile. */
 export function toSqlriverDialect(
   dialect?: DialectType | string | null,
 ): SQLDialect {
-  switch (dialect) {
-    case 'mysql':
-    case 'mariadb':
-    case 'tidb':
-      return 'mysql';
-    case 'postgres':
-    case 'cockroachdb':
-      return 'postgres';
-    case 'duckdb':
-    case 'quack':
-    case 'folder':
-    case 'file':
-      return getDuckdbSqlriverProfile();
-    default:
-      return 'ansi';
-  }
+  const kind = dialectProfile(dialect).sqlriver;
+  if (kind === 'duckdb') return getDuckdbSqlriverProfile();
+  return kind;
 }
 
 /** @deprecated Use `toSqlriverDialect` (holywell was renamed to sqlriver). */

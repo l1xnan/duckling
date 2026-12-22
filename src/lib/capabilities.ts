@@ -3,6 +3,8 @@
  * Used for sync UI gating without an extra IPC round-trip.
  */
 
+import { dialectProfile } from '@/lib/dialectProfile';
+
 export type Capability =
   | 'query'
   | 'metadata'
@@ -13,57 +15,9 @@ export type Capability =
   | 'execute'
   | 'table_browse';
 
-const SQL_CORE: Capability[] = [
-  'query',
-  'metadata',
-  'paging',
-  'export',
-  'table_browse',
-];
-
-/** Match Rust `caps_for_dialect`. */
+/** Match Rust `caps_for_dialect`. Read from the static dialect profile. */
 export function capsForDialect(dialect: string | undefined | null): Set<Capability> {
-  const d = (dialect ?? '').toLowerCase();
-  let list: Capability[];
-  switch (d) {
-    case 'mysql':
-    case 'mariadb':
-    case 'tidb':
-    case 'postgres':
-    case 'cockroachdb':
-    case 'clickhouse':
-    case 'quack':
-    case 'mssql':
-    case 'cassandra':
-    case 'mongodb':
-    case 'redis':
-    case 'elasticsearch':
-      list = [...SQL_CORE];
-      break;
-    case 'duckdb':
-      list = [...SQL_CORE, 'drop_table'];
-      break;
-    case 'sqlite':
-      list = ['query', 'metadata', 'paging', 'export', 'table_browse'];
-      break;
-    case 'folder':
-      list = [
-        'query',
-        'metadata',
-        'paging',
-        'export',
-        'find',
-        'drop_table',
-        'table_browse',
-      ];
-      break;
-    case 'file':
-      list = ['query', 'paging', 'table_browse'];
-      break;
-    default:
-      list = ['query'];
-  }
-  return new Set(list);
+  return new Set(dialectProfile(dialect).caps);
 }
 
 export function hasCapability(

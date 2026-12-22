@@ -1,3 +1,5 @@
+import { dialectProfile } from '@/lib/dialectProfile';
+
 /**
  * Client-side filter of result rows by a free-text query.
  * Matches if any cell's string form contains the query (case-insensitive).
@@ -51,18 +53,17 @@ export function buildQuickFilterWhere(
 ): string {
   const q = query.trim();
   if (!q || !columns.length) return '';
-  const d = dialect.toLowerCase();
-  const useIlike = !['mysql', 'mariadb', 'tidb', 'sqlite', 'clickhouse', 'mssql'].includes(d);
-  const op = useIlike ? 'ILIKE' : 'LIKE';
+  const profile = dialectProfile(dialect);
+  const op = profile.like === 'ilike' ? 'ILIKE' : 'LIKE';
   const escaped = q.replaceAll("'", "''");
   const pattern = `'%${escaped}%'`;
   return columns
     .map((c) => {
       const col = quoteIdent(c, dialect);
       const cast =
-        d === 'postgres' || d === 'cockroachdb' || d === 'duckdb'
+        profile.cast === 'text'
           ? `${col}::text`
-          : d === 'mssql'
+          : profile.cast === 'nvarchar'
             ? `CAST(${col} AS NVARCHAR(MAX))`
             : `CAST(${col} AS CHAR)`;
       return `${cast} ${op} ${pattern}`;

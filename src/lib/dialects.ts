@@ -1,58 +1,44 @@
 import type { DialectType } from '@/stores/dbList';
 
+import {
+  DIALECT_PROFILES,
+  dialectProfile,
+  findDialectProfile,
+} from '@/lib/dialectProfile';
+
 export const MYSQL_FAMILY_DIALECTS = ['mysql', 'mariadb', 'tidb'] as const;
 export const POSTGRES_FAMILY_DIALECTS = ['postgres', 'cockroachdb'] as const;
-export const SERVER_DIALECTS = [
-  'mysql',
-  'postgres',
-  'clickhouse',
-  'mariadb',
-  'tidb',
-  'cockroachdb',
-  'mssql',
-  'mongodb',
-  'redis',
-  'cassandra',
-  'elasticsearch',
-] as const;
+
+export const SERVER_DIALECTS = DIALECT_PROFILES.filter((profile) => profile.server).map(
+  (profile) => profile.id,
+);
 
 export type ServerDialect = (typeof SERVER_DIALECTS)[number];
 
-export const DEFAULT_PORTS: Record<ServerDialect, string> = {
-  mysql: '3306',
-  postgres: '5432',
-  clickhouse: '8123',
-  mariadb: '3306',
-  tidb: '4000',
-  cockroachdb: '26257',
-  mssql: '1433',
-  mongodb: '27017',
-  redis: '6379',
-  cassandra: '9042',
-  elasticsearch: '9200',
-};
+export const DEFAULT_PORTS: Record<string, string> = Object.fromEntries(
+  DIALECT_PROFILES.filter((profile) => profile.server).map((profile) => [
+    profile.id,
+    profile.defaultPort,
+  ]),
+);
 
 export function isServerDialect(
   dialect: string | undefined | null,
 ): dialect is ServerDialect {
-  return SERVER_DIALECTS.includes(dialect as ServerDialect);
+  return findDialectProfile(dialect)?.server === true;
 }
 
 export function isMysqlFamily(dialect: string | undefined | null): boolean {
-  return MYSQL_FAMILY_DIALECTS.includes(
-    dialect as (typeof MYSQL_FAMILY_DIALECTS)[number],
-  );
+  return findDialectProfile(dialect)?.functionFamily === 'mysql';
 }
 
 export function isPostgresFamily(dialect: string | undefined | null): boolean {
-  return POSTGRES_FAMILY_DIALECTS.includes(
-    dialect as (typeof POSTGRES_FAMILY_DIALECTS)[number],
-  );
+  const profile = findDialectProfile(dialect);
+  return profile?.functionFamily === 'postgres' && profile.ident === 'double';
 }
 
 export function defaultPortFor(dialect: DialectType | string | undefined): string {
-  if (dialect && dialect in DEFAULT_PORTS) {
-    return DEFAULT_PORTS[dialect as ServerDialect];
-  }
-  return '';
+  return findDialectProfile(dialect)?.defaultPort ?? '';
 }
+
+export { dialectProfile };
