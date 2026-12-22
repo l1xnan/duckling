@@ -114,15 +114,54 @@ Cursor / Claude MCP 配置示例：
 
 ### 工具
 
-`duckling_doctor`、`duckling_list_dialects`、`duckling_test_connection`、`duckling_capabilities`、`duckling_list_databases`、`duckling_schema`、`duckling_list_tables`、`duckling_describe_table`、`duckling_all_columns`、`duckling_query`、`duckling_browse_table`、`duckling_row_count`、`duckling_sample`、`duckling_profile_column`、`duckling_find`、`duckling_list_functions`、`duckling_list_files`、`duckling_export`、`duckling_drop_table`、`duckling_format_sql`、`duckling_explain`、`duckling_analyze_template`、`duckling_expand_template`、`duckling_list_profiles`、`duckling_list_connections`。
+每个工具都接受与 CLI 相同的连接字段（`dialect`、`path`、`url`、`host`、`port`、`database`、`username`、`password`、`connection`），以及会话参数 `limit`、`offset`、`timeout_ms`、`read_only`、`allow_write`、`dry_run`、`format`。`connection` 可以是桌面端已保存连接的 id、显示名称，或 CLI 配置名。需要连库的工具在省略 `connection` 时使用启动时的默认连接。
 
-每个工具都接受与 CLI 相同的连接字段（`dialect`、`path`、`url`、`connection` 等），以及 `limit`、`offset`、`timeout_ms`、`read_only`、`allow_write`、`dry_run`、`format`。`connection` 可以是桌面端已保存连接的 id 或显示名称。
+`duckling tools` 会输出同一份目录。
+
+| 工具 | 说明 | 主要参数 |
+| --- | --- | --- |
+| `duckling_list_connections` | 列出桌面端已保存连接和 CLI 配置，不含密钥。MCP 未指定数据库启动时先调用它，再在后续工具中传入 `connection`。 | — |
+| `duckling_list_profiles` | 列出 CLI 命名配置和桌面端已保存连接，包括配置路径与可用名称。不含密钥。 | — |
+| `duckling_doctor` | 返回 CLI 版本、配置路径、应用数据目录、命名配置、已保存连接和支持的方言。若提供了连接，还会做一次健康检查。 | 可选连接字段 |
+| `duckling_list_dialects` | 列出 CLI 可打开的方言（`duckdb`、`sqlite`、`mysql`、`mariadb`、`tidb`、`postgres`、`cockroachdb`、`clickhouse`、`file`、`folder`、`quack`）。 | — |
+| `duckling_test_connection` | 打开连接并做轻量健康检查，返回方言、脱敏后的连接摘要和能力标志。 | 连接字段 |
+| `duckling_capabilities` | 返回某个方言的能力标志。未提供连接时，返回全部支持方言的能力。 | 可选连接字段 |
+| `duckling_list_databases` | 列出连接上的数据库或 schema。 | 连接字段 |
+| `duckling_schema` | 返回完整结构树（数据库、表、视图、文件及嵌套对象）。 | 连接字段 |
+| `duckling_list_tables` | 把结构树展平为表、视图和文件，包含名称、路径、类型和 schema。 | 连接字段 |
+| `duckling_describe_table` | 描述一张表：列信息和行数。 | `table`（必填）、`schema` |
+| `duckling_all_columns` | 返回所有表的列元数据，便于写 SQL 前做发现。 | 连接字段 |
+| `duckling_query` | 执行 SQL，默认只读。返回 `rows`、`columns`、`total`、`truncated`、`elapsed_ms`；若还有后续行，还会给出 `next_offset`。多条语句时返回 `results` 数组。 | `sql`（必填） |
+| `duckling_browse_table` | 不写 SQL 分页浏览一张表，遵循 `limit` / `offset`。 | `table`（必填）、`where`、`order_by` |
+| `duckling_row_count` | 统计表行数，可带过滤条件。 | `table`（必填）、`where` |
+| `duckling_sample` | 按方言抽样表数据（`TABLESAMPLE`、`USING SAMPLE`、`SAMPLE`，或 `ORDER BY RAND()` / `RANDOM()`）。 | `table`（必填） |
+| `duckling_profile_column` | 计算列统计（总数、空值、去重、最小/最大）以及出现次数最多的 20 个值。 | `table`（必填）、`column`（必填） |
+| `duckling_find` | 在表或文件中搜索某个值。方言支持查找时走内置查找，否则用有上限的 `LIKE` 扫描各列。 | `value`（必填）、`path` |
+| `duckling_list_functions` | 列出当前连接暴露的 SQL 函数。 | 连接字段 |
+| `duckling_list_files` | 列出 `folder` 或 `quack` 连接中的文件。 | `path` |
+| `duckling_export` | 将一条查询导出为 CSV、TSV、JSON、Parquet 或 XLSX。未指定格式时按文件扩展名推断。 | `sql`（必填）、`file`（必填）、`export_format` |
+| `duckling_drop_table` | 删除一张表。MCP 默认只读，因此需要 `allow_write: true`。 | `table`（必填）、`schema`、`allow_write` |
+| `duckling_format_sql` | 格式化 SQL 文本，不执行语句。 | `sql`（必填） |
+| `duckling_explain` | 按方言执行 `EXPLAIN`。`analyze: true` 时执行 `EXPLAIN ANALYZE`。 | `sql`（必填）、`analyze` |
+| `duckling_analyze_template` | 分析 SQL 模板占位符（`{{ name }}`）和 `/* @vars */` 块，不展开。 | `sql`（必填） |
+| `duckling_expand_template` | 把 SQL 模板展开成具体语句。可用 `vars` 覆盖模板变量。 | `sql`（必填）、`vars` |
 
 ### 资源与提示词
 
-资源：`duckling://dialects`、`duckling://schema`、`duckling://tables`、`duckling://columns`。
+资源使用 MCP 启动时的默认连接：
 
-提示词：`explore_database`、`profile_table`、`write_safe_query`。
+| 资源 | 说明 |
+| --- | --- |
+| `duckling://dialects` | 支持的方言 |
+| `duckling://schema` | 默认连接的结构树 |
+| `duckling://tables` | 默认连接的表列表 |
+| `duckling://columns` | 结构树；在可用时包含列信息 |
+
+| 提示词 | 说明 |
+| --- | --- |
+| `explore_database` | 列出表、描述相关表，再执行带上限的只读 `SELECT` |
+| `profile_table` | 描述表、统计行数、抽样，再对感兴趣的列做画像 |
+| `write_safe_query` | 格式化 SQL、执行 `EXPLAIN`，再运行带行数上限的只读查询 |
 
 ## 安全默认值
 
