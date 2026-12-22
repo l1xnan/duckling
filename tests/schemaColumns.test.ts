@@ -333,6 +333,11 @@ describe('schemaColumnDefaultsFor', () => {
       { column_name: 'id', table_schema: 'public', column_comment: '' },
     ]);
     expect(defaults?.hiddenColumns).toEqual({ table_schema: true });
+    expect(
+      schemaColumnDefaultsFor('cockroachdb', [
+        { column_name: 'id', table_schema: 'public', column_comment: '' },
+      ])?.hiddenColumns,
+    ).toEqual({ table_schema: true });
   });
 
   it('leaves dialects without a default column view untouched', () => {
