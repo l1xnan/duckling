@@ -31,6 +31,7 @@ Note: The current objective of this project is not to develop a fully functional
 - **Sidebar** — Database explorer, query history, and favorites (pinned tables + saved SQL), all searchable.
 - **Settings suite** — Appearance, custom or native window title bar, editor, SSH profiles, keyboard shortcuts, SQL formatting, import/export options, and in-app updates.
 - **Keyboard shortcuts** — A categorized shortcut overlay (`Mod+/`) and a reconfigurable hotkey settings page.
+- **CLI and MCP** — the `duckling` binary is both the desktop app and a terminal / stdio MCP entry point so agents can inspect schema, query, export, and profile data. Start `duckling mcp` with no database and switch among saved connections by name. MCP `duckling_query` is read-only; writes use `duckling_execute`. `dk` is the short CLI-only alias (`dk query`, `dk mcp`).
 
 ## Supported data sources
 
@@ -282,6 +283,8 @@ pnpm test               # run the Vitest test suite
 pnpm lint               # type-check (tsc)
 pnpm i18n:extract       # extract i18n messages (Lingui)
 pnpm i18n:compile       # compile i18n catalogs (Lingui)
+cargo build -p duckling         # unified GUI + CLI/MCP binary (target/debug/duckling)
+cargo test -p duckling-cli
 ```
 
 Optional: to use the `shandy-sqlfmt` SQL formatting engine, install it with `uv tool install shandy-sqlfmt`.

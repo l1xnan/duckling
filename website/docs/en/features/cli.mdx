@@ -1,0 +1,193 @@
+---
+title: CLI and MCP
+description: Use the duckling CLI and stdio MCP server so agents can browse databases, run SQL, export, and inspect schema.
+---
+
+# CLI and MCP
+
+The `duckling` binary is both the desktop app and the command-line / MCP entry point. Launch it with no CLI arguments to open the GUI. Pass a subcommand such as `query` or `mcp` to run the CLI. Agents can call the same binary to test connections, inspect schema, run SQL, sample tables, profile columns, export results, and expand SQL templates.
+
+`dk` is the short CLI-only alias. `dk query ...` and `dk mcp` run the same commands as `duckling`. Running `dk` with no arguments prints help and does not open the desktop window. `duckling-cli` remains available as a longer CLI-only alias.
+
+## Build
+
+```bash
+cargo build -p duckling --release
+# unified binary: target/release/duckling
+# GUI: duckling
+# CLI / MCP: duckling query ...   or   duckling mcp
+
+cargo build -p duckling-cli --release
+# short CLI alias: target/release/dk
+# compatibility alias: target/release/duckling-cli
+```
+
+## Connect
+
+Pass connection flags, a URL, a CLI profile, or a saved desktop connection.
+
+```bash
+# SQLite / DuckDB / files
+duckling --dialect sqlite --path ./demo.db test
+duckling --url sqlite:///absolute/path/demo.db tables
+duckling --url duckdb:///absolute/path/demo.duckdb schema
+duckling --dialect folder --path ./data files
+
+# Network databases
+duckling --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
+duckling --url 'mariadb://root@127.0.0.1:3306/shop' tables
+duckling --url 'tidb://root@127.0.0.1:4000/app' tables
+duckling --url 'cockroachdb://root@127.0.0.1:26257/defaultdb' tables
+duckling --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
+```
+
+Environment variables: `DUCKLING_URL`, `DUCKLING_DIALECT`, `DUCKLING_PATH`, `DUCKLING_HOST`, `DUCKLING_PORT`, `DUCKLING_DATABASE`, `DUCKLING_USERNAME`, `DUCKLING_PASSWORD`, `DUCKLING_CONNECTION`.
+
+If `--path` is set and `--dialect` is omitted, the CLI infers `sqlite`, `duckdb`, `file`, or `folder` from the path.
+
+## Commands
+
+| Command | Purpose |
+| --- | --- |
+| `doctor` | Config path, profiles, optional connection health |
+| `tools` | CLI commands and MCP tool names |
+| `test` / `capabilities` | Health check and dialect flags |
+| `databases` / `schema` / `tables` | Catalog discovery |
+| `columns --table T` / `all-columns` / `describe --table T` | Columns, row count, indexes, relations, and DDL |
+| `indexes --table T` / `show-create --table T` / `related-tables --table T` | Indexes, CREATE SQL, and foreign-key neighbors |
+| `search-schema --pattern TEXT` | Search table names, column names, and comments |
+| `query SQL` | Run SQL (`--sql-file`, stdin, `-`, optional `--params`) |
+| `execute SQL --allow-write` | Run write/DDL SQL (`--params` supported) |
+| `browse --table T` | Paginated table browse (`--where`, `--order-by`) |
+| `count` / `sample` / `profile-column` | Row count, sample rows, column stats |
+| `find --value TEXT` | Search tables or files |
+| `functions` / `files` | Function list and folder listings |
+| `export --sql SQL --file out.csv` | CSV / TSV / JSON / Parquet / XLSX |
+| `format` / `explain` / `validate-sql` | Format SQL, run `EXPLAIN`, classify statements without executing |
+| `session` / `query-history` / `saved-queries` | Session flags, desktop query history, and saved SQL bookmarks |
+| `template analyze\|expand` | SQL template variables |
+| `profile list\|add\|show\|remove\|default` | CLI named connections |
+| `connections` | CLI profiles plus saved desktop connections |
+| `drop-table --table T --allow-write` | Drop a table |
+| `mcp` | Start the MCP server on stdio |
+
+Global flags:
+
+- `--json` or `--format json|table|csv|tsv|markdown`
+- `--limit`, `--offset`, `--timeout-ms`
+- `--read-only`, `--allow-write`, `--dry-run`
+
+JSON is the default when stdout is not a TTY, which is the usual agent case. Query results include `rows`, `columns`, `total`, `truncated`, `elapsed_ms`, and `next_offset` when more rows exist.
+
+```bash
+duckling --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
+duckling --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
+```
+
+## Profiles
+
+Profiles live in `~/.config/duckling/cli-connections.json` (override with `--config` or `DUCKLING_CLI_CONFIG`). Passwords and tokens are omitted when saving a profile; use environment variables or `${ENV_NAME}` placeholders.
+
+```bash
+duckling --dialect sqlite --path ./demo.db profile add local
+duckling --connection local tables
+duckling profile list
+duckling connections
+```
+
+Desktop connections saved by the GUI live in the app data directory (`connections.json`). `--connection` accepts a CLI profile name, a desktop connection id, or its display name. Secrets stay in the OS keyring / vault and are not printed.
+
+## MCP server
+
+```bash
+duckling mcp
+```
+
+Start MCP with no database. Call `duckling_list_connections`, then pass `connection` on later tools to switch among the databases already configured in Duckling. A startup `--dialect` / `--path` / `--connection` is still accepted as the default for tools that omit `connection`.
+
+The server uses the official Rust MCP SDK (`rmcp`) and speaks newline-delimited JSON-RPC on stdio. Logs go to stderr. MCP sessions are **read-only by default**. `duckling_query` is always read-only, even if `allow_write` is true. Writes and DDL go through `duckling_execute` with `allow_write: true`. Assigning a `PRAGMA` value, `ANALYZE`, `EXPLAIN ANALYZE` of a write, data-modifying CTEs, and other writes need `allow_write: true` or `--allow-write`. Passing `read_only: false` does not enable writes.
+
+Example Cursor / Claude MCP config:
+
+```json
+{
+  "mcpServers": {
+    "duckling": {
+      "command": "duckling",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+### Tools
+
+Each tool accepts the same connection fields as the CLI (`dialect`, `path`, `url`, `host`, `port`, `database`, `username`, `password`, `connection`) plus session options `limit`, `offset`, `timeout_ms`, `read_only`, `allow_write`, `dry_run`, and `format`. `connection` can be a saved desktop connection id, display name, or CLI profile. Tools that need a live database use the startup default when `connection` is omitted.
+
+`duckling tools` prints the same catalog.
+
+| Tool | Description | Main arguments |
+| --- | --- | --- |
+| `duckling_list_connections` | List saved desktop connections and CLI profiles. Secrets are omitted. Call this first when MCP starts with no database, then pass `connection` on later tools. | — |
+| `duckling_list_profiles` | List named CLI profiles and saved desktop connections, including the config path and available names. Secrets are omitted. | — |
+| `duckling_doctor` | Report CLI version, config path, app data directory, profiles, saved connections, and supported dialects. If a connection is provided, also run a health check. | optional connection fields |
+| `duckling_list_dialects` | List dialects the CLI can open (`duckdb`, `sqlite`, `mysql`, `mariadb`, `tidb`, `postgres`, `cockroachdb`, `clickhouse`, `file`, `folder`, `quack`). | — |
+| `duckling_test_connection` | Open a connection and run a lightweight health check. Returns dialect, a public connection summary, and capability flags. | connection fields |
+| `duckling_capabilities` | Show capability flags for one dialect. With no connection, returns flags for every supported dialect. | optional connection fields |
+| `duckling_list_databases` | List databases or schemas on the connection. | connection fields |
+| `duckling_schema` | Return the full schema tree (databases, tables, views, files, and nested objects). | connection fields |
+| `duckling_list_tables` | Flatten the schema tree into tables, views, and files with name, path, type, and schema. | connection fields |
+| `duckling_describe_table` | Describe one table: columns, row count, indexes, relations, and DDL. | `table` (required), `schema` |
+| `duckling_all_columns` | Return column metadata for every table, useful for discovery before writing SQL. | connection fields |
+| `duckling_list_indexes` | List indexes for a table. | `table` (required), `schema` |
+| `duckling_show_create` | Show CREATE TABLE or view DDL. | `table` (required), `schema` |
+| `duckling_related_tables` | List foreign-key neighbors and join columns. | `table` (required), `schema` |
+| `duckling_search_schema` | Case-insensitive search over table names, column names, and comments. Default limit 50. | `pattern` (required), `limit` |
+| `duckling_query` | Run read-only SQL. Writes are rejected even when `allow_write` is true. Optional `params` binds `?` placeholders. Returns `rows`, `columns`, `total`, `truncated`, `elapsed_ms`, and `next_offset` when more rows exist. Multiple statements return a `results` array. | `sql` (required), `params` |
+| `duckling_execute` | Run write or DDL SQL. Requires `allow_write: true`. Optional `params` binds `?` placeholders. | `sql` (required), `allow_write`, `params` |
+| `duckling_browse_table` | Page through a table without writing SQL. Honors `limit` / `offset`. | `table` (required), `where`, `order_by` |
+| `duckling_row_count` | Count rows in a table, optionally filtered. | `table` (required), `where` |
+| `duckling_sample` | Return a dialect-aware sample of table rows (`TABLESAMPLE`, `USING SAMPLE`, `SAMPLE`, or `ORDER BY RAND()` / `RANDOM()`). | `table` (required) |
+| `duckling_profile_column` | Compute column stats (total, nulls, distinct, min, max) and the top 20 values. | `table` (required), `column` (required) |
+| `duckling_find` | Search for a value across tables or files. Uses the dialect finder when available; otherwise scans columns with a bounded `LIKE` query. | `value` (required), `path` |
+| `duckling_list_functions` | List SQL functions exposed by the connection. | connection fields |
+| `duckling_list_files` | List files for `folder` or `quack` connections. | `path` |
+| `duckling_export` | Export one query to CSV, TSV, JSON, Parquet, or XLSX. Format defaults to the file extension. | `sql` (required), `file` (required), `export_format` |
+| `duckling_drop_table` | Drop a table. Requires `allow_write: true` because MCP sessions are read-only by default. | `table` (required), `schema`, `allow_write` |
+| `duckling_format_sql` | Format SQL text. Does not execute the statement. | `sql` (required) |
+| `duckling_explain` | Run dialect-aware `EXPLAIN`. Set `analyze: true` for `EXPLAIN ANALYZE`. Optional `params` binds `?` placeholders. | `sql` (required), `analyze`, `params` |
+| `duckling_validate_sql` | Split SQL and classify each statement as `read`, `write`, or `unknown`. Does not connect or execute. | `sql` (required) |
+| `duckling_session` | Return the current connection summary, read-only flags, and session limits. Secrets are omitted. | connection fields |
+| `duckling_query_history` | Read recent desktop query history from `workspace.json`. Filter with `connection`. | `connection`, `limit` |
+| `duckling_list_saved_queries` | Read saved desktop SQL bookmarks (`id`, `title`, `stmt`, `dbId`, `note`). | `connection` |
+| `duckling_analyze_template` | Inspect SQL template placeholders (`{{ name }}`) and a `/* @vars */` block without expanding. | `sql` (required) |
+| `duckling_expand_template` | Expand a SQL template into concrete statements. Pass `vars` to override template values. | `sql` (required), `vars` |
+
+### Resources and prompts
+
+Resources use the MCP startup default connection. Append `?connection=` to override it. `list_resources` stays limited to the stable catalog; per-table detail uses the resource template.
+
+| Resource | Description |
+| --- | --- |
+| `duckling://dialects` | Supported dialects |
+| `duckling://schema` | Schema tree for the default connection |
+| `duckling://tables` | Tables for the default connection |
+| `duckling://columns` | Schema tree including columns when available |
+| `duckling://table/{table}` | Describe one table. Optional query: `connection`, `schema` |
+
+| Prompt | Description |
+| --- | --- |
+| `explore_database` | Search or list tables, describe relevant ones, then run a bounded read-only `SELECT` |
+| `profile_table` | Describe a table, list indexes and relations, count rows, sample, then profile interesting columns |
+| `write_safe_query` | Validate, format, explain, then execute a limited read-only query |
+| `inspect_relations` | Inspect foreign keys, indexes, and join columns before writing a JOIN |
+
+## Safety defaults
+
+- MCP starts read-only. `duckling_query` never writes. Tool arguments cannot turn a read-only session writable with `read_only: false`; writes require `duckling_execute` and `allow_write: true`.
+- Read-only mode allows `SELECT` / `WITH` / `SHOW` / `DESCRIBE`, plan-only `EXPLAIN`, and read-only `PRAGMA`. Mutating `PRAGMA`, `ANALYZE`, and `EXPLAIN ANALYZE` of writes need `--allow-write`.
+- `browse` / `count` filters must stay a single read-only statement.
+- Result rows are capped (`--limit`, max 10000) and payloads are capped at 10 MiB.
+- Secret-looking columns and URL passwords are redacted in JSON output.
+- `--timeout-ms` aborts long operations.
+- `--dry-run` returns the planned SQL without executing it.

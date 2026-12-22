@@ -13,7 +13,7 @@ Duckling is a **Tauri 2** desktop app for browsing files/databases and running S
 | State | Zustand (persist) + Jotai; dual-write durable config via `@tauri-apps/plugin-store` |
 | i18n | **Lingui** (`en` source, `zh-CN`) |
 | Editor / grid | Monaco, VisActor VTable |
-| Backend | Rust workspace: `src-tauri` (Tauri commands) + `crates/connector` (DB dialects) |
+| Backend | Rust workspace: `src-tauri` (Tauri commands) + `crates/connector` (DB dialects) + `crates/cli` (shared by the `duckling` GUI/CLI/MCP binary) |
 | Package manager | **pnpm only** (`pnpm-lock.yaml`) |
 
 ## Commands (always use these)
@@ -36,6 +36,7 @@ Rust:
 cargo check --manifest-path src-tauri/Cargo.toml
 # or from workspace root after install:
 cargo test -p connector   # when changing connector
+cargo test -p duckling-cli # CLI / MCP
 ```
 
 After non-trivial TS changes: run **`pnpm lint`** and relevant **`pnpm test`**.  
@@ -139,6 +140,7 @@ src/
   locales/            # Lingui catalogs (.po)
 src-tauri/src/cmd/    # Tauri commands (app, db, secrets, …)
 crates/connector/     # Rust DB connectors
+crates/cli/           # CLI/MCP implementation used by `duckling`
 tests/                # Vitest suite
 ```
 
@@ -147,7 +149,7 @@ tests/                # Vitest suite
 
 ## Rust conventions
 
-- Workspace members: `src-tauri`, `crates/connector`.
+- Workspace members: `src-tauri`, `crates/connector`, `crates/cli`.
 - Prefer small, tested pure functions in `connector` for dialect SQL/behavior.
 - Log with existing `log` macros; do not print secrets.
 - Sanitize filenames/ids before writing under app data (see scratch / vault helpers).

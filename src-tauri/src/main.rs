@@ -133,6 +133,15 @@ fn handle_updater(app: &mut tauri::App) -> tauri::Result<()> {
 }
 
 fn main() {
+  if duckling_cli::should_run_cli(std::env::args()) {
+    let code = duckling_cli::run_cli();
+    std::process::exit(if code == std::process::ExitCode::SUCCESS {
+      0
+    } else {
+      1
+    });
+  }
+
   tauri::Builder::default()
     .manage(OpenedFiles(Mutex::default()))
     .manage(ConnectionRegistry::default())

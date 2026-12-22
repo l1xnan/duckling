@@ -1,0 +1,193 @@
+---
+title: CLI 与 MCP
+description: 通过 duckling 命令行和 stdio MCP 服务，让 Agent 浏览数据库、执行 SQL、导出结果并查看结构。
+---
+
+# CLI 与 MCP
+
+`duckling` 同时是桌面应用和命令行 / MCP 入口。不带 CLI 参数启动时打开图形界面；传入 `query`、`mcp` 等子命令时走命令行。Agent 可以用同一个二进制测试连接、查看结构、执行 SQL、抽样、列画像、导出结果，以及展开 SQL 模板。
+
+`dk` 是较短的纯 CLI 别名。`dk query ...`、`dk mcp` 与 `duckling` 的对应命令相同。单独运行 `dk` 只打印帮助，不会打开桌面窗口。`duckling-cli` 仍作为较长的纯 CLI 兼容别名保留。
+
+## 构建
+
+```bash
+cargo build -p duckling --release
+# 统一二进制：target/release/duckling
+# 图形界面：duckling
+# CLI / MCP：duckling query ...  或  duckling mcp
+
+cargo build -p duckling-cli --release
+# 短 CLI 别名：target/release/dk
+# 兼容别名：target/release/duckling-cli
+```
+
+## 连接
+
+可使用连接参数、URL、CLI 命名配置，或桌面端已保存的连接。
+
+```bash
+# SQLite / DuckDB / 文件
+duckling --dialect sqlite --path ./demo.db test
+duckling --url sqlite:///absolute/path/demo.db tables
+duckling --url duckdb:///absolute/path/demo.duckdb schema
+duckling --dialect folder --path ./data files
+
+# 网络数据库
+duckling --url 'postgres://alice:${PGPASSWORD}@127.0.0.1:5432/analytics' databases
+duckling --url 'mariadb://root@127.0.0.1:3306/shop' tables
+duckling --url 'tidb://root@127.0.0.1:4000/app' tables
+duckling --url 'cockroachdb://root@127.0.0.1:26257/defaultdb' tables
+duckling --dialect mysql --host 127.0.0.1 --port 3306 --username root --password-env MYSQL_PASSWORD test
+```
+
+环境变量：`DUCKLING_URL`、`DUCKLING_DIALECT`、`DUCKLING_PATH`、`DUCKLING_HOST`、`DUCKLING_PORT`、`DUCKLING_DATABASE`、`DUCKLING_USERNAME`、`DUCKLING_PASSWORD`、`DUCKLING_CONNECTION`。
+
+只提供 `--path` 而未提供 `--dialect` 时，CLI 会根据路径推断 `sqlite`、`duckdb`、`file` 或 `folder`。
+
+## 命令
+
+| 命令 | 用途 |
+| --- | --- |
+| `doctor` | 配置路径、命名连接，以及可选的连通性检查 |
+| `tools` | CLI 命令与 MCP 工具名 |
+| `test` / `capabilities` | 连通性与方言能力 |
+| `databases` / `schema` / `tables` | 目录发现 |
+| `columns --table T` / `all-columns` / `describe --table T` | 列信息、行数、索引、关系和 DDL |
+| `indexes --table T` / `show-create --table T` / `related-tables --table T` | 索引、建表 SQL 和外键邻居 |
+| `search-schema --pattern TEXT` | 搜索表名、列名和注释 |
+| `query SQL` | 执行 SQL（`--sql-file`、stdin、`-`，可选 `--params`） |
+| `execute SQL --allow-write` | 执行写入 / DDL（支持 `--params`） |
+| `browse --table T` | 分页浏览表（`--where`、`--order-by`） |
+| `count` / `sample` / `profile-column` | 行数、抽样、列画像 |
+| `find --value TEXT` | 在表或文件中搜索 |
+| `functions` / `files` | 函数列表与文件夹文件列表 |
+| `export --sql SQL --file out.csv` | CSV / TSV / JSON / Parquet / XLSX |
+| `format` / `explain` / `validate-sql` | 格式化 SQL、执行 `EXPLAIN`、在不连库的情况下分类语句 |
+| `session` / `query-history` / `saved-queries` | 会话参数、桌面端查询历史和已保存 SQL |
+| `template analyze\|expand` | SQL 模板变量 |
+| `profile list\|add\|show\|remove\|default` | CLI 命名连接 |
+| `connections` | CLI 配置与桌面端已保存连接 |
+| `drop-table --table T --allow-write` | 删除表 |
+| `mcp` | 在 stdio 上启动 MCP 服务 |
+
+全局参数：
+
+- `--json` 或 `--format json|table|csv|tsv|markdown`
+- `--limit`、`--offset`、`--timeout-ms`
+- `--read-only`、`--allow-write`、`--dry-run`
+
+当 stdout 不是 TTY 时默认输出 JSON，便于 Agent 解析。查询结果包含 `rows`、`columns`、`total`、`truncated`、`elapsed_ms`；若还有后续行，还会给出 `next_offset`。
+
+```bash
+duckling --json --dialect sqlite --path ./demo.db query "SELECT * FROM items" --limit 50
+duckling --format markdown --dialect sqlite --path ./demo.db browse --table items --limit 20
+```
+
+## 命名连接
+
+配置文件位于 `~/.config/duckling/cli-connections.json`（可用 `--config` 或 `DUCKLING_CLI_CONFIG` 覆盖）。保存配置时会省略密码和 token；请使用环境变量或 `${ENV_NAME}` 占位符。
+
+```bash
+duckling --dialect sqlite --path ./demo.db profile add local
+duckling --connection local tables
+duckling profile list
+duckling connections
+```
+
+桌面端保存的连接位于应用数据目录的 `connections.json`。`--connection` 可以是 CLI 配置名、桌面连接 id 或显示名称。密码等密钥仍保存在系统钥匙串 / vault 中，不会打印出来。
+
+## MCP 服务
+
+```bash
+duckling mcp
+```
+
+启动 MCP 时不必指定数据库。先调用 `duckling_list_connections`，之后在各个工具里传入 `connection`，即可在 Duckling 已配置的多个数据库之间切换。启动时仍可用 `--dialect` / `--path` / `--connection` 作为未传 `connection` 时的默认库。
+
+服务使用官方 Rust MCP SDK（`rmcp`），在 stdio 上使用按行分隔的 JSON-RPC，日志输出到 stderr。MCP 会话**默认只读**。`duckling_query` 始终只读，即使传入 `allow_write: true` 也不会写入。写入和 DDL 走 `duckling_execute`，并需要 `allow_write: true`。给 `PRAGMA` 赋值、`ANALYZE`、对写入语句做 `EXPLAIN ANALYZE`、会改数据的 CTE 以及其他写入，需要 `allow_write: true` 或 `--allow-write`。传入 `read_only: false` 不会打开写入。
+
+Cursor / Claude MCP 配置示例：
+
+```json
+{
+  "mcpServers": {
+    "duckling": {
+      "command": "duckling",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+### 工具
+
+每个工具都接受与 CLI 相同的连接字段（`dialect`、`path`、`url`、`host`、`port`、`database`、`username`、`password`、`connection`），以及会话参数 `limit`、`offset`、`timeout_ms`、`read_only`、`allow_write`、`dry_run`、`format`。`connection` 可以是桌面端已保存连接的 id、显示名称，或 CLI 配置名。需要连库的工具在省略 `connection` 时使用启动时的默认连接。
+
+`duckling tools` 会输出同一份目录。
+
+| 工具 | 说明 | 主要参数 |
+| --- | --- | --- |
+| `duckling_list_connections` | 列出桌面端已保存连接和 CLI 配置，不含密钥。MCP 未指定数据库启动时先调用它，再在后续工具中传入 `connection`。 | — |
+| `duckling_list_profiles` | 列出 CLI 命名配置和桌面端已保存连接，包括配置路径与可用名称。不含密钥。 | — |
+| `duckling_doctor` | 返回 CLI 版本、配置路径、应用数据目录、命名配置、已保存连接和支持的方言。若提供了连接，还会做一次健康检查。 | 可选连接字段 |
+| `duckling_list_dialects` | 列出 CLI 可打开的方言（`duckdb`、`sqlite`、`mysql`、`mariadb`、`tidb`、`postgres`、`cockroachdb`、`clickhouse`、`file`、`folder`、`quack`）。 | — |
+| `duckling_test_connection` | 打开连接并做轻量健康检查，返回方言、脱敏后的连接摘要和能力标志。 | 连接字段 |
+| `duckling_capabilities` | 返回某个方言的能力标志。未提供连接时，返回全部支持方言的能力。 | 可选连接字段 |
+| `duckling_list_databases` | 列出连接上的数据库或 schema。 | 连接字段 |
+| `duckling_schema` | 返回完整结构树（数据库、表、视图、文件及嵌套对象）。 | 连接字段 |
+| `duckling_list_tables` | 把结构树展平为表、视图和文件，包含名称、路径、类型和 schema。 | 连接字段 |
+| `duckling_describe_table` | 描述一张表：列信息、行数、索引、关系和 DDL。 | `table`（必填）、`schema` |
+| `duckling_all_columns` | 返回所有表的列元数据，便于写 SQL 前做发现。 | 连接字段 |
+| `duckling_list_indexes` | 列出一张表的索引。 | `table`（必填）、`schema` |
+| `duckling_show_create` | 返回建表或视图 DDL。 | `table`（必填）、`schema` |
+| `duckling_related_tables` | 列出外键邻居和可 JOIN 列。 | `table`（必填）、`schema` |
+| `duckling_search_schema` | 对表名、列名和注释做大小写不敏感搜索，默认最多 50 条。 | `pattern`（必填）、`limit` |
+| `duckling_query` | 执行只读 SQL。即使 `allow_write` 为 true 也会拒绝写入。可用 `params` 绑定 `?` 占位符。返回 `rows`、`columns`、`total`、`truncated`、`elapsed_ms`；若还有后续行，还会给出 `next_offset`。多条语句时返回 `results` 数组。 | `sql`（必填）、`params` |
+| `duckling_execute` | 执行写入或 DDL。需要 `allow_write: true`。可用 `params` 绑定 `?` 占位符。 | `sql`（必填）、`allow_write`、`params` |
+| `duckling_browse_table` | 不写 SQL 分页浏览一张表，遵循 `limit` / `offset`。 | `table`（必填）、`where`、`order_by` |
+| `duckling_row_count` | 统计表行数，可带过滤条件。 | `table`（必填）、`where` |
+| `duckling_sample` | 按方言抽样表数据（`TABLESAMPLE`、`USING SAMPLE`、`SAMPLE`，或 `ORDER BY RAND()` / `RANDOM()`）。 | `table`（必填） |
+| `duckling_profile_column` | 计算列统计（总数、空值、去重、最小/最大）以及出现次数最多的 20 个值。 | `table`（必填）、`column`（必填） |
+| `duckling_find` | 在表或文件中搜索某个值。方言支持查找时走内置查找，否则用有上限的 `LIKE` 扫描各列。 | `value`（必填）、`path` |
+| `duckling_list_functions` | 列出当前连接暴露的 SQL 函数。 | 连接字段 |
+| `duckling_list_files` | 列出 `folder` 或 `quack` 连接中的文件。 | `path` |
+| `duckling_export` | 将一条查询导出为 CSV、TSV、JSON、Parquet 或 XLSX。未指定格式时按文件扩展名推断。 | `sql`（必填）、`file`（必填）、`export_format` |
+| `duckling_drop_table` | 删除一张表。MCP 默认只读，因此需要 `allow_write: true`。 | `table`（必填）、`schema`、`allow_write` |
+| `duckling_format_sql` | 格式化 SQL 文本，不执行语句。 | `sql`（必填） |
+| `duckling_explain` | 按方言执行 `EXPLAIN`。`analyze: true` 时执行 `EXPLAIN ANALYZE`。可用 `params` 绑定 `?` 占位符。 | `sql`（必填）、`analyze`、`params` |
+| `duckling_validate_sql` | 拆分 SQL，并把每条语句标成 `read`、`write` 或 `unknown`。不连接数据库，也不执行。 | `sql`（必填） |
+| `duckling_session` | 返回当前连接摘要、只读标志和会话上限。不含密钥。 | 连接字段 |
+| `duckling_query_history` | 从 `workspace.json` 读取桌面端最近查询历史，可用 `connection` 过滤。 | `connection`、`limit` |
+| `duckling_list_saved_queries` | 读取桌面端已保存 SQL（`id`、`title`、`stmt`、`dbId`、`note`）。 | `connection` |
+| `duckling_analyze_template` | 分析 SQL 模板占位符（`{{ name }}`）和 `/* @vars */` 块，不展开。 | `sql`（必填） |
+| `duckling_expand_template` | 把 SQL 模板展开成具体语句。可用 `vars` 覆盖模板变量。 | `sql`（必填）、`vars` |
+
+### 资源与提示词
+
+资源使用 MCP 启动时的默认连接，可用 `?connection=` 覆盖。`list_resources` 仍只列出稳定入口；单表详情走资源模板。
+
+| 资源 | 说明 |
+| --- | --- |
+| `duckling://dialects` | 支持的方言 |
+| `duckling://schema` | 默认连接的结构树 |
+| `duckling://tables` | 默认连接的表列表 |
+| `duckling://columns` | 结构树；在可用时包含列信息 |
+| `duckling://table/{table}` | 描述一张表。可选查询参数：`connection`、`schema` |
+
+| 提示词 | 说明 |
+| --- | --- |
+| `explore_database` | 搜索或列出表、描述相关表，再执行带上限的只读 `SELECT` |
+| `profile_table` | 描述表、列出索引和关系、统计行数、抽样，再对感兴趣的列做画像 |
+| `write_safe_query` | 校验、格式化、执行 `EXPLAIN`，再运行带行数上限的只读查询 |
+| `inspect_relations` | 查看外键、索引和 JOIN 列，再编写关联查询 |
+
+## 安全默认值
+
+- MCP 默认只读。`duckling_query` 不会写入。工具参数不能靠 `read_only: false` 把只读会话改成可写；写入需要 `duckling_execute` 且 `allow_write: true`。
+- 只读模式允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE`、仅查看计划的 `EXPLAIN`，以及只读 `PRAGMA`。会改状态的 `PRAGMA`、`ANALYZE`，以及对写入语句的 `EXPLAIN ANALYZE` 需要 `--allow-write`。
+- `browse` / `count` 的过滤条件必须保持为单条只读语句。
+- 结果行数受限（`--limit`，最大 10000），响应体上限 10 MiB。
+- JSON 输出会脱敏疑似密钥列和 URL 密码。
+- `--timeout-ms` 会中止长时间操作。
+- `--dry-run` 只返回计划执行的 SQL，不真正执行。
