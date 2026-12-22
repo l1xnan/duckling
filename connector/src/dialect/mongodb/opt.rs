@@ -6,6 +6,8 @@ use serde_json::Value;
 pub const SAMPLE_DOCS: i64 = 50;
 pub const FIND_BATCH: u32 = 256;
 pub const MAX_TIME_MS: u64 = 30_000;
+/// Flattened fields kept as their own grid columns. Further keys go into `_extra`.
+pub const MAX_BROWSE_COLUMNS: usize = 32;
 
 pub fn is_hidden_database(name: &str) -> bool {
   matches!(name, "admin" | "local" | "config")
@@ -81,6 +83,37 @@ pub fn bson_preview(value: &Bson) -> String {
   }
 }
 
+/// Turn one flattened document into a browse row.
+///
+/// `_id` stays its own column. The next scalar/dotted fields fill the grid up to
+/// [`MAX_BROWSE_COLUMNS`]. Everything else is one JSON object in `_extra`, so a
+/// single wide document cannot explode the Arrow schema.
+pub fn project_browse_row(
+  flat: std::collections::BTreeMap<String, Value>,
+) -> std::collections::BTreeMap<String, Value> {
+  let mut keys: Vec<String> = flat.keys().filter(|key| key.as_str() != "_id").cloned().collect();
+  keys.sort();
+  let mut out = std::collections::BTreeMap::new();
+  if let Some(id) = flat.get("_id") {
+    out.insert("_id".to_string(), id.clone());
+  }
+  let mut extra = serde_json::Map::new();
+  for (index, key) in keys.into_iter().enumerate() {
+    let Some(value) = flat.get(&key).cloned() else {
+      continue;
+    };
+    if index < MAX_BROWSE_COLUMNS {
+      out.insert(key, value);
+    } else {
+      extra.insert(key, value);
+    }
+  }
+  if !extra.is_empty() {
+    out.insert("_extra".to_string(), Value::Object(extra));
+  }
+  out
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -144,5 +177,20 @@ mod tests {
   fn mongo_round_10_default_sort_and_types() {
     assert!(default_sort_id().contains_key("_id"));
     assert_eq!(json_type_name(&json!([1])), "array");
+  }
+
+  #[test]
+  fn browse_row_keeps_id_and_spills_wide_documents() {
+    let mut flat = std::collections::BTreeMap::new();
+    flat.insert("_id".into(), json!("abc"));
+    for i in 0..(MAX_BROWSE_COLUMNS + 3) {
+      flat.insert(format!("f{i:02}"), json!(i));
+    }
+    let row = project_browse_row(flat);
+    assert_eq!(row.get("_id"), Some(&json!("abc")));
+    assert!(row.contains_key("f00"));
+    assert!(!row.contains_key(&format!("f{:02}", MAX_BROWSE_COLUMNS)));
+    let extra = row.get("_extra").and_then(|v| v.as_object()).unwrap();
+    assert_eq!(extra.len(), 3);
   }
 }

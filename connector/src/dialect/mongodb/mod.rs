@@ -427,7 +427,7 @@ fn document_to_map(doc: &Document) -> BTreeMap<String, Value> {
   }
   let mut flat = BTreeMap::new();
   flatten_json("", &Value::Object(json), &mut flat);
-  flat
+  opt::project_browse_row(flat)
 }
 
 #[async_trait]
