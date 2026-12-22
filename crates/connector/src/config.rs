@@ -120,9 +120,10 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
       conn.live = Some(std::sync::Arc::new(std::sync::Mutex::new(None)));
       Ok(Box::new(conn))
     }
-    "mysql" | "mariadb" => {
+    "mysql" | "mariadb" | "tidb" => {
       let dialect_name = match config.dialect.as_str() {
         "mariadb" => "mariadb",
+        "tidb" => "tidb",
         _ => "mysql",
       };
       let default_port = crate::dialect::mysql::default_mysql_port(dialect_name).to_string();
@@ -202,6 +203,7 @@ mod tests {
     for dialect in [
       "mysql",
       "mariadb",
+      "tidb",
       "postgres",
       "clickhouse",
       "duckdb",
@@ -255,6 +257,7 @@ mod tests {
     for dialect in [
       "mysql",
       "mariadb",
+      "tidb",
       "postgres",
       "clickhouse",
     ] {

@@ -28,6 +28,7 @@ export function capsForDialect(dialect: string | undefined | null): Set<Capabili
   switch (d) {
     case 'mysql':
     case 'mariadb':
+    case 'tidb':
     case 'postgres':
     case 'clickhouse':
     case 'quack':

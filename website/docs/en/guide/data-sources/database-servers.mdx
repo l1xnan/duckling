@@ -1,6 +1,6 @@
 ---
 title: Database Servers
-description: MySQL, MariaDB, PostgreSQL, ClickHouse, and experimental Doris / StarRocks connectors.
+description: MySQL, MariaDB, TiDB, PostgreSQL, ClickHouse, and experimental Doris / StarRocks connectors.
 ---
 
 # Database Servers
@@ -28,6 +28,10 @@ Opening a database (its table list) prioritizes the key `system.tables` columns,
 ## MariaDB
 
 Host / port / database / user / password. Default port `3306`. Uses the MySQL protocol with MariaDB catalog handling, including sequences listed from `information_schema.tables`. Sessions start with `utf8mb4`, and system schemas are hidden from the table list.
+
+## TiDB
+
+Host / port / database / user / password. Default port `4000`. Uses the MySQL protocol and hides TiDB system schemas such as `METRICS_SCHEMA` and `LIGHTNING_TASK_INFO`.
 
 ## Doris / StarRocks
 

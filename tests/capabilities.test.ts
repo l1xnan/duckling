@@ -16,6 +16,7 @@ describe('capsForDialect', () => {
     for (const d of [
       'mysql',
       'mariadb',
+      'tidb',
       'postgres',
       'clickhouse',
       'quack',
