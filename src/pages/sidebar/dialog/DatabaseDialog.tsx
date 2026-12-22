@@ -168,6 +168,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       case 'mongodb':
       case 'redis':
       case 'cassandra':
+      case 'elasticsearch':
         return <IconDatabasePlus className="size-4" />;
       case 'folder':
         return  <FolderArchive  className="size-4" />;
@@ -190,6 +191,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       { label: t`MongoDB`, value: 'mongodb' },
       { label: t`Redis`, value: 'redis' },
       { label: t`Cassandra`, value: 'cassandra' },
+      { label: t`Elasticsearch`, value: 'elasticsearch' },
       { label: 'Postgres', value: 'postgres' },
       { label: 'Clickhouse', value: 'clickhouse' },
     ],

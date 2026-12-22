@@ -18,6 +18,7 @@ It supports [DuckDB](https://github.com/duckdb/duckdb) / SQLite natively, and pr
 - MongoDB
 - Redis
 - Cassandra
+- Elasticsearch
 - Doris / StarRocks (MySQL protocol, usually port `9030`)
 
 Note: The current objective of this project is not to develop a fully functional database management tool, but rather to facilitate quick browsing and lightweight analysis of various types of data.
@@ -54,6 +55,7 @@ Implemented connectors:
 - **MongoDB** — host / port / database / user / password.
 - **Redis** — host / port / database index / user / password.
 - **Cassandra** — host / port / keyspace / user / password.
+- **Elasticsearch** — host / port / user / password.
 
 Experimental (not heavily tested):
 

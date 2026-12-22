@@ -1,6 +1,6 @@
 ---
 title: Database Servers
-description: MySQL, MariaDB, TiDB, PostgreSQL, CockroachDB, SQL Server, ClickHouse, MongoDB, Redis, Cassandra, and experimental Doris / StarRocks connectors.
+description: MySQL, MariaDB, TiDB, PostgreSQL, CockroachDB, SQL Server, ClickHouse, MongoDB, Redis, Cassandra, Elasticsearch, and experimental Doris / StarRocks connectors.
 ---
 
 # Database Servers
@@ -62,6 +62,16 @@ Host / port / database index / user / password. Default port `6379`. Keys are gr
 ## Cassandra
 
 Host / port / keyspace / user / password. Default port `9042`. Query with CQL. System keyspaces are hidden. Result pages use driver page size; Cassandra has no SQL `OFFSET`.
+
+## Elasticsearch
+
+Host / port / user / password. Default port `9200`. Indices appear as tables; dotted system indices are hidden. The editor accepts:
+
+- `SELECT` with `_source` projection, `WHERE` as `query_string`, `LIMIT`, and `OFFSET`
+- JSON search DSL, optionally with `"index"`
+- `GET` / `POST` paths for raw HTTP
+
+Deep pages past 10,000 hits use `search_after`.
 
 ## Doris / StarRocks
 
