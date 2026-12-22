@@ -19,6 +19,7 @@ pub mod mssql;
 pub mod mysql;
 pub mod postgres;
 pub mod quack;
+pub mod redis;
 pub mod rows;
 pub mod sqlite;
 #[cfg(test)]

@@ -16,6 +16,7 @@ It supports [DuckDB](https://github.com/duckdb/duckdb) / SQLite natively, and pr
 - SQL Server
 - ClickHouse (HTTP interface, usually port `8123`)
 - MongoDB
+- Redis
 - Doris / StarRocks (MySQL protocol, usually port `9030`)
 
 Note: The current objective of this project is not to develop a fully functional database management tool, but rather to facilitate quick browsing and lightweight analysis of various types of data.
@@ -50,6 +51,7 @@ Implemented connectors:
 - **SQL Server** — host / port / database / user / password (usually port `1433`).
 - **ClickHouse** — host / port / database / user / password (HTTP interface).
 - **MongoDB** — host / port / database / user / password.
+- **Redis** — host / port / database index / user / password.
 
 Experimental (not heavily tested):
 

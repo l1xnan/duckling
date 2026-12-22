@@ -11,7 +11,7 @@ import {
 
 describe('new database dialects', () => {
   it('lists the dialects added in this change', () => {
-    for (const d of ['mariadb', 'tidb', 'cockroachdb', 'mssql', 'mongodb']) {
+    for (const d of ['mariadb', 'tidb', 'cockroachdb', 'mssql', 'mongodb', 'redis']) {
       expect(isServerDialect(d)).toBe(true);
       expect(SERVER_DIALECTS).toContain(d);
       expect(defaultPortFor(d)).toBe(DEFAULT_PORTS[d as keyof typeof DEFAULT_PORTS]);

@@ -16,6 +16,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - SQL Server
 - ClickHouse（HTTP 接口，端口一般为 `8123`）
 - MongoDB
+- Redis
 - Doris / StarRocks（通过 MySQL 协议，端口一般为 `9030`）
 
 注意：本项目当前的目标不是构建一个全功能的数据库管理工具，只是为了方便快速浏览和轻量分析各种类型的数据。
@@ -50,6 +51,7 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - **SQL Server** — 主机 / 端口 / 数据库 / 用户名 / 密码（端口一般为 `1433`）。
 - **ClickHouse** — 主机 / 端口 / 数据库 / 用户名 / 密码（HTTP 接口）。
 - **MongoDB** — 主机 / 端口 / 数据库 / 用户名 / 密码。
+- **Redis** — 主机 / 端口 / 数据库编号 / 用户名 / 密码。
 
 实验性（未充分测试）：
 

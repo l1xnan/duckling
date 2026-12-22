@@ -8,6 +8,7 @@ use crate::dialect::mssql::MssqlConnection;
 use crate::dialect::mysql::MySqlConnection;
 use crate::dialect::postgres::PostgresConnection;
 use crate::dialect::quack::QuackConnection;
+use crate::dialect::redis::RedisConnection;
 use crate::dialect::sqlite::SqliteConnection;
 use crate::ssh_tunnel::DbSshConfig;
 
@@ -196,6 +197,19 @@ pub fn open(config: ConnectionConfig) -> anyhow::Result<Box<dyn Connection>> {
       config.database,
       config.ssh,
     ))),
+    "redis" => Ok(Box::new(RedisConnection::new(
+      config
+        .host
+        .ok_or_else(|| anyhow::anyhow!("host required for redis"))?,
+      config
+        .port
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| "6379".into()),
+      config.username.unwrap_or_default(),
+      config.password.unwrap_or_default(),
+      config.database,
+      config.ssh,
+    ))),
     "quack" => Ok(Box::new(QuackConnection {
       uri: config
         .uri
@@ -246,6 +260,7 @@ mod tests {
       "clickhouse",
       "mssql",
       "mongodb",
+      "redis",
       "duckdb",
       "sqlite",
       "file",
@@ -303,6 +318,7 @@ mod tests {
       "clickhouse",
       "mssql",
       "mongodb",
+      "redis",
     ] {
       let cfg = ConnectionConfig {
         dialect: dialect.into(),

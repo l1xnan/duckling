@@ -55,6 +55,10 @@ description: MySQL、MariaDB、TiDB、PostgreSQL、CockroachDB、SQL Server、Cl
 
 无过滤计数使用 `estimatedDocumentCount`。查询使用 256 条一批、30 秒 `maxTimeMS`，未指定排序时按 `_id` 排序。
 
+## Redis
+
+主机 / 端口 / 数据库编号 / 用户名 / 密码。默认端口 `6379`。按键前缀分组（`user:1` → 表 `user`）。浏览使用 `SCAN`，不使用 `KEYS`。每个键的预览会流水线执行 `TYPE` 与 `TTL`，集合类型使用 `SSCAN`。编辑器支持 Redis 命令（`GET user:1`）、JSON（`{"cmd":"HGETALL","args":["user:1"]}`）或 `SELECT * FROM user`。
+
 ## Doris / StarRocks
 
 实验性，未充分测试。通过 **MySQL 协议**连接，端口默认为 `9030`。
