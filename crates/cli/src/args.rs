@@ -77,18 +77,56 @@ pub enum Command {
   },
   /// List columns for every table.
   AllColumns,
-  /// Describe a table (columns + row count).
+  /// Describe a table (columns, row count, indexes, relations, DDL).
   Describe {
     #[arg(long)]
     table: String,
     #[arg(long)]
     schema: Option<String>,
   },
+  /// List indexes for a table.
+  Indexes {
+    #[arg(long)]
+    table: String,
+    #[arg(long)]
+    schema: Option<String>,
+  },
+  /// Show CREATE TABLE / view DDL.
+  ShowCreate {
+    #[arg(long)]
+    table: String,
+    #[arg(long)]
+    schema: Option<String>,
+  },
+  /// List foreign-key neighbors and join columns.
+  RelatedTables {
+    #[arg(long)]
+    table: String,
+    #[arg(long)]
+    schema: Option<String>,
+  },
+  /// Search table names, column names, and comments.
+  SearchSchema {
+    #[arg(long)]
+    pattern: String,
+  },
   /// Run SQL. Reads stdin when SQL is `-` or omitted and stdin is piped.
   Query {
     sql: Option<String>,
     #[arg(long)]
     sql_file: Option<String>,
+    /// JSON array of `?` placeholder values.
+    #[arg(long)]
+    params: Option<String>,
+  },
+  /// Run write/DDL SQL (requires --allow-write).
+  Execute {
+    sql: Option<String>,
+    #[arg(long)]
+    sql_file: Option<String>,
+    /// JSON array of `?` placeholder values.
+    #[arg(long)]
+    params: Option<String>,
   },
   /// Browse a table with optional filter / order.
   Browse {
@@ -159,7 +197,18 @@ pub enum Command {
     sql: Option<String>,
     #[arg(long)]
     analyze: bool,
+    /// JSON array of `?` placeholder values.
+    #[arg(long)]
+    params: Option<String>,
   },
+  /// Classify SQL without connecting or executing.
+  ValidateSql { sql: Option<String> },
+  /// Show the current CLI/MCP session flags.
+  Session,
+  /// Read recent desktop query history from workspace.json.
+  QueryHistory,
+  /// Read saved desktop SQL bookmarks from workspace.json.
+  SavedQueries,
   /// Analyze or expand SQL templates.
   Template {
     #[command(subcommand)]

@@ -15,9 +15,12 @@ use crate::conn::{
 use crate::profiles::{Profile, default_config_path, load_store, save_store};
 use crate::redact::redact_text;
 use crate::sql_guard::{
-  ensure_read_only, ensure_single_read_sql, is_read_only_sql, split_statements,
+  SqlKind, classify_sql, ensure_read_only, ensure_single_read_sql, is_read_only_sql,
+  split_statements,
 };
+use crate::sql_params::{bind_params, parse_params};
 use crate::sql_template::{analyze_sql_template_inner, expand_sql_template_inner};
+use crate::workspace::{query_history, saved_queries};
 
 #[derive(Debug, Clone)]
 pub struct SessionOpts {
@@ -248,7 +251,31 @@ async fn dispatch_inner(
     "columns" => columns(flags, opts, params).await,
     "all_columns" => all_columns(flags, opts).await,
     "describe" => describe(flags, opts, params).await,
+    "indexes" => list_indexes(flags, opts, params).await,
+    "show_create" => show_create(flags, opts, params).await,
+    "related_tables" => related_tables(flags, opts, params).await,
+    "search_schema" => search_schema(flags, opts, params).await,
     "query" => query(flags, opts, params).await,
+    "query_read" => query_read(flags, opts, params).await,
+    "execute" => execute_sql(flags, opts, params).await,
+    "validate_sql" => validate_sql(params),
+    "session" => session_status(flags, opts),
+    "query_history" => Ok(ok(query_history(
+      params
+        .get("connection")
+        .and_then(|v| v.as_str())
+        .or(flags.connection.as_deref()),
+      params
+        .get("limit")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(opts.limit as u64) as usize,
+    )?)),
+    "saved_queries" => Ok(ok(saved_queries(
+      params
+        .get("connection")
+        .and_then(|v| v.as_str())
+        .or(flags.connection.as_deref()),
+    )?)),
     "browse" => browse(flags, opts, params).await,
     "count" => count(flags, opts, params).await,
     "sample" => sample(flags, opts, params).await,
@@ -318,13 +345,17 @@ fn tool_catalog() -> Value {
   json!({
     "cli": [
       "version","dialects","doctor","tools","test","capabilities","databases","schema","tables",
-      "columns","all-columns","describe","query","browse","count","sample","profile-column","find","functions",
-      "files","export","drop-table","format","explain","template","profile","connections","mcp"
+      "columns","all-columns","describe","indexes","show-create","related-tables","search-schema",
+      "query","execute","browse","count","sample","profile-column","find","functions",
+      "files","export","drop-table","format","explain","validate-sql","session",
+      "query-history","saved-queries","template","profile","connections","mcp"
     ],
     "mcp_tools": mcp_tool_names(),
     "mcp_resources": ["duckling://dialects", "duckling://schema", "duckling://tables", "duckling://columns"],
+    "mcp_resource_templates": ["duckling://table/{table}"],
     "notes": [
       "MCP defaults to read-only SQL.",
+      "duckling_query is always read-only; writes use duckling_execute with allow_write=true.",
       "Start `duckling mcp` with no database, then pass connection as a saved name or id.",
       "Pass connection flags, --url, or a named --connection profile.",
       "Use --format json|table|csv|tsv|markdown."
@@ -343,7 +374,12 @@ pub fn mcp_tool_names() -> Vec<&'static str> {
     "duckling_list_tables",
     "duckling_describe_table",
     "duckling_all_columns",
+    "duckling_list_indexes",
+    "duckling_show_create",
+    "duckling_related_tables",
+    "duckling_search_schema",
     "duckling_query",
+    "duckling_execute",
     "duckling_browse_table",
     "duckling_row_count",
     "duckling_sample",
@@ -355,6 +391,10 @@ pub fn mcp_tool_names() -> Vec<&'static str> {
     "duckling_drop_table",
     "duckling_format_sql",
     "duckling_explain",
+    "duckling_validate_sql",
+    "duckling_session",
+    "duckling_query_history",
+    "duckling_list_saved_queries",
     "duckling_analyze_template",
     "duckling_expand_template",
     "duckling_list_profiles",
@@ -608,21 +648,246 @@ async fn describe(flags: &ConnFlags, opts: &SessionOpts, params: &Value) -> anyh
   let count = with_timeout(opts.timeout_ms, db.table_row_count(table, ""))
     .await
     .ok();
-  Ok(ok(json!({
+  let indexes = with_timeout(opts.timeout_ms, db.table_indexes(schema, table))
+    .await
+    .unwrap_or_default();
+  let relations = with_timeout(opts.timeout_ms, db.table_relations(schema, table))
+    .await
+    .unwrap_or_default();
+  let ddl = with_timeout(opts.timeout_ms, db.table_ddl(schema, table))
+    .await
+    .ok()
+    .flatten();
+  let mut payload = json!({
     "table": table,
     "schema": schema,
     "row_count": count,
     "columns": columns,
+    "indexes": indexes,
+    "relations": relations,
+    "ddl": ddl,
+  });
+  if let Some(note) = metadata_unsupported(db.dialect()) {
+    payload["unsupported"] = json!(note);
+  }
+  Ok(ok(payload))
+}
+
+async fn list_indexes(
+  flags: &ConnFlags,
+  opts: &SessionOpts,
+  params: &Value,
+) -> anyhow::Result<Value> {
+  let table = param_str(params, "table")?;
+  let schema = params.get("schema").and_then(|v| v.as_str());
+  let (_resolved, db) = open(flags)?;
+  let indexes = with_timeout(opts.timeout_ms, db.table_indexes(schema, table)).await?;
+  let mut payload = json!({ "table": table, "schema": schema, "indexes": indexes });
+  if let Some(note) = metadata_unsupported(db.dialect()) {
+    payload["unsupported"] = json!(note);
+  }
+  Ok(ok(payload))
+}
+
+async fn show_create(
+  flags: &ConnFlags,
+  opts: &SessionOpts,
+  params: &Value,
+) -> anyhow::Result<Value> {
+  let table = param_str(params, "table")?;
+  let schema = params.get("schema").and_then(|v| v.as_str());
+  let (_resolved, db) = open(flags)?;
+  let ddl = with_timeout(opts.timeout_ms, db.table_ddl(schema, table)).await?;
+  let mut payload = json!({ "table": table, "schema": schema, "ddl": ddl });
+  if let Some(note) = metadata_unsupported(db.dialect()) {
+    payload["unsupported"] = json!(note);
+  }
+  Ok(ok(payload))
+}
+
+async fn related_tables(
+  flags: &ConnFlags,
+  opts: &SessionOpts,
+  params: &Value,
+) -> anyhow::Result<Value> {
+  let table = param_str(params, "table")?;
+  let schema = params.get("schema").and_then(|v| v.as_str());
+  let (_resolved, db) = open(flags)?;
+  let outgoing = with_timeout(opts.timeout_ms, db.table_relations(schema, table)).await?;
+  let incoming = with_timeout(opts.timeout_ms, db.table_referrers(schema, table)).await?;
+  let mut payload = json!({
+    "table": table,
+    "schema": schema,
+    "outgoing": outgoing
+      .into_iter()
+      .filter(|rel| is_foreign_kind(&rel.kind))
+      .map(|rel| json!({
+        "neighbor_schema": rel.ref_schema,
+        "neighbor_table": rel.ref_table,
+        "local_columns": rel.columns,
+        "neighbor_columns": rel.ref_columns,
+        "on_update": rel.on_update,
+        "on_delete": rel.on_delete,
+        "name": rel.name,
+      }))
+      .collect::<Vec<_>>(),
+    "incoming": incoming
+      .into_iter()
+      .map(|rel| json!({
+        "neighbor_schema": rel.ref_schema,
+        "neighbor_table": rel.ref_table.clone().or(rel.name.clone()),
+        "local_columns": rel.ref_columns,
+        "neighbor_columns": rel.columns,
+        "on_update": rel.on_update,
+        "on_delete": rel.on_delete,
+        "name": rel.name,
+      }))
+      .collect::<Vec<_>>(),
+  });
+  if let Some(note) = metadata_unsupported(db.dialect()) {
+    payload["unsupported"] = json!(note);
+  }
+  Ok(ok(payload))
+}
+
+async fn search_schema(
+  flags: &ConnFlags,
+  opts: &SessionOpts,
+  params: &Value,
+) -> anyhow::Result<Value> {
+  let pattern = param_str(params, "pattern")?.to_ascii_lowercase();
+  let limit = params
+    .get("limit")
+    .and_then(|v| v.as_u64())
+    .unwrap_or(50)
+    .clamp(1, 200) as usize;
+  let (_resolved, db) = open(flags)?;
+  let tables = with_timeout(opts.timeout_ms, db.all_columns()).await?;
+  let mut hits = Vec::new();
+  for table in tables {
+    let schema = table
+      .schema
+      .clone()
+      .filter(|value| !value.is_empty())
+      .unwrap_or_else(|| table.database.clone());
+    if table.table.to_ascii_lowercase().contains(&pattern) {
+      hits.push(json!({
+        "kind": "table",
+        "schema": schema,
+        "table": table.table,
+        "column": Value::Null,
+        "type": Value::Null,
+      }));
+    }
+    for (column, ty) in &table.columns {
+      if column.to_ascii_lowercase().contains(&pattern) {
+        hits.push(json!({
+          "kind": "column",
+          "schema": schema,
+          "table": table.table,
+          "column": column,
+          "type": ty,
+        }));
+      }
+    }
+    if hits.len() >= limit {
+      hits.truncate(limit);
+      break;
+    }
+  }
+  if hits.len() < limit {
+    if let Ok(tree) = with_timeout(opts.timeout_ms, db.get_db()).await {
+      collect_comment_hits(&tree, &pattern, limit, &mut hits);
+    }
+  }
+  hits.truncate(limit);
+  Ok(ok(json!({ "pattern": pattern, "hits": hits })))
+}
+
+fn collect_comment_hits(
+  node: &connector::utils::TreeNode,
+  pattern: &str,
+  limit: usize,
+  hits: &mut Vec<Value>,
+) {
+  if hits.len() >= limit {
+    return;
+  }
+  if let Some(comment) = node.comment.as_deref()
+    && comment.to_ascii_lowercase().contains(pattern)
+  {
+    hits.push(json!({
+      "kind": "comment",
+      "schema": node.schema,
+      "table": node.name,
+      "column": Value::Null,
+      "type": Value::Null,
+      "comment": comment,
+    }));
+  }
+  if let Some(children) = &node.children {
+    for child in children {
+      collect_comment_hits(child, pattern, limit, hits);
+    }
+  }
+}
+
+fn validate_sql(params: &Value) -> anyhow::Result<Value> {
+  let sql = param_sql(params)?;
+  let statements = split_statements(&sql);
+  let items: Vec<Value> = statements
+    .iter()
+    .map(|stmt| {
+      json!({
+        "sql": stmt,
+        "kind": match classify_sql(stmt) {
+          SqlKind::Read => "read",
+          SqlKind::Write => "write",
+          SqlKind::Unknown => "unknown",
+        }
+      })
+    })
+    .collect();
+  Ok(ok(json!({
+    "statements": items,
+    "single": items.len() == 1,
+    "read_only": statements.iter().all(|stmt| is_read_only_sql(stmt)),
+  })))
+}
+
+fn session_status(flags: &ConnFlags, opts: &SessionOpts) -> anyhow::Result<Value> {
+  Ok(ok(json!({
+    "connection": public_conn_summary(flags),
+    "read_only": opts.read_only,
+    "allow_write": opts.allow_write,
+    "writes_allowed": opts.writes_allowed(),
+    "limit": opts.limit,
+    "offset": opts.offset,
+    "timeout_ms": opts.timeout_ms,
+    "max_bytes": opts.max_bytes,
+    "dry_run": opts.dry_run,
   })))
 }
 
 fn prepare_sql(sql: &str, opts: &SessionOpts) -> anyhow::Result<Vec<String>> {
+  prepare_sql_with_mode(sql, opts, false, false)
+}
+
+fn prepare_sql_with_mode(
+  sql: &str,
+  opts: &SessionOpts,
+  force_read_only: bool,
+  writes_only: bool,
+) -> anyhow::Result<Vec<String>> {
   let expanded = expand_sql_template_inner(sql, None).map_err(|e| anyhow::anyhow!(e))?;
   let mut statements = Vec::new();
   for stmt in expanded.statements {
     for part in split_statements(&stmt.sql) {
-      if !opts.writes_allowed() {
+      if force_read_only || !opts.writes_allowed() {
         ensure_read_only(&part).map_err(|e| anyhow::anyhow!(e))?;
+      }
+      if writes_only && is_read_only_sql(&part) {
+        anyhow::bail!("execute accepts write/DDL SQL; use query for read-only statements");
       }
       statements.push(part);
     }
@@ -633,9 +898,71 @@ fn prepare_sql(sql: &str, opts: &SessionOpts) -> anyhow::Result<Vec<String>> {
   Ok(statements)
 }
 
+fn bind_sql_params(sql: &str, params: &Value, dialect: &str) -> anyhow::Result<String> {
+  let Some(raw) = params.get("params") else {
+    return Ok(sql.to_string());
+  };
+  if raw.is_null() {
+    return Ok(sql.to_string());
+  }
+  let values = parse_params(Some(raw)).map_err(|e| anyhow::anyhow!(e))?;
+  bind_params(sql, &values, dialect).map_err(|e| anyhow::anyhow!(e))
+}
+
+fn metadata_unsupported(dialect: &str) -> Option<&'static str> {
+  match dialect {
+    "clickhouse" | "file" | "folder" | "quack" => {
+      Some("indexes, relations, and DDL are not available for this dialect")
+    }
+    _ => None,
+  }
+}
+
+fn is_foreign_kind(kind: &str) -> bool {
+  let kind = kind.to_ascii_lowercase();
+  kind.contains("foreign") || kind == "referenced_by"
+}
+
+async fn query_read(
+  flags: &ConnFlags,
+  opts: &SessionOpts,
+  params: &Value,
+) -> anyhow::Result<Value> {
+  let mut read_opts = opts.clone();
+  read_opts.read_only = true;
+  read_opts.allow_write = false;
+  query_with_mode(flags, &read_opts, params, true, false).await
+}
+
+async fn execute_sql(
+  flags: &ConnFlags,
+  opts: &SessionOpts,
+  params: &Value,
+) -> anyhow::Result<Value> {
+  if !opts.writes_allowed() {
+    anyhow::bail!("execute requires allow_write");
+  }
+  query_with_mode(flags, opts, params, false, true).await
+}
+
 async fn query(flags: &ConnFlags, opts: &SessionOpts, params: &Value) -> anyhow::Result<Value> {
+  query_with_mode(flags, opts, params, false, false).await
+}
+
+async fn query_with_mode(
+  flags: &ConnFlags,
+  opts: &SessionOpts,
+  params: &Value,
+  force_read_only: bool,
+  writes_only: bool,
+) -> anyhow::Result<Value> {
   let sql = param_sql(params)?;
-  let statements = prepare_sql(&sql, opts)?;
+  let dialect = resolve_flags(flags)
+    .ok()
+    .and_then(|resolved| resolved.dialect)
+    .unwrap_or_else(|| "generic".into());
+  let sql = bind_sql_params(&sql, params, &dialect)?;
+  let statements = prepare_sql_with_mode(&sql, opts, force_read_only, writes_only)?;
   if opts.dry_run {
     return Ok(ok(json!({
       "dry_run": true,
@@ -908,6 +1235,7 @@ async fn explain(flags: &ConnFlags, opts: &SessionOpts, params: &Value) -> anyho
     .and_then(|v| v.as_bool())
     .unwrap_or(false);
   let (_resolved, db) = open(flags)?;
+  let sql = bind_sql_params(&sql, params, db.dialect())?;
   let explain_sql = build_explain_sql(&sql, db.dialect(), analyze);
   if !opts.writes_allowed() {
     ensure_read_only(&sql).map_err(|e| anyhow::anyhow!(e))?;

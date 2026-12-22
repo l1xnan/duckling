@@ -1,5 +1,5 @@
 use crate::dialect::ast::first_stmt;
-use crate::utils::{FunctionMeta, Metadata, RawArrowData};
+use crate::utils::{FunctionMeta, Metadata, RawArrowData, TableIndex, TableRelation};
 use crate::utils::{TreeNode, batch_write};
 use async_trait::async_trait;
 use itertools::Itertools;
@@ -14,12 +14,13 @@ pub mod file;
 /// File listings shared by the file-backed dialects (folder, quack).
 pub(crate) mod file_list;
 pub mod folder;
+#[cfg(test)]
+mod live_tests;
+pub mod metadata;
 pub mod mysql;
 pub mod postgres;
 pub mod quack;
 pub mod sqlite;
-#[cfg(test)]
-mod live_tests;
 
 pub use capabilities::{Caps, caps_for_dialect};
 
@@ -159,6 +160,34 @@ pub trait Connection: Sync + Send {
   /// Returns an empty list when the dialect cannot enumerate functions.
   async fn functions(&self) -> anyhow::Result<Vec<FunctionMeta>> {
     Ok(vec![])
+  }
+
+  async fn table_indexes(
+    &self,
+    schema: Option<&str>,
+    table: &str,
+  ) -> anyhow::Result<Vec<TableIndex>> {
+    metadata::table_indexes(self, schema, table).await
+  }
+
+  async fn table_relations(
+    &self,
+    schema: Option<&str>,
+    table: &str,
+  ) -> anyhow::Result<Vec<TableRelation>> {
+    metadata::table_relations(self, schema, table).await
+  }
+
+  async fn table_referrers(
+    &self,
+    schema: Option<&str>,
+    table: &str,
+  ) -> anyhow::Result<Vec<TableRelation>> {
+    metadata::table_referrers(self, schema, table).await
+  }
+
+  async fn table_ddl(&self, schema: Option<&str>, table: &str) -> anyhow::Result<Option<String>> {
+    metadata::table_ddl(self, schema, table).await
   }
 
   async fn drop_table(&self, _schema: Option<&str>, _table: &str) -> anyhow::Result<String> {

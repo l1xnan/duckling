@@ -329,7 +329,16 @@ fn mcp_initialize_list_and_query() {
     .map(|t| t["name"].as_str().unwrap().to_string())
     .collect();
   assert!(names.contains(&"duckling_query".to_string()));
+  assert!(names.contains(&"duckling_execute".to_string()));
   assert!(names.contains(&"duckling_list_tables".to_string()));
+  assert!(names.contains(&"duckling_search_schema".to_string()));
+  let query_tool = tools["result"]["tools"]
+    .as_array()
+    .unwrap()
+    .iter()
+    .find(|tool| tool["name"] == "duckling_query")
+    .unwrap();
+  assert_eq!(query_tool["annotations"]["readOnlyHint"], true);
 
   send(
     &mut stdin,
@@ -349,10 +358,24 @@ fn mcp_initialize_list_and_query() {
 
   send(
     &mut stdin,
-    r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"duckling_query","arguments":{"sql":"DELETE FROM items","read_only":false}}}"#,
+    r#"{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"duckling_query","arguments":{"sql":"DELETE FROM items","read_only":false,"allow_write":true}}}"#,
   );
   let still_blocked = recv(&mut reader);
   assert_eq!(still_blocked["result"]["isError"], true);
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"duckling_execute","arguments":{"sql":"DELETE FROM items WHERE id = 2"}}}"#,
+  );
+  let execute_blocked = recv(&mut reader);
+  assert_eq!(execute_blocked["result"]["isError"], true);
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"duckling_execute","arguments":{"sql":"DELETE FROM items WHERE id = 2","allow_write":true}}}"#,
+  );
+  let execute_ok = recv(&mut reader);
+  assert_eq!(execute_ok["result"]["isError"], false);
 
   send(
     &mut stdin,
@@ -362,7 +385,7 @@ fn mcp_initialize_list_and_query() {
   assert_eq!(remaining["result"]["isError"], false);
   assert_eq!(
     remaining["result"]["structuredContent"]["data"]["rows"][0]["n"],
-    2
+    1
   );
 
   drop(stdin);
@@ -519,5 +542,256 @@ fn mcp_lists_and_queries_saved_connections_without_startup_db() {
   let _ = child.kill();
   let _ = child.wait();
   let _ = std::fs::remove_file(db);
+  let _ = std::fs::remove_dir_all(app_data);
+}
+
+fn related_db() -> std::path::PathBuf {
+  let path = std::env::temp_dir().join(format!(
+    "duckling_cli_rel_{}_{}.db",
+    std::process::id(),
+    std::time::SystemTime::now()
+      .duration_since(std::time::UNIX_EPOCH)
+      .unwrap()
+      .as_nanos()
+  ));
+  let conn = rusqlite::Connection::open(&path).unwrap();
+  conn
+    .execute_batch(
+      "CREATE TABLE parents (id INTEGER PRIMARY KEY, name TEXT);
+       CREATE TABLE items (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parents(id), name TEXT, score REAL);
+       CREATE INDEX items_name_idx ON items(name);
+       INSERT INTO parents (id, name) VALUES (1, 'p');
+       INSERT INTO items (id, parent_id, name, score) VALUES (1, 1, 'alpha', 1.5);",
+    )
+    .unwrap();
+  path
+}
+
+#[test]
+fn describe_indexes_ddl_and_related_tables() {
+  let db = related_db();
+  let path = db.to_str().unwrap();
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "describe",
+    "--table",
+    "items",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let describe: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert!(
+    describe["relations"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .any(|rel| rel["kind"] == "primary_key")
+  );
+  assert!(
+    describe["ddl"]
+      .as_str()
+      .unwrap()
+      .to_ascii_uppercase()
+      .contains("CREATE TABLE")
+  );
+
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "indexes",
+    "--table",
+    "items",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let indexes: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert!(
+    indexes["indexes"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .any(|idx| idx["name"] == "items_name_idx")
+  );
+
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "show-create",
+    "--table",
+    "items",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  assert!(stdout.to_ascii_uppercase().contains("CREATE TABLE"));
+
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "related-tables",
+    "--table",
+    "items",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let related: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert!(
+    related["outgoing"]
+      .as_array()
+      .unwrap()
+      .iter()
+      .any(|rel| rel["neighbor_table"] == "parents")
+  );
+
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "search-schema",
+    "--pattern",
+    "parent",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let search: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert!(!search["hits"].as_array().unwrap().is_empty());
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn validate_sql_and_param_binding() {
+  let db = temp_db();
+  let path = db.to_str().unwrap();
+  let (code, stdout, stderr) = run(&["--json", "validate-sql", "SELECT 1; DELETE FROM items"]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let validated: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert_eq!(validated["single"], false);
+  assert_eq!(validated["statements"][0]["kind"], "read");
+  assert_eq!(validated["statements"][1]["kind"], "write");
+
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "query",
+    "SELECT name FROM items WHERE id = ?",
+    "--params",
+    "[1]",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let queried: serde_json::Value = serde_json::from_str(&stdout).unwrap();
+  assert_eq!(queried["rows"][0]["name"], "alpha");
+
+  let (code, _stdout, stderr) = run(&[
+    "--json",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "query",
+    "SELECT name FROM items WHERE id = ?",
+    "--params",
+    "[]",
+  ]);
+  assert_ne!(code, 0, "stderr={stderr}");
+  assert!(stderr.contains("placeholders") || stderr.contains("params"));
+
+  let (code, _stdout, stderr) = run(&[
+    "--json",
+    "--read-only",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "query",
+    "DELETE FROM items",
+  ]);
+  assert_ne!(code, 0, "stderr={stderr}");
+
+  let (code, _stdout, stderr) = run(&[
+    "--json",
+    "--read-only",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "execute",
+    "DELETE FROM items WHERE id = 2",
+  ]);
+  assert_ne!(code, 0, "stderr={stderr}");
+
+  let (code, stdout, stderr) = run(&[
+    "--json",
+    "--allow-write",
+    "--dialect",
+    "sqlite",
+    "--path",
+    path,
+    "execute",
+    "DELETE FROM items WHERE id = 2",
+  ]);
+  assert_eq!(code, 0, "stderr={stderr} stdout={stdout}");
+  let _ = std::fs::remove_file(db);
+}
+
+#[test]
+fn reads_workspace_history_and_bookmarks() {
+  let app_data = std::env::temp_dir().join(format!(
+    "duckling_cli_workspace_{}_{}",
+    std::process::id(),
+    std::time::SystemTime::now()
+      .duration_since(std::time::UNIX_EPOCH)
+      .unwrap()
+      .as_nanos()
+  ));
+  std::fs::create_dir_all(&app_data).unwrap();
+  std::fs::write(
+    app_data.join("workspace.json"),
+    r#"{
+      "state": {
+        "runs": [{"id":"r1","dbId":"conn_demo","stmt":"SELECT 1","displayName":"Demo DB"}],
+        "bookmarks": [{"id":"b1","dbId":"conn_demo","title":"Recent","stmt":"SELECT name FROM items","note":"demo"}]
+      },
+      "version": 0
+    }"#,
+  )
+  .unwrap();
+
+  let output = Command::new(bin())
+    .env("DUCKLING_APP_DATA", &app_data)
+    .args(["--json", "query-history"])
+    .output()
+    .unwrap();
+  assert!(
+    output.status.success(),
+    "{}",
+    String::from_utf8_lossy(&output.stderr)
+  );
+  let history: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+  assert_eq!(history["runs"][0]["id"], "r1");
+
+  let output = Command::new(bin())
+    .env("DUCKLING_APP_DATA", &app_data)
+    .args(["--json", "saved-queries"])
+    .output()
+    .unwrap();
+  assert!(
+    output.status.success(),
+    "{}",
+    String::from_utf8_lossy(&output.stderr)
+  );
+  let saved: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+  assert_eq!(saved["bookmarks"][0]["title"], "Recent");
   let _ = std::fs::remove_dir_all(app_data);
 }

@@ -23,7 +23,12 @@ const CLI_COMMANDS: &[&str] = &[
   "columns",
   "all-columns",
   "describe",
+  "indexes",
+  "show-create",
+  "related-tables",
+  "search-schema",
   "query",
+  "execute",
   "browse",
   "count",
   "sample",
@@ -35,6 +40,10 @@ const CLI_COMMANDS: &[&str] = &[
   "drop-table",
   "format",
   "explain",
+  "validate-sql",
+  "session",
+  "query-history",
+  "saved-queries",
   "template",
   "profile",
   "connections",
@@ -284,9 +293,36 @@ fn command_params(command: &Command) -> anyhow::Result<(&'static str, serde_json
     Command::Describe { table, schema } => {
       ("describe", json!({ "table": table, "schema": schema }))
     }
-    Command::Query { sql, sql_file } => (
+    Command::Indexes { table, schema } => ("indexes", json!({ "table": table, "schema": schema })),
+    Command::ShowCreate { table, schema } => {
+      ("show_create", json!({ "table": table, "schema": schema }))
+    }
+    Command::RelatedTables { table, schema } => (
+      "related_tables",
+      json!({ "table": table, "schema": schema }),
+    ),
+    Command::SearchSchema { pattern } => ("search_schema", json!({ "pattern": pattern })),
+    Command::Query {
+      sql,
+      sql_file,
+      params,
+    } => (
       "query",
-      json!({ "sql": read_sql_input(sql.clone(), sql_file.clone())? }),
+      json!({
+        "sql": read_sql_input(sql.clone(), sql_file.clone())?,
+        "params": params
+      }),
+    ),
+    Command::Execute {
+      sql,
+      sql_file,
+      params,
+    } => (
+      "execute",
+      json!({
+        "sql": read_sql_input(sql.clone(), sql_file.clone())?,
+        "params": params
+      }),
     ),
     Command::Browse {
       table,
@@ -331,10 +367,25 @@ fn command_params(command: &Command) -> anyhow::Result<(&'static str, serde_json
       "format",
       json!({ "sql": read_sql_input(sql.clone(), None)? }),
     ),
-    Command::Explain { sql, analyze } => (
+    Command::Explain {
+      sql,
+      analyze,
+      params,
+    } => (
       "explain",
-      json!({ "sql": read_sql_input(sql.clone(), None)?, "analyze": analyze }),
+      json!({
+        "sql": read_sql_input(sql.clone(), None)?,
+        "analyze": analyze,
+        "params": params
+      }),
     ),
+    Command::ValidateSql { sql } => (
+      "validate_sql",
+      json!({ "sql": read_sql_input(sql.clone(), None)? }),
+    ),
+    Command::Session => ("session", json!({})),
+    Command::QueryHistory => ("query_history", json!({})),
+    Command::SavedQueries => ("saved_queries", json!({})),
     Command::Template { action } => match action {
       TemplateCmd::Analyze { sql } => (
         "template_analyze",
