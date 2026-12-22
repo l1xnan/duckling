@@ -7,7 +7,11 @@ use connector::dialect::Connection;
 use connector::utils::{ExportOptions, RawArrowData};
 use serde_json::{Value, json};
 
-use crate::conn::{self, ConnFlags, public_conn_summary, resolve_flags, supported_dialects};
+use crate::app_connections::{app_data_dir, list_app_connections, public_saved_connection};
+use crate::conn::{
+  self, ConnFlags, available_connection_names, public_conn_summary, resolve_flags,
+  supported_dialects,
+};
 use crate::profiles::{Profile, default_config_path, load_store, save_store};
 use crate::redact::redact_text;
 use crate::sql_guard::{ensure_read_only, is_read_only_sql, split_statements};
@@ -211,7 +215,7 @@ async fn dispatch_inner(
     "dialects" => Ok(ok(json!({ "dialects": supported_dialects() }))),
     "tools" => Ok(ok(tool_catalog())),
     "doctor" => doctor(flags).await,
-    "profile_list" => profile_list(flags),
+    "profile_list" | "connection_list" => profile_list(flags),
     "profile_show" => profile_show(flags, param_str(params, "name")?),
     "profile_add" => profile_add(flags, param_str(params, "name")?),
     "profile_remove" => profile_remove(flags, param_str(params, "name")?),
@@ -313,12 +317,13 @@ fn tool_catalog() -> Value {
     "cli": [
       "version","dialects","doctor","tools","test","capabilities","databases","schema","tables",
       "columns","all-columns","describe","query","browse","count","sample","profile-column","find","functions",
-      "files","export","drop-table","format","explain","template","profile","mcp"
+      "files","export","drop-table","format","explain","template","profile","connections","mcp"
     ],
     "mcp_tools": mcp_tool_names(),
     "mcp_resources": ["duckling://dialects", "duckling://schema", "duckling://tables", "duckling://columns"],
     "notes": [
       "MCP defaults to read-only SQL.",
+      "Start `duckling mcp` with no database, then pass connection as a saved name or id.",
       "Pass connection flags, --url, or a named --connection profile.",
       "Use --format json|table|csv|tsv|markdown."
     ]
@@ -351,6 +356,7 @@ pub fn mcp_tool_names() -> Vec<&'static str> {
     "duckling_analyze_template",
     "duckling_expand_template",
     "duckling_list_profiles",
+    "duckling_list_connections",
   ]
 }
 
@@ -360,11 +366,14 @@ async fn doctor(flags: &ConnFlags) -> anyhow::Result<Value> {
     .clone()
     .unwrap_or_else(|| default_config_path().to_string_lossy().to_string());
   let store = load_store(std::path::Path::new(&config_path)).unwrap_or_default();
+  let app_connections = list_app_connections().unwrap_or_default();
   let mut data = json!({
     "cli": crate::CLI_NAME,
     "version": crate::CLI_VERSION,
     "config_path": config_path,
+    "app_data": app_data_dir(),
     "profiles": store.connections.keys().cloned().collect::<Vec<_>>(),
+    "saved_connections": app_connections.iter().map(public_saved_connection).collect::<Vec<_>>(),
     "default_profile": store.default,
     "dialects": supported_dialects(),
   });
@@ -399,7 +408,14 @@ fn profile_list(flags: &ConnFlags) -> anyhow::Result<Value> {
       })
     })
     .collect();
-  Ok(ok(json!({ "path": path, "profiles": items })))
+  let saved = list_app_connections().unwrap_or_default();
+  Ok(ok(json!({
+    "path": path,
+    "app_data": app_data_dir(),
+    "profiles": items,
+    "connections": saved.iter().map(public_saved_connection).collect::<Vec<_>>(),
+    "available": available_connection_names(&store),
+  })))
 }
 
 fn profile_show(flags: &ConnFlags, name: &str) -> anyhow::Result<Value> {

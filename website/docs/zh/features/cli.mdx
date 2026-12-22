@@ -20,7 +20,7 @@ cargo build -p duckling --release
 
 ## 连接
 
-可使用连接参数、URL 或命名配置。
+可使用连接参数、URL、CLI 命名配置，或桌面端已保存的连接。
 
 ```bash
 # SQLite / DuckDB / 文件
@@ -55,7 +55,8 @@ duckling --dialect mysql --host 127.0.0.1 --port 3306 --username root --password
 | `export --sql SQL --file out.csv` | CSV / TSV / JSON / Parquet / XLSX |
 | `format` / `explain` | 格式化 SQL 并执行 `EXPLAIN` |
 | `template analyze\|expand` | SQL 模板变量 |
-| `profile list\|add\|show\|remove\|default` | 命名连接 |
+| `profile list\|add\|show\|remove\|default` | CLI 命名连接 |
+| `connections` | CLI 配置与桌面端已保存连接 |
 | `drop-table --table T --allow-write` | 删除表 |
 | `mcp` | 在 stdio 上启动 MCP 服务 |
 
@@ -80,13 +81,18 @@ duckling --format markdown --dialect sqlite --path ./demo.db browse --table item
 duckling --dialect sqlite --path ./demo.db profile add local
 duckling --connection local tables
 duckling profile list
+duckling connections
 ```
+
+桌面端保存的连接位于应用数据目录的 `connections.json`。`--connection` 可以是 CLI 配置名、桌面连接 id 或显示名称。密码等密钥仍保存在系统钥匙串 / vault 中，不会打印出来。
 
 ## MCP 服务
 
 ```bash
-duckling --dialect sqlite --path ./demo.db mcp
+duckling mcp
 ```
+
+启动 MCP 时不必指定数据库。先调用 `duckling_list_connections`，之后在各个工具里传入 `connection`，即可在 Duckling 已配置的多个数据库之间切换。启动时仍可用 `--dialect` / `--path` / `--connection` 作为未传 `connection` 时的默认库。
 
 服务在 stdio 上使用按行分隔的 JSON-RPC，同时兼容 `Content-Length` 帧，日志输出到 stderr。MCP 会话**默认只读**：允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA`；写入需要 `allow_write: true` 或 `--allow-write`。
 
@@ -97,7 +103,7 @@ Cursor / Claude MCP 配置示例：
   "mcpServers": {
     "duckling": {
       "command": "duckling",
-      "args": ["--dialect", "sqlite", "--path", "/absolute/path/demo.db", "mcp"]
+      "args": ["mcp"]
     }
   }
 }
@@ -105,9 +111,9 @@ Cursor / Claude MCP 配置示例：
 
 ### 工具
 
-`duckling_doctor`、`duckling_list_dialects`、`duckling_test_connection`、`duckling_capabilities`、`duckling_list_databases`、`duckling_schema`、`duckling_list_tables`、`duckling_describe_table`、`duckling_all_columns`、`duckling_query`、`duckling_browse_table`、`duckling_row_count`、`duckling_sample`、`duckling_profile_column`、`duckling_find`、`duckling_list_functions`、`duckling_list_files`、`duckling_export`、`duckling_drop_table`、`duckling_format_sql`、`duckling_explain`、`duckling_analyze_template`、`duckling_expand_template`、`duckling_list_profiles`。
+`duckling_doctor`、`duckling_list_dialects`、`duckling_test_connection`、`duckling_capabilities`、`duckling_list_databases`、`duckling_schema`、`duckling_list_tables`、`duckling_describe_table`、`duckling_all_columns`、`duckling_query`、`duckling_browse_table`、`duckling_row_count`、`duckling_sample`、`duckling_profile_column`、`duckling_find`、`duckling_list_functions`、`duckling_list_files`、`duckling_export`、`duckling_drop_table`、`duckling_format_sql`、`duckling_explain`、`duckling_analyze_template`、`duckling_expand_template`、`duckling_list_profiles`、`duckling_list_connections`。
 
-每个工具都接受与 CLI 相同的连接字段（`dialect`、`path`、`url`、`connection` 等），以及 `limit`、`offset`、`timeout_ms`、`read_only`、`allow_write`、`dry_run`、`format`。
+每个工具都接受与 CLI 相同的连接字段（`dialect`、`path`、`url`、`connection` 等），以及 `limit`、`offset`、`timeout_ms`、`read_only`、`allow_write`、`dry_run`、`format`。`connection` 可以是桌面端已保存连接的 id 或显示名称。
 
 ### 资源与提示词
 

@@ -1,3 +1,4 @@
+pub mod app_connections;
 pub mod args;
 pub mod conn;
 pub mod mcp;

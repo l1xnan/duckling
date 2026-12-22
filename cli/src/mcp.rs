@@ -81,7 +81,7 @@ impl McpServer {
         "name": crate::CLI_NAME,
         "version": crate::CLI_VERSION
       },
-      "instructions": "Duckling MCP server. Prefer duckling_list_tables and duckling_describe_table before duckling_query. SQL is read-only unless allow_write is true. Logs go to stderr."
+      "instructions": "Duckling MCP server. Start with duckling_list_connections to see saved desktop connections and CLI profiles, then pass connection on later tools. Prefer duckling_list_tables and duckling_describe_table before duckling_query. SQL is read-only unless allow_write is true. Logs go to stderr."
     })
   }
 
@@ -184,13 +184,14 @@ fn tool_to_command(name: &str) -> Option<&'static str> {
     "duckling_analyze_template" => "template_analyze",
     "duckling_expand_template" => "template_expand",
     "duckling_list_profiles" => "profile_list",
+    "duckling_list_connections" => "connection_list",
     _ => return None,
   })
 }
 
 fn conn_schema_props() -> Value {
   json!({
-    "connection": { "type": "string", "description": "Named CLI profile" },
+    "connection": { "type": "string", "description": "Saved desktop connection id/name or CLI profile" },
     "url": { "type": "string", "description": "Connection URL" },
     "dialect": { "type": "string" },
     "path": { "type": "string" },
@@ -371,7 +372,13 @@ fn tool_defs() -> Vec<Value> {
     ),
     tool(
       "duckling_list_profiles",
-      "List named CLI connection profiles (secrets omitted).",
+      "List named CLI connection profiles and saved desktop connections (secrets omitted).",
+      json!({}),
+      &[],
+    ),
+    tool(
+      "duckling_list_connections",
+      "List saved desktop connections and CLI profiles. Pass connection on later tools.",
       json!({}),
       &[],
     ),
@@ -451,6 +458,10 @@ mod tests {
   #[test]
   fn maps_tools_to_commands() {
     assert_eq!(tool_to_command("duckling_query"), Some("query"));
+    assert_eq!(
+      tool_to_command("duckling_list_connections"),
+      Some("connection_list")
+    );
     assert!(tool_defs().len() >= 20);
   }
 }

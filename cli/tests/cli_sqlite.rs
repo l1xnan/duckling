@@ -228,3 +228,144 @@ fn mcp_initialize_list_and_query() {
   let _ = child.wait();
   let _ = std::fs::remove_file(db);
 }
+
+fn write_app_connection(app_data: &std::path::Path, db: &std::path::Path) {
+  std::fs::create_dir_all(app_data).unwrap();
+  let store = serde_json::json!({
+    "connections": {
+      "state": {
+        "dbList": [{
+          "id": "conn_demo",
+          "dialect": "sqlite",
+          "displayName": "Demo DB",
+          "config": { "dialect": "sqlite", "path": db }
+        }]
+      },
+      "version": 0
+    }
+  });
+  std::fs::write(app_data.join("connections.json"), store.to_string()).unwrap();
+}
+
+#[test]
+fn saved_app_connection_works_without_path_flags() {
+  let db = temp_db();
+  let app_data = std::env::temp_dir().join(format!(
+    "duckling_app_data_{}_{}",
+    std::process::id(),
+    std::time::SystemTime::now()
+      .duration_since(std::time::UNIX_EPOCH)
+      .unwrap()
+      .as_nanos()
+  ));
+  write_app_connection(&app_data, &db);
+
+  let output = Command::new(bin())
+    .env("DUCKLING_APP_DATA", &app_data)
+    .args(["--json", "connections"])
+    .output()
+    .unwrap();
+  assert!(
+    output.status.success(),
+    "{}",
+    String::from_utf8_lossy(&output.stderr)
+  );
+  let listed: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+  assert_eq!(listed["connections"][0]["id"], "conn_demo");
+  assert_eq!(listed["connections"][0]["name"], "Demo DB");
+
+  let output = Command::new(bin())
+    .env("DUCKLING_APP_DATA", &app_data)
+    .args([
+      "--json",
+      "--connection",
+      "Demo DB",
+      "query",
+      "SELECT name FROM items ORDER BY id",
+    ])
+    .output()
+    .unwrap();
+  assert!(
+    output.status.success(),
+    "{}",
+    String::from_utf8_lossy(&output.stderr)
+  );
+  let queried: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+  assert_eq!(queried["rows"][0]["name"], "alpha");
+
+  let _ = std::fs::remove_file(db);
+  let _ = std::fs::remove_dir_all(app_data);
+}
+
+#[test]
+fn mcp_lists_and_queries_saved_connections_without_startup_db() {
+  let db = temp_db();
+  let app_data = std::env::temp_dir().join(format!(
+    "duckling_mcp_app_{}_{}",
+    std::process::id(),
+    std::time::SystemTime::now()
+      .duration_since(std::time::UNIX_EPOCH)
+      .unwrap()
+      .as_nanos()
+  ));
+  write_app_connection(&app_data, &db);
+
+  let mut child = Command::new(bin())
+    .env("DUCKLING_APP_DATA", &app_data)
+    .args(["mcp"])
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::piped())
+    .spawn()
+    .unwrap();
+
+  let mut stdin = child.stdin.take().unwrap();
+  let stdout = child.stdout.take().unwrap();
+  let mut reader = BufReader::new(stdout);
+
+  fn send(stdin: &mut impl Write, body: &str) {
+    stdin.write_all(body.as_bytes()).unwrap();
+    stdin.write_all(b"\n").unwrap();
+    stdin.flush().unwrap();
+  }
+
+  fn recv(reader: &mut BufReader<impl Read>) -> serde_json::Value {
+    let mut line = String::new();
+    reader.read_line(&mut line).unwrap();
+    serde_json::from_str(line.trim()).unwrap()
+  }
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}"#,
+  );
+  let _ = recv(&mut reader);
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"duckling_list_connections","arguments":{}}}"#,
+  );
+  let listed = recv(&mut reader);
+  assert_eq!(listed["result"]["isError"], false);
+  assert_eq!(
+    listed["result"]["structuredContent"]["data"]["connections"][0]["name"],
+    "Demo DB"
+  );
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"duckling_query","arguments":{"connection":"conn_demo","sql":"SELECT name FROM items ORDER BY id","limit":10}}}"#,
+  );
+  let query = recv(&mut reader);
+  assert_eq!(query["result"]["isError"], false);
+  assert_eq!(
+    query["result"]["structuredContent"]["data"]["rows"][0]["name"],
+    "alpha"
+  );
+
+  drop(stdin);
+  let _ = child.kill();
+  let _ = child.wait();
+  let _ = std::fs::remove_file(db);
+  let _ = std::fs::remove_dir_all(app_data);
+}

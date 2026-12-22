@@ -5,11 +5,12 @@ use connector::ConnectionConfig;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
+use crate::app_connections::{find_app_connection, list_app_connections};
 use crate::profiles::{default_config_path, interpolate_flags, load_store};
 
 #[derive(Debug, Clone, Default, Args, Serialize, Deserialize)]
 pub struct ConnFlags {
-  /// Named profile from the CLI connections file.
+  /// Named CLI profile, or a saved desktop connection id / display name.
   #[arg(long, global = true, env = "DUCKLING_CONNECTION")]
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub connection: Option<String>,
@@ -161,18 +162,37 @@ pub fn resolve_flags(flags: &ConnFlags) -> anyhow::Result<ConnFlags> {
     .unwrap_or_else(default_config_path);
   let store = load_store(&config_path)?;
 
-  let profile_name = resolved
+  let explicit_name = resolved
     .connection
     .clone()
     .or_else(|| env::var("DUCKLING_CONNECTION").ok())
-    .or(store.default.clone());
+    .filter(|s| !s.trim().is_empty());
+  let profile_name = explicit_name.clone().or(store.default.clone());
 
   if let Some(name) = profile_name.filter(|s| !s.trim().is_empty()) {
     if let Some(profile) = store.connections.get(&name) {
       resolved.merge_from(&interpolate_flags(&profile.conn));
       resolved.connection = Some(name);
-    } else if flags.connection.is_some() {
-      anyhow::bail!("unknown connection profile '{name}'");
+    } else if let Some(saved) = find_app_connection(&name)? {
+      resolved.merge_from(&saved.flags);
+      resolved.connection = Some(saved.name);
+    } else if explicit_name.is_some() {
+      anyhow::bail!(
+        "unknown connection '{name}'. Available: {}",
+        available_connection_names(&store)
+      );
+    }
+  } else if resolved.dialect.is_none() && resolved.url.is_none() && resolved.path.is_none() {
+    let names = saved_connection_names(&store);
+    if names.len() == 1 {
+      let name = names[0].clone();
+      if let Some(profile) = store.connections.get(&name) {
+        resolved.merge_from(&interpolate_flags(&profile.conn));
+        resolved.connection = Some(name);
+      } else if let Some(saved) = find_app_connection(&name)? {
+        resolved.merge_from(&saved.flags);
+        resolved.connection = Some(saved.name);
+      }
     }
   }
 
@@ -214,6 +234,27 @@ fn infer_dialect_from_path(path: &str) -> Option<String> {
     Some("folder".into())
   } else {
     None
+  }
+}
+
+pub fn saved_connection_names(store: &crate::profiles::ProfileStore) -> Vec<String> {
+  let mut names: Vec<String> = store.connections.keys().cloned().collect();
+  if let Ok(saved) = list_app_connections() {
+    for item in saved {
+      if !names.iter().any(|n| n == &item.name || n == &item.id) {
+        names.push(item.name);
+      }
+    }
+  }
+  names
+}
+
+pub fn available_connection_names(store: &crate::profiles::ProfileStore) -> String {
+  let names = saved_connection_names(store);
+  if names.is_empty() {
+    "(none)".into()
+  } else {
+    names.join(", ")
   }
 }
 
@@ -305,7 +346,11 @@ pub fn flags_to_config(flags: &ConnFlags) -> anyhow::Result<ConnectionConfig> {
     .dialect
     .clone()
     .filter(|s| !s.trim().is_empty())
-    .ok_or_else(|| anyhow::anyhow!("dialect is required (pass --dialect, --url, or --path)"))?;
+    .ok_or_else(|| {
+      anyhow::anyhow!(
+        "connection is required (pass --connection, --dialect, --url, or --path; list saved connections with `duckling connections`)"
+      )
+    })?;
 
   let ssh_enabled = flags.ssh_host.as_ref().map(|s| !s.trim().is_empty());
   let mut cfg = ConnectionConfig {

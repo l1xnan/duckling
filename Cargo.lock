@@ -2036,6 +2036,7 @@ dependencies = [
  "anyhow",
  "clap",
  "connector",
+ "keyring",
  "log",
  "minijinja",
  "rusqlite",

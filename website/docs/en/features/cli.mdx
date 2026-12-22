@@ -20,7 +20,7 @@ cargo build -p duckling --release
 
 ## Connect
 
-Pass connection flags, a URL, or a named profile.
+Pass connection flags, a URL, a CLI profile, or a saved desktop connection.
 
 ```bash
 # SQLite / DuckDB / files
@@ -55,7 +55,8 @@ If `--path` is set and `--dialect` is omitted, the CLI infers `sqlite`, `duckdb`
 | `export --sql SQL --file out.csv` | CSV / TSV / JSON / Parquet / XLSX |
 | `format` / `explain` | Format SQL and run `EXPLAIN` |
 | `template analyze\|expand` | SQL template variables |
-| `profile list\|add\|show\|remove\|default` | Named connections |
+| `profile list\|add\|show\|remove\|default` | CLI named connections |
+| `connections` | CLI profiles plus saved desktop connections |
 | `drop-table --table T --allow-write` | Drop a table |
 | `mcp` | Start the MCP server on stdio |
 
@@ -80,13 +81,18 @@ Profiles live in `~/.config/duckling/cli-connections.json` (override with `--con
 duckling --dialect sqlite --path ./demo.db profile add local
 duckling --connection local tables
 duckling profile list
+duckling connections
 ```
+
+Desktop connections saved by the GUI live in the app data directory (`connections.json`). `--connection` accepts a CLI profile name, a desktop connection id, or its display name. Secrets stay in the OS keyring / vault and are not printed.
 
 ## MCP server
 
 ```bash
-duckling --dialect sqlite --path ./demo.db mcp
+duckling mcp
 ```
+
+Start MCP with no database. Call `duckling_list_connections`, then pass `connection` on later tools to switch among the databases already configured in Duckling. A startup `--dialect` / `--path` / `--connection` is still accepted as the default for tools that omit `connection`.
 
 The server speaks newline-delimited JSON-RPC on stdio and still accepts `Content-Length` frames. Logs go to stderr. MCP sessions are **read-only by default**: `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA` are allowed; writes need `allow_write: true` or `--allow-write`.
 
@@ -97,7 +103,7 @@ Example Cursor / Claude MCP config:
   "mcpServers": {
     "duckling": {
       "command": "duckling",
-      "args": ["--dialect", "sqlite", "--path", "/absolute/path/demo.db", "mcp"]
+      "args": ["mcp"]
     }
   }
 }
@@ -105,9 +111,9 @@ Example Cursor / Claude MCP config:
 
 ### Tools
 
-`duckling_doctor`, `duckling_list_dialects`, `duckling_test_connection`, `duckling_capabilities`, `duckling_list_databases`, `duckling_schema`, `duckling_list_tables`, `duckling_describe_table`, `duckling_all_columns`, `duckling_query`, `duckling_browse_table`, `duckling_row_count`, `duckling_sample`, `duckling_profile_column`, `duckling_find`, `duckling_list_functions`, `duckling_list_files`, `duckling_export`, `duckling_drop_table`, `duckling_format_sql`, `duckling_explain`, `duckling_analyze_template`, `duckling_expand_template`, `duckling_list_profiles`.
+`duckling_doctor`, `duckling_list_dialects`, `duckling_test_connection`, `duckling_capabilities`, `duckling_list_databases`, `duckling_schema`, `duckling_list_tables`, `duckling_describe_table`, `duckling_all_columns`, `duckling_query`, `duckling_browse_table`, `duckling_row_count`, `duckling_sample`, `duckling_profile_column`, `duckling_find`, `duckling_list_functions`, `duckling_list_files`, `duckling_export`, `duckling_drop_table`, `duckling_format_sql`, `duckling_explain`, `duckling_analyze_template`, `duckling_expand_template`, `duckling_list_profiles`, `duckling_list_connections`.
 
-Each tool accepts the same connection fields as the CLI (`dialect`, `path`, `url`, `connection`, …) plus `limit`, `offset`, `timeout_ms`, `read_only`, `allow_write`, `dry_run`, and `format`.
+Each tool accepts the same connection fields as the CLI (`dialect`, `path`, `url`, `connection`, …) plus `limit`, `offset`, `timeout_ms`, `read_only`, `allow_write`, `dry_run`, and `format`. `connection` can be a saved desktop connection id or display name.
 
 ### Resources and prompts
 

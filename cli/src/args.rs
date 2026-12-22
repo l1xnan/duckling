@@ -170,6 +170,8 @@ pub enum Command {
     #[command(subcommand)]
     action: ProfileCmd,
   },
+  /// List CLI profiles and saved desktop connections.
+  Connections,
   /// Start an MCP server on stdio.
   Mcp {
     /// Default MCP sessions to read-only (default true).

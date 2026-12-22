@@ -35,6 +35,7 @@ const CLI_COMMANDS: &[&str] = &[
   "explain",
   "template",
   "profile",
+  "connections",
   "mcp",
   "help",
 ];
@@ -317,6 +318,7 @@ fn command_params(command: &Command) -> anyhow::Result<(&'static str, serde_json
         json!({ "sql": read_sql_input(sql.clone(), None)?, "vars": vars }),
       ),
     },
+    Command::Connections => ("connection_list", json!({})),
     Command::Profile { action } => match action {
       ProfileCmd::List => ("profile_list", json!({})),
       ProfileCmd::Show { name } => ("profile_show", json!({ "name": name })),
