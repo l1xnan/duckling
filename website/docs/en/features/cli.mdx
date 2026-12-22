@@ -97,7 +97,7 @@ duckling mcp
 
 Start MCP with no database. Call `duckling_list_connections`, then pass `connection` on later tools to switch among the databases already configured in Duckling. A startup `--dialect` / `--path` / `--connection` is still accepted as the default for tools that omit `connection`.
 
-The server speaks newline-delimited JSON-RPC on stdio and still accepts `Content-Length` frames. Logs go to stderr. MCP sessions are **read-only by default**: `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA` are allowed; writes need `allow_write: true` or `--allow-write`.
+The server uses the official Rust MCP SDK (`rmcp`) and speaks newline-delimited JSON-RPC on stdio. Logs go to stderr. MCP sessions are **read-only by default**: `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA` are allowed; writes need `allow_write: true` or `--allow-write`.
 
 Example Cursor / Claude MCP config:
 

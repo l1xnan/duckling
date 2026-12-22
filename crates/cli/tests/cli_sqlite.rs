@@ -181,9 +181,14 @@ fn mcp_initialize_list_and_query() {
   }
 
   fn recv(reader: &mut BufReader<impl Read>) -> serde_json::Value {
-    let mut line = String::new();
-    reader.read_line(&mut line).unwrap();
-    serde_json::from_str(line.trim()).unwrap()
+    loop {
+      let mut line = String::new();
+      reader.read_line(&mut line).unwrap();
+      let value: serde_json::Value = serde_json::from_str(line.trim()).unwrap();
+      if value.get("id").is_some() {
+        return value;
+      }
+    }
   }
 
   send(
@@ -192,6 +197,11 @@ fn mcp_initialize_list_and_query() {
   );
   let init = recv(&mut reader);
   assert_eq!(init["result"]["serverInfo"]["name"], "duckling");
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+  );
 
   send(
     &mut stdin,
@@ -330,9 +340,14 @@ fn mcp_lists_and_queries_saved_connections_without_startup_db() {
   }
 
   fn recv(reader: &mut BufReader<impl Read>) -> serde_json::Value {
-    let mut line = String::new();
-    reader.read_line(&mut line).unwrap();
-    serde_json::from_str(line.trim()).unwrap()
+    loop {
+      let mut line = String::new();
+      reader.read_line(&mut line).unwrap();
+      let value: serde_json::Value = serde_json::from_str(line.trim()).unwrap();
+      if value.get("id").is_some() {
+        return value;
+      }
+    }
   }
 
   send(
@@ -340,6 +355,11 @@ fn mcp_lists_and_queries_saved_connections_without_startup_db() {
     r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}"#,
   );
   let _ = recv(&mut reader);
+
+  send(
+    &mut stdin,
+    r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#,
+  );
 
   send(
     &mut stdin,

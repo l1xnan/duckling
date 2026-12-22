@@ -26,6 +26,7 @@ sqlformat = "0.5"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "time", "sync"] }
 url = "2"
 keyring = "3"
+rmcp = { version = "3", default-features = false, features = ["server", "transport-io"] }
 
 [dev-dependencies]
 rusqlite = { version = "^0.41.1", features = ["bundled"] }

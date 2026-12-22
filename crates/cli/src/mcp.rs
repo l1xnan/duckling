@@ -1,10 +1,19 @@
-use serde_json::{Value, json};
-use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+use rmcp::model::{
+  CallToolRequestParams, CallToolResponse, CallToolResult, ContentBlock, GetPromptRequestParams,
+  GetPromptResponse, GetPromptResult, Implementation, ListPromptsResult, ListResourcesResult,
+  ListToolsResult, PaginatedRequestParams, Prompt, PromptMessage, ReadResourceRequestParams,
+  ReadResourceResponse, ReadResourceResult, Resource, ResourceContents, Role, ServerCapabilities,
+  ServerConfig, Tool,
+};
+use rmcp::service::RequestContext;
+use rmcp::{ErrorData as McpError, RoleServer, ServerHandler, ServiceExt};
+use serde_json::{Map, Value, json};
 
 use crate::conn::ConnFlags;
 use crate::ops::{self, SessionOpts, mcp_tool_names};
 use crate::output::{OutputFormat, render_value};
 
+#[derive(Clone)]
 pub struct McpServer {
   pub defaults: ConnFlags,
   pub session: SessionOpts,
@@ -12,86 +21,18 @@ pub struct McpServer {
 
 impl McpServer {
   pub async fn serve_stdio(self) -> anyhow::Result<()> {
-    let stdin = BufReader::new(tokio::io::stdin());
-    let mut stdout = tokio::io::stdout();
-    let mut reader = stdin;
-    loop {
-      let Some(msg) = read_message(&mut reader).await? else {
-        break;
-      };
-      if let Some(response) = self.handle(msg).await {
-        write_message(&mut stdout, &response).await?;
-      }
-    }
+    let running = self
+      .serve(rmcp::transport::stdio())
+      .await
+      .map_err(|err| anyhow::anyhow!("MCP initialize failed: {err}"))?;
+    running.waiting().await?;
     Ok(())
   }
 
-  async fn handle(&self, msg: Value) -> Option<Value> {
-    let method = msg.get("method").and_then(|v| v.as_str()).unwrap_or("");
-    let id = msg.get("id").cloned();
-    if method.starts_with("notifications/") || id.is_none() && method != "ping" {
-      if method == "notifications/initialized" || method.starts_with("notifications/") {
-        return None;
-      }
-    }
-    let result = match method {
-      "initialize" => Ok(self.initialize(&msg)),
-      "ping" => Ok(json!({})),
-      "tools/list" => Ok(json!({ "tools": tool_defs() })),
-      "tools/call" => {
-        self
-          .tools_call(msg.get("params").cloned().unwrap_or(json!({})))
-          .await
-      }
-      "resources/list" => Ok(json!({ "resources": resource_defs() })),
-      "resources/read" => {
-        self
-          .resources_read(msg.get("params").cloned().unwrap_or(json!({})))
-          .await
-      }
-      "prompts/list" => Ok(json!({ "prompts": prompt_defs() })),
-      "prompts/get" => self.prompts_get(msg.get("params").cloned().unwrap_or(json!({}))),
-      other => Err(format!("method not found: {other}")),
+  async fn call_named_tool(&self, name: &str, args: Value) -> CallToolResult {
+    let Some(command) = tool_to_command(name) else {
+      return CallToolResult::error(vec![ContentBlock::text(format!("unknown tool '{name}'"))]);
     };
-
-    let id = id.unwrap_or(Value::Null);
-    Some(match result {
-      Ok(result) => json!({ "jsonrpc": "2.0", "id": id, "result": result }),
-      Err(err) => json!({
-        "jsonrpc": "2.0",
-        "id": id,
-        "error": { "code": -32000, "message": err }
-      }),
-    })
-  }
-
-  fn initialize(&self, msg: &Value) -> Value {
-    let requested = msg
-      .pointer("/params/protocolVersion")
-      .and_then(|v| v.as_str())
-      .unwrap_or("2024-11-05");
-    json!({
-      "protocolVersion": requested,
-      "capabilities": {
-        "tools": { "listChanged": false },
-        "resources": { "listChanged": false },
-        "prompts": { "listChanged": false }
-      },
-      "serverInfo": {
-        "name": crate::CLI_NAME,
-        "version": crate::CLI_VERSION
-      },
-      "instructions": "Duckling MCP server. Start with duckling_list_connections to see saved desktop connections and CLI profiles, then pass connection on later tools. Prefer duckling_list_tables and duckling_describe_table before duckling_query. SQL is read-only unless allow_write is true. Logs go to stderr."
-    })
-  }
-
-  async fn tools_call(&self, params: Value) -> Result<Value, String> {
-    let name = params
-      .get("name")
-      .and_then(|v| v.as_str())
-      .ok_or_else(|| "missing tool name".to_string())?;
-    let args = params.get("arguments").cloned().unwrap_or(json!({}));
-    let command = tool_to_command(name).ok_or_else(|| format!("unknown tool '{name}'"))?;
     let flags = ops::merge_mcp_flags(&self.defaults, &args);
     let session = ops::session_from_params(&self.session, &args);
     let result = ops::dispatch(command, &flags, &session, &args).await;
@@ -102,41 +43,106 @@ impl McpServer {
       .and_then(|s| OutputFormat::parse(s).ok())
       .unwrap_or(OutputFormat::Json);
     let text = render_value(&result, format).unwrap_or_else(|_| result.to_string());
-    Ok(json!({
-      "content": [{ "type": "text", "text": text }],
-      "structuredContent": result,
-      "isError": is_error
-    }))
+    let mut tool_result = if is_error {
+      CallToolResult::error(vec![ContentBlock::text(text)])
+    } else {
+      CallToolResult::success(vec![ContentBlock::text(text)])
+    };
+    tool_result.structured_content = Some(result);
+    tool_result
+  }
+}
+
+impl ServerHandler for McpServer {
+  fn get_info(&self) -> ServerConfig {
+    ServerConfig::new(
+      ServerCapabilities::builder()
+        .enable_tools()
+        .enable_resources()
+        .enable_prompts()
+        .build(),
+    )
+    .with_server_info(Implementation::new(crate::CLI_NAME, crate::CLI_VERSION))
+    .with_instructions(
+      "Duckling MCP server. Start with duckling_list_connections to see saved desktop connections and CLI profiles, then pass connection on later tools. Prefer duckling_list_tables and duckling_describe_table before duckling_query. SQL is read-only unless allow_write is true. Logs go to stderr.",
+    )
   }
 
-  async fn resources_read(&self, params: Value) -> Result<Value, String> {
-    let uri = params
-      .get("uri")
-      .and_then(|v| v.as_str())
-      .ok_or_else(|| "missing uri".to_string())?;
-    let command = match uri {
+  async fn list_tools(
+    &self,
+    _request: Option<PaginatedRequestParams>,
+    _context: RequestContext<RoleServer>,
+  ) -> Result<ListToolsResult, McpError> {
+    Ok(ListToolsResult::with_all_items(tool_defs()))
+  }
+
+  async fn call_tool(
+    &self,
+    request: CallToolRequestParams,
+    _context: RequestContext<RoleServer>,
+  ) -> Result<CallToolResponse, McpError> {
+    let args = request
+      .arguments
+      .map(Value::Object)
+      .unwrap_or_else(|| json!({}));
+    Ok(
+      self
+        .call_named_tool(request.name.as_ref(), args)
+        .await
+        .into(),
+    )
+  }
+
+  async fn list_resources(
+    &self,
+    _request: Option<PaginatedRequestParams>,
+    _context: RequestContext<RoleServer>,
+  ) -> Result<ListResourcesResult, McpError> {
+    Ok(ListResourcesResult::with_all_items(resource_defs()))
+  }
+
+  async fn read_resource(
+    &self,
+    request: ReadResourceRequestParams,
+    _context: RequestContext<RoleServer>,
+  ) -> Result<ReadResourceResponse, McpError> {
+    let uri = request.uri;
+    let command = match uri.as_str() {
       "duckling://dialects" => "dialects",
       "duckling://schema" => "schema",
       "duckling://tables" => "tables",
       "duckling://columns" => "schema",
-      other => return Err(format!("unknown resource '{other}'")),
+      other => {
+        return Err(McpError::resource_not_found(
+          format!("unknown resource '{other}'"),
+          None,
+        ));
+      }
     };
     let result = ops::dispatch(command, &self.defaults, &self.session, &json!({})).await;
-    Ok(json!({
-      "contents": [{
-        "uri": uri,
-        "mimeType": "application/json",
-        "text": serde_json::to_string_pretty(&result).unwrap_or_else(|_| result.to_string())
-      }]
-    }))
+    let text = serde_json::to_string_pretty(&result).unwrap_or_else(|_| result.to_string());
+    Ok(
+      ReadResourceResult::new(vec![
+        ResourceContents::text(text, uri).with_mime_type("application/json"),
+      ])
+      .into(),
+    )
   }
 
-  fn prompts_get(&self, params: Value) -> Result<Value, String> {
-    let name = params
-      .get("name")
-      .and_then(|v| v.as_str())
-      .ok_or_else(|| "missing prompt name".to_string())?;
-    let text = match name {
+  async fn list_prompts(
+    &self,
+    _request: Option<PaginatedRequestParams>,
+    _context: RequestContext<RoleServer>,
+  ) -> Result<ListPromptsResult, McpError> {
+    Ok(ListPromptsResult::with_all_items(prompt_defs()))
+  }
+
+  async fn get_prompt(
+    &self,
+    request: GetPromptRequestParams,
+    _context: RequestContext<RoleServer>,
+  ) -> Result<GetPromptResponse, McpError> {
+    let text = match request.name.as_str() {
       "explore_database" => {
         "Explore the connected database: call duckling_list_tables, then duckling_describe_table for relevant tables, then duckling_query with a bounded SELECT. Keep queries read-only."
       }
@@ -146,15 +152,18 @@ impl McpServer {
       "write_safe_query" => {
         "Write a read-only SQL query for the user's question. Use duckling_format_sql, then duckling_explain, then duckling_query with a limit. Do not run writes unless the user explicitly asks and allow_write is set."
       }
-      other => return Err(format!("unknown prompt '{other}'")),
+      other => {
+        return Err(McpError::invalid_params(
+          format!("unknown prompt '{other}'"),
+          None,
+        ));
+      }
     };
-    Ok(json!({
-      "description": name,
-      "messages": [{
-        "role": "user",
-        "content": { "type": "text", "text": text }
-      }]
-    }))
+    Ok(
+      GetPromptResult::new(vec![PromptMessage::new_text(Role::User, text)])
+        .with_description(request.name)
+        .into(),
+    )
   }
 }
 
@@ -210,7 +219,7 @@ fn conn_schema_props() -> Value {
   })
 }
 
-fn tool(name: &str, description: &str, extra: Value, required: &[&str]) -> Value {
+fn input_schema(extra: Value, required: &[&str]) -> Map<String, Value> {
   let mut props = conn_schema_props();
   if let (Some(base), Some(add)) = (props.as_object_mut(), extra.as_object()) {
     for (k, v) in add {
@@ -218,18 +227,21 @@ fn tool(name: &str, description: &str, extra: Value, required: &[&str]) -> Value
     }
   }
   json!({
-    "name": name,
-    "description": description,
-    "inputSchema": {
-      "type": "object",
-      "properties": props,
-      "required": required,
-      "additionalProperties": true
-    }
+    "type": "object",
+    "properties": props,
+    "required": required,
+    "additionalProperties": true
   })
+  .as_object()
+  .cloned()
+  .unwrap_or_default()
 }
 
-fn tool_defs() -> Vec<Value> {
+fn tool(name: &'static str, description: &'static str, extra: Value, required: &[&str]) -> Tool {
+  Tool::new(name, description, input_schema(extra, required))
+}
+
+fn tool_defs() -> Vec<Tool> {
   let _ = mcp_tool_names();
   vec![
     tool(
@@ -385,70 +397,41 @@ fn tool_defs() -> Vec<Value> {
   ]
 }
 
-fn resource_defs() -> Vec<Value> {
+fn resource_defs() -> Vec<Resource> {
   vec![
-    json!({"uri":"duckling://dialects","name":"dialects","mimeType":"application/json","description":"Supported dialects"}),
-    json!({"uri":"duckling://schema","name":"schema","mimeType":"application/json","description":"Schema tree for the default connection"}),
-    json!({"uri":"duckling://tables","name":"tables","mimeType":"application/json","description":"Tables for the default connection"}),
-    json!({"uri":"duckling://columns","name":"columns","mimeType":"application/json","description":"Schema tree including columns when available"}),
+    Resource::new("duckling://dialects", "dialects")
+      .with_mime_type("application/json")
+      .with_description("Supported dialects"),
+    Resource::new("duckling://schema", "schema")
+      .with_mime_type("application/json")
+      .with_description("Schema tree for the default connection"),
+    Resource::new("duckling://tables", "tables")
+      .with_mime_type("application/json")
+      .with_description("Tables for the default connection"),
+    Resource::new("duckling://columns", "columns")
+      .with_mime_type("application/json")
+      .with_description("Schema tree including columns when available"),
   ]
 }
 
-fn prompt_defs() -> Vec<Value> {
+fn prompt_defs() -> Vec<Prompt> {
   vec![
-    json!({"name":"explore_database","description":"Explore tables and write a first read-only query"}),
-    json!({"name":"profile_table","description":"Profile a table with sample, counts, and column stats"}),
-    json!({"name":"write_safe_query","description":"Draft, explain, and run a bounded read-only query"}),
+    Prompt::new(
+      "explore_database",
+      Some("Explore tables and write a first read-only query"),
+      None,
+    ),
+    Prompt::new(
+      "profile_table",
+      Some("Profile a table with sample, counts, and column stats"),
+      None,
+    ),
+    Prompt::new(
+      "write_safe_query",
+      Some("Draft, explain, and run a bounded read-only query"),
+      None,
+    ),
   ]
-}
-
-async fn read_message<R: AsyncBufReadExt + Unpin>(reader: &mut R) -> anyhow::Result<Option<Value>> {
-  let mut first = String::new();
-  loop {
-    first.clear();
-    let n = reader.read_line(&mut first).await?;
-    if n == 0 {
-      return Ok(None);
-    }
-    if !first.trim().is_empty() {
-      break;
-    }
-  }
-  let trimmed = first.trim();
-  if trimmed.starts_with('{') {
-    return Ok(Some(serde_json::from_str(trimmed)?));
-  }
-  if trimmed.to_ascii_lowercase().starts_with("content-length:") {
-    let len: usize = trimmed
-      .split(':')
-      .nth(1)
-      .unwrap_or("0")
-      .trim()
-      .parse()
-      .unwrap_or(0);
-    loop {
-      let mut line = String::new();
-      let n = reader.read_line(&mut line).await?;
-      if n == 0 || line.trim().is_empty() {
-        break;
-      }
-    }
-    let mut buf = vec![0u8; len];
-    reader.read_exact(&mut buf).await?;
-    return Ok(Some(serde_json::from_slice(&buf)?));
-  }
-  anyhow::bail!("invalid MCP frame")
-}
-
-async fn write_message<W: AsyncWriteExt + Unpin>(
-  writer: &mut W,
-  value: &Value,
-) -> anyhow::Result<()> {
-  let mut body = serde_json::to_vec(value)?;
-  body.push(b'\n');
-  writer.write_all(&body).await?;
-  writer.flush().await?;
-  Ok(())
 }
 
 #[cfg(test)]

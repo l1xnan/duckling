@@ -97,7 +97,7 @@ duckling mcp
 
 启动 MCP 时不必指定数据库。先调用 `duckling_list_connections`，之后在各个工具里传入 `connection`，即可在 Duckling 已配置的多个数据库之间切换。启动时仍可用 `--dialect` / `--path` / `--connection` 作为未传 `connection` 时的默认库。
 
-服务在 stdio 上使用按行分隔的 JSON-RPC，同时兼容 `Content-Length` 帧，日志输出到 stderr。MCP 会话**默认只读**：允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA`；写入需要 `allow_write: true` 或 `--allow-write`。
+服务使用官方 Rust MCP SDK（`rmcp`），在 stdio 上使用按行分隔的 JSON-RPC，日志输出到 stderr。MCP 会话**默认只读**：允许 `SELECT` / `WITH` / `SHOW` / `DESCRIBE` / `EXPLAIN` / `PRAGMA`；写入需要 `allow_write: true` 或 `--allow-write`。
 
 Cursor / Claude MCP 配置示例：
 
