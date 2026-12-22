@@ -60,6 +60,11 @@ pub fn app_data_dir() -> PathBuf {
     {
       return PathBuf::from(appdata).join(APP_IDENTIFIER);
     }
+    let home = env::var("USERPROFILE").unwrap_or_else(|_| ".".into());
+    PathBuf::from(home)
+      .join("AppData")
+      .join("Roaming")
+      .join(APP_IDENTIFIER)
   }
   #[cfg(target_os = "macos")]
   {

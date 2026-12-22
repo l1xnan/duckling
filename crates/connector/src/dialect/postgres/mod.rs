@@ -667,10 +667,6 @@ AND table_schema NOT LIKE 'pg_toast%' \
 AND table_schema NOT LIKE 'pg_temp%' \
 AND table_schema <> 'crdb_internal'";
 
-fn list_tables_sql() -> String {
-  list_tables_sql_for("postgres")
-}
-
 fn list_tables_sql_for(dialect: &str) -> String {
   let predicate = if dialect == "cockroachdb" {
     opt::user_schema_predicate()
@@ -914,7 +910,7 @@ fn show_column_includes_comment() {
 
 #[test]
 fn lists_user_schemas_instead_of_public_only() {
-  let sql = list_tables_sql();
+  let sql = list_tables_sql_for("postgres");
   assert!(!sql.contains("table_schema='public'"));
   assert!(sql.contains("table_catalog::text"));
   assert!(sql.contains("table_schema <> 'information_schema'"));
