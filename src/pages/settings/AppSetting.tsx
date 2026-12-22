@@ -6,9 +6,10 @@ import * as dialog from '@tauri-apps/plugin-dialog';
 import { relaunch } from '@tauri-apps/plugin-process';
 import * as shell from '@tauri-apps/plugin-shell';
 import { Update } from '@tauri-apps/plugin-updater';
+import { useAtom } from 'jotai';
 import { FolderOpenIcon, SettingsIcon } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { PropsWithChildren, useEffect, useMemo, useState } from 'react';
+import { PropsWithChildren, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -74,6 +75,7 @@ import {
   SqlFormatterOptions,
   SqlfmtOptions,
   SqlriverOptions,
+  WindowChrome,
   defaultSettings,
   defaultSqlFormatterOptions,
   defaultSqlfmtOptions,
@@ -83,6 +85,7 @@ import {
   resolveSqlFormatterOptions,
   resolveSqlfmtOptions,
   resolveSqlriverOptions,
+  resolveWindowChrome,
   sessionIdleTtlMinutesToSecs,
   setSettings,
   sqlCaseOptions,
@@ -93,6 +96,7 @@ import {
   updaterSources,
   useSettingStore,
 } from '@/stores/setting';
+import { settingsOpenAtom } from '@/stores/settingsDialog';
 import { isEmpty } from 'radash';
 
 const NAV_ITEMS = [
@@ -110,9 +114,16 @@ export const Display = ({ hidden, children }: PropsWithChildren<{ hidden: boolea
   <div className={hidden ? 'flex min-h-0 h-full flex-col' : 'hidden'}>{children}</div>
 );
 
-export default function AppSettingDialog() {
+export default function AppSettingDialog({
+  showTrigger = true,
+}: {
+  showTrigger?: boolean;
+}) {
   const { t } = useLingui();
   const [navKey, setNavKey] = useState('profile');
+  const [open, setOpen] = useAtom(settingsOpenAtom);
+  const chromeSnapshot = useRef(resolveWindowChrome(undefined));
+  const chromeCommitted = useRef(false);
   const items = useMemo(
     () => NAV_ITEMS.map((item) => ({ key: item.key, title: t(item.title) })),
     [t],
@@ -122,10 +133,24 @@ export default function AppSettingDialog() {
     <Dialog
       title={<Trans>Setting</Trans>}
       className="min-w-[960px] w-[min(1040px,calc(100vw-2rem))] h-[min(760px,calc(100dvh-2rem))] max-h-[min(92vh,800px)] overflow-hidden"
+      open={open}
+      onOpenChange={(next) => {
+        if (next) {
+          chromeSnapshot.current = resolveWindowChrome(
+            useSettingStore.getState().window_chrome,
+          );
+          chromeCommitted.current = false;
+        } else if (!chromeCommitted.current) {
+          setSettings({ window_chrome: chromeSnapshot.current });
+        }
+        setOpen(next);
+      }}
       trigger={
-        <Button variant="ghost" size="icon" className="size-8 rounded-lg">
-          <SettingsIcon className="size-4" />
-        </Button>
+        showTrigger ? (
+          <Button variant="ghost" size="icon" className="size-8 rounded-lg">
+            <SettingsIcon className="size-4" />
+          </Button>
+        ) : undefined
       }
     >
       <div className="flex min-h-0 h-full flex-col gap-6 overflow-hidden lg:flex-row lg:gap-8">
@@ -133,7 +158,11 @@ export default function AppSettingDialog() {
 
         <div className="min-h-0 flex-1 overflow-hidden">
           <Display hidden={navKey == 'profile'}>
-            <Profile />
+            <Profile
+              onChromeCommitted={() => {
+                chromeCommitted.current = true;
+              }}
+            />
           </Display>
           <Display hidden={navKey == 'editor'}>
             <EditorForm />
@@ -162,7 +191,7 @@ export default function AppSettingDialog() {
   );
 }
 
-function Profile() {
+function Profile({ onChromeCommitted }: { onChromeCommitted?: () => void }) {
   const { t } = useLingui();
   const settings = useSettingStore();
   const form = useForm({
@@ -178,6 +207,13 @@ function Profile() {
     { value: 'zh-CN', label: '简体中文' },
   ];
 
+  useEffect(() => {
+    form.setValue(
+      'window_chrome',
+      resolveWindowChrome(settings.window_chrome),
+    );
+  }, [form, settings.window_chrome]);
+
   const onSubmit = (data: SettingState) => {
     const session_idle_ttl_minutes = resolveSessionIdleTtlMinutes(
       data.session_idle_ttl_minutes,
@@ -185,6 +221,7 @@ function Profile() {
     setSettings((s) => ({
       ...s,
       locale: data.locale ?? 'system',
+      window_chrome: resolveWindowChrome(data.window_chrome),
       main_font_family: data.main_font_family,
       table_font_family: data.table_font_family,
       table_font_size: data.table_font_size,
@@ -194,6 +231,7 @@ function Profile() {
       default_beautify: data.default_beautify ?? true,
       session_idle_ttl_minutes,
     }));
+    onChromeCommitted?.();
     void setSessionIdleTtl(sessionIdleTtlMinutesToSecs(session_idle_ttl_minutes)).catch(
       (err) => console.warn('setSessionIdleTtl failed', err),
     );
@@ -235,6 +273,52 @@ function Profile() {
                 <FormDescription>
                   <Trans>
                     Follow the system language when available; otherwise fall back to English.
+                  </Trans>
+                </FormDescription>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="window_chrome"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>
+                  <Trans>Window title bar</Trans>
+                </FormLabel>
+                <Select
+                  value={resolveWindowChrome(field.value)}
+                  onValueChange={(v) => {
+                    const next = resolveWindowChrome(v as WindowChrome);
+                    field.onChange(next);
+                    setSettings({ window_chrome: next });
+                  }}
+                  items={[
+                    { value: 'custom', label: t`Custom title bar` },
+                    { value: 'native', label: t`Native title bar` },
+                  ]}
+                >
+                  <FormControl>
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                  </FormControl>
+                  <SelectContent>
+                    <SelectGroup>
+                      <SelectItem value="custom" label={t`Custom title bar`}>
+                        {t`Custom title bar`}
+                      </SelectItem>
+                      <SelectItem value="native" label={t`Native title bar`}>
+                        {t`Native title bar`}
+                      </SelectItem>
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <FormDescription>
+                  <Trans>
+                    Custom draws the title bar in the app, with shortcuts and
+                    window buttons. Native restores the operating system title
+                    bar. The change applies immediately.
                   </Trans>
                 </FormDescription>
               </FormItem>

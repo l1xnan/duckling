@@ -15,11 +15,14 @@ import {
   useTableFontFamily,
 } from '@/stores/setting';
 
+import AppSettingDialog from '@/pages/settings/AppSetting';
+
 import Home from './Home';
 import { ColorThemeApplicator } from './hooks/use-color-theme';
 import { ThemeProvider } from './hooks/theme-provider';
 import { useMemoryDiagnostics } from './hooks/useMemoryDiagnostics';
 import { useSchemaRefresh } from './hooks/useSchemaRefresh';
+import { useWindowChrome } from './hooks/useWindowChrome';
 
 function App() {
   const tableFontFamily = useTableFontFamily();
@@ -30,6 +33,7 @@ function App() {
   );
   useMemoryDiagnostics();
   useSchemaRefresh();
+  useWindowChrome();
 
   useEffect(() => {
     const rootElement = document.documentElement;
@@ -72,6 +76,7 @@ function App() {
           <ColorThemeApplicator />
           <HotkeysRoot>
             <Home />
+            <AppSettingDialog showTrigger={false} />
             <Toaster richColors />
           </HotkeysRoot>
         </ThemeProvider>
