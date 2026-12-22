@@ -6,6 +6,7 @@ use std::time::Duration;
 use crate::config::{open, ConnectionConfig};
 use crate::dialect::Connection;
 use crate::dialect::contract::{ContractFixture, run_core_contract};
+use crate::dialect::mongodb::MongoConnection;
 use crate::dialect::mssql::MssqlConnection;
 use crate::dialect::mysql::MySqlConnection;
 use crate::dialect::postgres::{PostgresConnection, SslMode};
@@ -169,6 +170,59 @@ async fn cockroach_live_contract() {
   let _ = client
     .execute(&format!("DROP TABLE IF EXISTS {table}"), &[])
     .await;
+}
+
+#[tokio::test]
+async fn mongodb_live_query_and_browse() {
+  if !port_open(27017) {
+    return;
+  }
+  let client = mongodb::Client::with_uri_str("mongodb://127.0.0.1:27017")
+    .await
+    .unwrap();
+  let coll = client
+    .database("duckling")
+    .collection::<mongodb::bson::Document>("items");
+  let _ = coll.drop().await;
+  coll
+    .insert_many(vec![
+      mongodb::bson::doc! { "id": 1, "name": "a", "score": 1.5 },
+      mongodb::bson::doc! { "id": 2, "name": "b", "score": 2.5 },
+    ])
+    .await
+    .unwrap();
+
+  let conn = MongoConnection::new(
+    "127.0.0.1".into(),
+    "27017".into(),
+    String::new(),
+    String::new(),
+    Some("duckling".into()),
+    None,
+  );
+  let res = conn
+    .query("SELECT id, name, score FROM items", 0, 0)
+    .await
+    .unwrap();
+  assert_eq!(res.batch.num_rows(), 2);
+  let page = conn
+    .paging_query("SELECT id, name FROM items", Some(1), Some(0))
+    .await
+    .unwrap();
+  assert_eq!(page.batch.num_rows(), 1);
+  let tree = conn.get_db().await.unwrap();
+  assert_eq!(tree.node_type, "root");
+  let count = conn.table_row_count("items", "").await.unwrap();
+  assert_eq!(count, 2);
+  let json = conn
+    .query(
+      r#"{"collection":"items","filter":{"id":1},"projection":{"name":1}}"#,
+      0,
+      0,
+    )
+    .await
+    .unwrap();
+  assert_eq!(json.batch.num_rows(), 1);
 }
 
 #[tokio::test]

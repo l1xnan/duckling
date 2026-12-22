@@ -14,6 +14,7 @@ pub mod file;
 /// File listings shared by the file-backed dialects (folder, quack).
 pub(crate) mod file_list;
 pub mod folder;
+pub mod mongodb;
 pub mod mssql;
 pub mod mysql;
 pub mod postgres;

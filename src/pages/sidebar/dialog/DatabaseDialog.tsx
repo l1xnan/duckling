@@ -165,6 +165,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       case 'clickhouse':
         return <ClickhouseIcon className="size-4" />;
       case 'mssql':
+      case 'mongodb':
         return <IconDatabasePlus className="size-4" />;
       case 'folder':
         return  <FolderArchive  className="size-4" />;
@@ -184,6 +185,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       { label: t`TiDB`, value: 'tidb' },
       { label: t`CockroachDB`, value: 'cockroachdb' },
       { label: t`SQL Server`, value: 'mssql' },
+      { label: t`MongoDB`, value: 'mongodb' },
       { label: 'Postgres', value: 'postgres' },
       { label: 'Clickhouse', value: 'clickhouse' },
     ],
