@@ -43,7 +43,8 @@ export type DialectType =
   | 'mysql'
   | 'mariadb'
   | 'tidb'
-  | 'cockroachdb';
+  | 'cockroachdb'
+  | 'mssql';
 
 export type DuckdbConfig = {
   path: string;
@@ -124,7 +125,8 @@ export type ServerDialectType = {
   username: string;
   database: string;
   dialect:
-    | 'cockroachdb';
+    | 'cockroachdb'
+    | 'mssql';
   ssl_mode?: 'disable' | 'require';
   ssh_tunnel?: SshTunnelConfig;
 };

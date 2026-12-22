@@ -33,6 +33,7 @@ export function capsForDialect(dialect: string | undefined | null): Set<Capabili
     case 'cockroachdb':
     case 'clickhouse':
     case 'quack':
+    case 'mssql':
       list = [...SQL_CORE];
       break;
     case 'duckdb':
