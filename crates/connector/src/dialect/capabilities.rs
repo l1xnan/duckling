@@ -109,6 +109,7 @@ pub fn caps_for_dialect(dialect: &str) -> Caps {
   match dialect {
     "mysql" | "mariadb" | "tidb" | "postgres" | "cockroachdb" | "clickhouse" | "quack"
     | "mssql" => Caps::SQL_CORE,
+    "mongodb" => Caps::SQL_CORE,
     "duckdb" => Caps::SQL_CORE | Caps::DROP_TABLE,
     "sqlite" => Caps::QUERY | Caps::METADATA | Caps::PAGING | Caps::EXPORT | Caps::TABLE_BROWSE,
     "folder" => {
@@ -156,6 +157,7 @@ mod tests {
     assert!(caps_for_dialect("tidb").contains(Caps::EXPORT));
     assert!(caps_for_dialect("cockroachdb").contains(Caps::PAGING));
     assert!(caps_for_dialect("mssql").contains(Caps::TABLE_BROWSE));
+    assert!(caps_for_dialect("mongodb").contains(Caps::METADATA));
     assert!(caps_for_dialect("postgres").contains(Caps::EXPORT));
     assert!(caps_for_dialect("duckdb").contains(Caps::DROP_TABLE));
     assert!(caps_for_dialect("folder").contains(Caps::FIND));

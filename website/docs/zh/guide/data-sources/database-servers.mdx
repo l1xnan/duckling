@@ -41,6 +41,20 @@ description: MySQL、MariaDB、TiDB、PostgreSQL、CockroachDB、SQL Server、Cl
 
 主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `1433`。标识符使用 `[方括号]` 引用。表浏览使用 `OFFSET ... FETCH` 分页。
 
+## MongoDB
+
+主机 / 端口 / 数据库 / 用户名 / 密码。默认端口 `27017`。侧边栏把集合显示成表：打开集合就是对它做 `find`，结果进现有网格，没有单独的文档面板。
+
+浏览时文档先变成一张预览表，再按应用既有的 Arrow 结果通道传给前端。Arrow 只表示这一页预览，不是集合的存储格式。`_id` 单独成列，嵌套对象展开成点号列，数组仍是 JSON 文本。一张文档最多展开 32 个字段，其余字段收进 `_extra`，避免稀疏文档把表格拉得过宽。单元格查看器的 JSON 视图可以看这些文本。
+
+编辑器支持：
+
+- 带投影、`WHERE`、`ORDER BY`、`LIMIT`、`OFFSET` 的 `SELECT`
+- `db.collection.find({...})`
+- JSON：`{"collection":"users","filter":{"active":true},"limit":50}`
+
+无过滤计数使用 `estimatedDocumentCount`。查询使用 256 条一批、30 秒 `maxTimeMS`，未指定排序时按 `_id` 排序。
+
 ## Doris / StarRocks
 
 实验性，未充分测试。通过 **MySQL 协议**连接，端口默认为 `9030`。

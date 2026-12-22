@@ -1,6 +1,6 @@
 ---
 title: Database Servers
-description: MySQL, MariaDB, TiDB, PostgreSQL, CockroachDB, SQL Server, ClickHouse, and experimental Doris / StarRocks connectors.
+description: MySQL, MariaDB, TiDB, PostgreSQL, CockroachDB, SQL Server, ClickHouse, MongoDB, and experimental Doris / StarRocks connectors.
 ---
 
 # Database Servers
@@ -40,6 +40,20 @@ Host / port / database / user / password, plus **SSL mode**. Default port `26257
 ## SQL Server
 
 Host / port / database / user / password. Default port `1433`. Identifiers are quoted with `[brackets]`. Table browsing pages with `OFFSET ... FETCH`.
+
+## MongoDB
+
+Host / port / database / user / password. Default port `27017`. The sidebar lists each collection as a table. Opening it runs `find` and shows the page in the existing result grid. There is no separate document browser.
+
+Before the page is sent, each document becomes a preview table and travels through the app's existing Arrow result channel. Arrow describes that preview page. It is not the collection's storage format. `_id` is its own column, nested objects become dotted columns, and arrays stay JSON text. At most 32 flattened fields become columns; the rest are collected in `_extra`, so one sparse document cannot widen the grid without bound. The cell viewer's JSON tab reads those text cells.
+
+The editor accepts:
+
+- `SELECT` with projection, `WHERE`, `ORDER BY`, `LIMIT`, and `OFFSET`
+- `db.collection.find({...})`
+- JSON: `{"collection":"users","filter":{"active":true},"limit":50}`
+
+Unfiltered counts use `estimatedDocumentCount`. Finds use a 256-document batch, a 30s `maxTimeMS`, and `_id` sort when no order is given.
 
 ## Doris / StarRocks
 

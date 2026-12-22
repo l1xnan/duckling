@@ -10,6 +10,7 @@ export const SERVER_DIALECTS = [
   'tidb',
   'cockroachdb',
   'mssql',
+  'mongodb',
 ] as const;
 
 export type ServerDialect = (typeof SERVER_DIALECTS)[number];
@@ -22,6 +23,7 @@ export const DEFAULT_PORTS: Record<ServerDialect, string> = {
   tidb: '4000',
   cockroachdb: '26257',
   mssql: '1433',
+  mongodb: '27017',
 };
 
 export function isServerDialect(
