@@ -160,6 +160,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       case 'tidb':
         return <MySqlIcon className="size-4" />;
       case 'postgres':
+      case 'cockroachdb':
         return <PostgresIcon className="size-4" />;
       case 'clickhouse':
         return <ClickhouseIcon className="size-4" />;
@@ -179,6 +180,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       { label: 'MySQL', value: 'mysql' },
       { label: t`MariaDB`, value: 'mariadb' },
       { label: t`TiDB`, value: 'tidb' },
+      { label: t`CockroachDB`, value: 'cockroachdb' },
       { label: 'Postgres', value: 'postgres' },
       { label: 'Clickhouse', value: 'clickhouse' },
     ],
@@ -402,7 +404,7 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
                     </FormItem>
                   )}
                 />
-                {watchDialect === 'postgres' ? (
+                {watchDialect === 'postgres' || watchDialect === 'cockroachdb' ? (
                   <FormField
                     control={form.control}
                     name="ssl_mode"

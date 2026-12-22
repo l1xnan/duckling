@@ -570,7 +570,7 @@ export async function getParams(
 
   let tableName = ctx.tableName ?? table?.path ?? tableId;
 
-  if (db?.dialect === 'postgres' && table?.path) {
+  if ((db?.dialect === 'postgres' || db?.dialect === 'cockroachdb') && table?.path) {
     dialect = connectionRef(dbId, {
       database: table.path.split('.')[0],
     });

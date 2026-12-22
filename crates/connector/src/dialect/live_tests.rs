@@ -7,6 +7,7 @@ use crate::config::{open, ConnectionConfig};
 use crate::dialect::Connection;
 use crate::dialect::contract::{ContractFixture, run_core_contract};
 use crate::dialect::mysql::MySqlConnection;
+use crate::dialect::postgres::{PostgresConnection, SslMode};
 
 fn port_open(port: u16) -> bool {
   TcpStream::connect_timeout(
@@ -120,4 +121,51 @@ async fn tidb_dialect_opens_with_default_port() {
   })
   .unwrap();
   assert_eq!(conn.dialect(), "tidb");
+}
+
+#[tokio::test]
+async fn cockroach_live_contract() {
+  if !port_open(26257) {
+    return;
+  }
+  let conn = PostgresConnection::with_dialect(
+    "127.0.0.1".into(),
+    "26257".into(),
+    "root".into(),
+    String::new(),
+    Some("duckling".into()),
+    None,
+    SslMode::Disable,
+    "cockroachdb",
+  );
+  let table = crate::dialect::contract::contract_table_name().to_ascii_lowercase();
+  let client = match conn.get_client("duckling").await {
+    Ok(c) => c,
+    Err(_) => return,
+  };
+  client
+    .execute(
+      &format!("CREATE TABLE {table} (id INT PRIMARY KEY, name STRING, score FLOAT)"),
+      &[],
+    )
+    .await
+    .unwrap();
+  client
+    .execute(
+      &format!("INSERT INTO {table} (id, name, score) VALUES (1, 'a', 1.5), (2, 'b', 2.5)"),
+      &[],
+    )
+    .await
+    .unwrap();
+  run_core_contract(
+    &conn,
+    &ContractFixture {
+      table: &table,
+      show_column: &table,
+    },
+  )
+  .await;
+  let _ = client
+    .execute(&format!("DROP TABLE IF EXISTS {table}"), &[])
+    .await;
 }

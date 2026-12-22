@@ -30,6 +30,7 @@ export function capsForDialect(dialect: string | undefined | null): Set<Capabili
     case 'mariadb':
     case 'tidb':
     case 'postgres':
+    case 'cockroachdb':
     case 'clickhouse':
     case 'quack':
       list = [...SQL_CORE];

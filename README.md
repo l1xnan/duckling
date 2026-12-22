@@ -12,6 +12,7 @@ It supports [DuckDB](https://github.com/duckdb/duckdb) / SQLite natively, and pr
 - MySQL
 - MariaDB
 - TiDB
+- CockroachDB
 - ClickHouse (HTTP interface, usually port `8123`)
 - Doris / StarRocks (MySQL protocol, usually port `9030`)
 
@@ -43,6 +44,7 @@ Implemented connectors:
 - **MariaDB** — host / port / database / user / password.
 - **TiDB** — host / port / database / user / password (usually port `4000`).
 - **PostgreSQL** — host / port / database / user / password + SSL mode.
+- **CockroachDB** — host / port / database / user / password + SSL mode (usually port `26257`).
 - **ClickHouse** — host / port / database / user / password (HTTP interface).
 
 Experimental (not heavily tested):

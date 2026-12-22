@@ -107,7 +107,7 @@ impl Serialize for Caps {
 /// Per-dialect capability table used by factories and tests.
 pub fn caps_for_dialect(dialect: &str) -> Caps {
   match dialect {
-    "mysql" | "mariadb" | "tidb" | "postgres" | "clickhouse" | "quack"
+    "mysql" | "mariadb" | "tidb" | "postgres" | "cockroachdb" | "clickhouse" | "quack"
     => Caps::SQL_CORE,
     "duckdb" => Caps::SQL_CORE | Caps::DROP_TABLE,
     "sqlite" => Caps::QUERY | Caps::METADATA | Caps::PAGING | Caps::EXPORT | Caps::TABLE_BROWSE,
@@ -154,6 +154,7 @@ mod tests {
     assert!(caps_for_dialect("mysql").contains(Caps::SQL_CORE));
     assert!(caps_for_dialect("mariadb").contains(Caps::SQL_CORE));
     assert!(caps_for_dialect("tidb").contains(Caps::EXPORT));
+    assert!(caps_for_dialect("cockroachdb").contains(Caps::PAGING));
     assert!(caps_for_dialect("postgres").contains(Caps::EXPORT));
     assert!(caps_for_dialect("duckdb").contains(Caps::DROP_TABLE));
     assert!(caps_for_dialect("folder").contains(Caps::FIND));
