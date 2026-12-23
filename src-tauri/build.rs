@@ -58,14 +58,20 @@ fn copy_downloaded_duckdb_lib() {
     return;
   };
 
-  let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
   let src = find_downloaded_lib(lib_name).unwrap_or_else(|| {
     panic!(
       "{lib_name} not found for the DuckDB library linked by this build. Enable DUCKDB_DOWNLOAD_LIB=1 and rebuild, or build with --features duckdb-bundled."
     )
   });
-  let dest = manifest_dir.join(lib_name);
-  copy_lib(&src, &dest);
+  if matches!(
+    env::var("CARGO_CFG_TARGET_OS").ok().as_deref(),
+    Some("macos" | "linux")
+  ) {
+    let dest =
+      PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join(lib_name);
+    copy_lib(&src, &dest);
+    println!("cargo:rerun-if-changed={}", dest.display());
+  }
 
   if matches!(
     env::var("CARGO_CFG_TARGET_OS").ok().as_deref(),
@@ -75,7 +81,6 @@ fn copy_downloaded_duckdb_lib() {
   }
 
   println!("cargo:rerun-if-changed={}", src.display());
-  println!("cargo:rerun-if-changed={}", dest.display());
 }
 
 fn emit_linux_rpath() {
