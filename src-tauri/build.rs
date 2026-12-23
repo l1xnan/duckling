@@ -32,17 +32,49 @@ fn copy_macos_libduckdb() {
       dest.display()
     )
   });
+  println!("cargo:rerun-if-changed={}", download_root.display());
   println!("cargo:rerun-if-changed={}", src.display());
   println!("cargo:rerun-if-changed={}", dest.display());
 }
 
 fn find_libduckdb(root: &Path) -> Option<PathBuf> {
-  let entries = fs::read_dir(root).ok()?;
-  for entry in entries.flatten() {
+  let mut best: Option<(Vec<u64>, PathBuf)> = None;
+  let mut fallback: Option<PathBuf> = None;
+
+  for entry in fs::read_dir(root).ok()?.flatten() {
     let candidate = entry.path().join("libduckdb.dylib");
-    if candidate.is_file() {
-      return Some(candidate);
+    if !candidate.is_file() {
+      continue;
+    }
+
+    let name = entry.file_name();
+    if let Some(version) = parse_version(&name.to_string_lossy()) {
+      if best
+        .as_ref()
+        .map(|(current, _)| version.as_slice() > current.as_slice())
+        .unwrap_or(true)
+      {
+        best = Some((version, candidate));
+      }
+    } else if fallback.is_none() {
+      fallback = Some(candidate);
     }
   }
-  None
+
+  best.map(|(_, path)| path).or(fallback)
+}
+
+fn parse_version(name: &str) -> Option<Vec<u64>> {
+  let trimmed = name
+    .strip_prefix('v')
+    .or_else(|| name.strip_prefix('V'))
+    .unwrap_or(name);
+  let mut parts = Vec::new();
+  for part in trimmed.split('.') {
+    if part.is_empty() {
+      return None;
+    }
+    parts.push(part.parse().ok()?);
+  }
+  if parts.is_empty() { None } else { Some(parts) }
 }
