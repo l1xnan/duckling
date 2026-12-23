@@ -31,6 +31,12 @@ sudo xattr -rd com.apple.quarantine /Applications/Duckling.app
 
 卸载时，如果选择了清空数据文件，**整个文件夹会被删除**——即使不是软件自己的文件。
 
+## CLI 命令与 PATH
+
+在 Windows 和 macOS 上，安装桌面应用不会自动把 `duckling` 加到 `PATH`。Linux `.deb` / `.rpm` 通常会安装 `/usr/bin/duckling`，该路径已经在 `PATH` 中。
+
+桌面安装后如需启用终端和 MCP 命令，打开 **设置 → CLI / MCP**，再点击 **安装命令**。详见 [CLI 与 MCP](../features/cli)。
+
 ## Q&A
 
 在 Windows 上，DuckDB 需要 [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170) 包作为**运行时**依赖项。如果 DuckDB 相关功能异常，可能就是此依赖项的问题，需要自行下载安装修复。详见[《构建 DuckDB》](https://duckdb.org/docs/stable/dev/building/windows)。

@@ -31,6 +31,12 @@ When selecting an installation path, choose an **empty folder** or create a new 
 
 During uninstallation, if you choose to clear data files, **the entire folder is deleted** — including files that do not belong to the software.
 
+## CLI command and PATH
+
+Installing the desktop app does not add `duckling` to `PATH` on Windows or macOS. Linux `.deb` / `.rpm` packages usually install `/usr/bin/duckling`, which is already on `PATH`.
+
+To enable the terminal and MCP command after a desktop install, open **Settings → CLI / MCP** and click **Install command**. Details are in [CLI and MCP](../features/cli).
+
 ## Q&A
 
 On Windows, DuckDB requires the [Microsoft Visual C++ Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist?view=msvc-170) at **runtime**. If DuckDB-related features misbehave, this dependency is the likely cause — download and repair it. See [Building DuckDB on Windows](https://duckdb.org/docs/stable/dev/building/windows).

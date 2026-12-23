@@ -24,9 +24,13 @@ export function toSqlFormatterLanguage(
 ): SqlLanguage {
   switch (dialect) {
     case 'mysql':
+    case 'mariadb':
+    case 'tidb':
       return 'mysql';
     case 'postgres':
+    case 'cockroachdb':
       return 'postgresql';
+      return 'tsql';
     case 'sqlite':
       return 'sqlite';
     case 'clickhouse':
@@ -47,8 +51,11 @@ export function toSqlriverDialect(
 ): SQLDialect {
   switch (dialect) {
     case 'mysql':
+    case 'mariadb':
+    case 'tidb':
       return 'mysql';
     case 'postgres':
+    case 'cockroachdb':
       return 'postgres';
     case 'duckdb':
     case 'quack':

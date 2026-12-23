@@ -106,9 +106,9 @@ msgstr "强调前景色"
 #: src/pages/settings/SshProfilesForm.tsx:486
 #: src/pages/settings/SshProfilesForm.tsx:510
 #: src/pages/settings/SshProfilesForm.tsx:512
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1000
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1024
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1026
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1018
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1042
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1044
 msgid "Accept new keys"
 msgstr "接受新密钥"
 
@@ -121,7 +121,7 @@ msgstr "添加"
 msgid "Add column"
 msgstr "添加列"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1251
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1269
 msgid "Add data"
 msgstr "添加数据"
 
@@ -137,12 +137,16 @@ msgstr "添加字段…"
 msgid "Add SQL select items with an alias, for example <0>a + 1 AS a1</0>. Filtering follows your database’s SQL rules: aliases are often unavailable in WHERE (use the full expression); ORDER BY may accept aliases depending on the dialect."
 msgstr "添加带别名的 SQL 选择项，例如 <0>a + 1 AS a1</0>。过滤遵循所连数据库的 SQL 规则：`SELECT` 别名在多数方言中不能用于 WHERE（请写完整表达式）；ORDER BY 是否可用别名视数据库而定。"
 
+#: src/pages/settings/CliMcpPanel.tsx:155
+msgid "Add this directory to PATH, then open a new terminal:"
+msgstr "请把该目录加入 PATH，然后新开一个终端："
+
 #: src/components/tables/CanvasTable.tsx:123
 #: src/components/tables/TanStackDataTable.tsx:794
 msgid "Advanced copy"
 msgstr "高级复制"
 
-#: src/stores/setting.ts:580
+#: src/stores/setting.ts:596
 msgid "After operator"
 msgstr "运算符之后"
 
@@ -150,7 +154,12 @@ msgstr "运算符之后"
 msgid "All Files"
 msgstr "所有文件"
 
-#: src/pages/settings/AppSetting.tsx:99
+#. placeholder {0}: status.conflictPath
+#: src/pages/settings/CliMcpPanel.tsx:147
+msgid "Another duckling command is already on PATH: {0}"
+msgstr "PATH 中已有另一个 duckling 命令：{0}"
+
+#: src/pages/settings/AppSetting.tsx:104
 msgid "Appearance"
 msgstr "外观"
 
@@ -166,11 +175,11 @@ msgstr "应用到 WHERE"
 msgid "Are you absolutely sure?"
 msgstr "确定要继续吗？"
 
-#: src/pages/settings/AppSetting.tsx:1546
+#: src/pages/settings/AppSetting.tsx:1635
 msgid "Automatic updates"
 msgstr "自动更新"
 
-#: src/pages/settings/AppSetting.tsx:1217
+#: src/pages/settings/AppSetting.tsx:1306
 msgid "Available"
 msgstr "可用"
 
@@ -182,7 +191,7 @@ msgstr "背景"
 msgid "Base"
 msgstr "基础"
 
-#: src/stores/setting.ts:579
+#: src/stores/setting.ts:595
 msgid "Before operator"
 msgstr "运算符之前"
 
@@ -207,7 +216,7 @@ msgid "Border & status"
 msgstr "边框与状态"
 
 #: src/components/views/ExportDialog.tsx:276
-#: src/pages/settings/AppSetting.tsx:1190
+#: src/pages/settings/AppSetting.tsx:1279
 msgid "Browse"
 msgstr "浏览"
 
@@ -219,24 +228,24 @@ msgstr "内置"
 msgid "Calculate"
 msgstr "计算"
 
-#: src/pages/settings/AppSetting.tsx:1153
+#: src/pages/settings/AppSetting.tsx:1242
 msgid "Calls the external <0>sqlfmt</0> binary via Tauri."
 msgstr "通过 Tauri 调用外部 <0>sqlfmt</0> 可执行文件。"
 
-#: src/components/PageTabs.tsx:769
+#: src/components/PageTabs.tsx:771
 #: src/components/views/ComputedColumnsDialog.tsx:127
 #: src/components/views/ExportDialog.tsx:423
 #: src/components/views/MacroRunDialog.tsx:186
-#: src/pages/settings/AppSetting.tsx:511
-#: src/pages/settings/AppSetting.tsx:1317
-#: src/pages/settings/AppSetting.tsx:1617
-#: src/pages/settings/AppSetting.tsx:1744
+#: src/pages/settings/AppSetting.tsx:600
+#: src/pages/settings/AppSetting.tsx:1406
+#: src/pages/settings/AppSetting.tsx:1706
+#: src/pages/settings/AppSetting.tsx:1833
 #: src/pages/settings/EditorForm.tsx:289
 #: src/pages/settings/SshProfilesForm.tsx:537
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:150
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:282
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1255
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1273
 #: src/pages/sidebar/dialog/RenameDialog.tsx:61
 #: src/pages/sidebar/dialog/SearchDialog.tsx:69
 #: src/pages/sidebar/SqlCode.tsx:660
@@ -247,18 +256,18 @@ msgstr "取消"
 msgid "Cannot find this tab in the database explorer"
 msgstr "在数据库资源管理器中找不到该标签页"
 
-#: src/components/views/SchemaView.tsx:245
-#: src/components/views/SchemaView.tsx:384
+#: src/components/views/SchemaView.tsx:250
+#: src/components/views/SchemaView.tsx:400
 msgid "Cannot resolve table name from row"
 msgstr "无法从行解析表名"
 
-#: src/pages/settings/AppSetting.tsx:325
-#: src/pages/settings/AppSetting.tsx:336
-#: src/pages/settings/AppSetting.tsx:337
+#: src/pages/settings/AppSetting.tsx:414
+#: src/pages/settings/AppSetting.tsx:425
+#: src/pages/settings/AppSetting.tsx:426
 msgid "Canvas (VTable)"
 msgstr "画布 (VTable)"
 
-#: src/pages/settings/AppSetting.tsx:346
+#: src/pages/settings/AppSetting.tsx:435
 msgid "Canvas keeps the current grid. DOM uses a virtualized TanStack Table with the same paging, pinning, copy, and column actions."
 msgstr "画布沿用当前网格。DOM 使用虚拟化的 TanStack Table，分页、固定列、复制和列操作与画布相同。"
 
@@ -298,15 +307,15 @@ msgstr "图表 5"
 msgid "Charts"
 msgstr "图表"
 
-#: src/pages/settings/AppSetting.tsx:1201
+#: src/pages/settings/AppSetting.tsx:1290
 msgid "Check"
 msgstr "检查"
 
-#: src/pages/settings/AppSetting.tsx:1486
+#: src/pages/settings/AppSetting.tsx:1575
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: src/stores/setting.ts:104
+#: src/stores/setting.ts:107
 msgid "China Mirror"
 msgstr "国内镜像"
 
@@ -349,25 +358,39 @@ msgstr "清除搜索"
 msgid "Clear sort"
 msgstr "清除排序"
 
+#: src/pages/settings/AppSetting.tsx:111
+#: src/pages/settings/CliMcpPanel.tsx:88
+msgid "CLI / MCP"
+msgstr "CLI / MCP"
+
+#: src/pages/settings/CliMcpPanel.tsx:47
+msgid "CLI command installed"
+msgstr "已安装 CLI 命令"
+
+#: src/pages/settings/CliMcpPanel.tsx:61
+msgid "CLI command removed"
+msgstr "已移除 CLI 命令"
+
 #: src/pages/settings/HotkeysForm.tsx:71
 msgid "Click a shortcut to record a new combination. Built-in editor and table shortcuts cannot be remapped here."
 msgstr "点击快捷键开始录制新组合。编辑器与表格内置快捷键无法在此修改。"
 
-#: src/pages/settings/AppSetting.tsx:1474
+#: src/pages/settings/AppSetting.tsx:1563
 msgid "Click to update"
 msgstr "点击更新"
 
-#: src/stores/setting.ts:588
+#: src/stores/setting.ts:604
 msgid "ClickHouse"
 msgstr "ClickHouse"
 
 #: src/components/PageTabs.tsx:134
+#: src/components/TitleBar.tsx:139
 #: src/components/ui/sheet.tsx:75
 #: src/components/views/ValueViewer.tsx:330
 msgid "Close"
 msgstr "关闭"
 
-#: src/pages/settings/AppSetting.tsx:467
+#: src/pages/settings/AppSetting.tsx:556
 msgid "Close idle database sessions (connection pools, SSH tunnels) after this many minutes. Use 0 to keep sessions until the app exits or the connection is removed."
 msgstr "空闲多少分钟后关闭数据库会话（连接池、SSH 隧道）。设为 0 则保持到应用退出或连接被移除。"
 
@@ -379,7 +402,11 @@ msgstr "关闭其他"
 msgid "Close tab"
 msgstr "关闭标签页"
 
-#: src/pages/sidebar/aside.tsx:184
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:189
+msgid "CockroachDB"
+msgstr "CockroachDB"
+
+#: src/pages/sidebar/aside.tsx:185
 #: src/pages/sidebar/SqlCode.tsx:514
 msgid "Code"
 msgstr "代码"
@@ -414,6 +441,14 @@ msgstr "列画像：<0>{column}</0>"
 msgid "Columns"
 msgstr "列维"
 
+#: src/pages/settings/CliMcpPanel.tsx:130
+msgid "Command link"
+msgstr "命令链接"
+
+#: src/pages/settings/CliMcpPanel.tsx:109
+msgid "Command status"
+msgstr "命令状态"
+
 #: src/components/views/ExportDialog.tsx:358
 msgid "Compression"
 msgstr "压缩"
@@ -445,12 +480,17 @@ msgstr "确认删除表：<0>{0}</0>"
 msgid "Confirm password"
 msgstr "确认密码"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:241
+#: src/components/TitleBar.tsx:227
+#: src/components/TitleBar.tsx:231
+msgid "Connect a database to open a SQL editor"
+msgstr "请先连接数据库，再打开 SQL 编辑器"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:257
 msgid "Connection"
 msgstr "连接"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:112
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1215
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1233
 msgid "Connection failed"
 msgstr "连接失败"
 
@@ -465,7 +505,7 @@ msgid "Connection properties"
 msgstr "连接属性"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:108
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1211
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1229
 msgid "Connection successful"
 msgstr "连接成功"
 
@@ -531,10 +571,18 @@ msgstr "复制失败"
 msgid "Copy Field Name"
 msgstr "复制字段名"
 
+#: src/pages/settings/CliMcpPanel.tsx:234
+msgid "Copy MCP config"
+msgstr "复制 MCP 配置"
+
 #: src/components/PageTabs.tsx:214
 #: src/components/views/PivotDialog.tsx:93
 msgid "Copy pivot SQL"
 msgstr "复制透视 SQL"
+
+#: src/pages/settings/CliMcpPanel.tsx:246
+msgid "Copy program path"
+msgstr "复制程序路径"
 
 #: src/hotkeys/registry.ts:149
 msgid "Copy selection"
@@ -573,7 +621,11 @@ msgstr "CSV / TSV 选项"
 msgid "CTE {cteName}"
 msgstr "CTE {cteName}"
 
-#: src/pages/settings/AppSetting.tsx:1447
+#: src/pages/settings/CliMcpPanel.tsx:101
+msgid "Current program"
+msgstr "当前程序"
+
+#: src/pages/settings/AppSetting.tsx:1536
 msgid "Current version: {version}"
 msgstr "当前版本：{version}"
 
@@ -581,6 +633,16 @@ msgstr "当前版本：{version}"
 #: src/pages/settings/HotkeysForm.tsx:222
 msgid "Custom"
 msgstr "自定义"
+
+#: src/pages/settings/AppSetting.tsx:323
+msgid "Custom draws the title bar in the app, with shortcuts and window buttons. Native restores the operating system title bar. The change applies immediately."
+msgstr "自定义会在应用内绘制标题栏，并提供快捷操作和窗口按钮。系统原生会恢复操作系统标题栏。更改立即生效。"
+
+#: src/pages/settings/AppSetting.tsx:302
+#: src/pages/settings/AppSetting.tsx:313
+#: src/pages/settings/AppSetting.tsx:314
+msgid "Custom title bar"
+msgstr "自定义标题栏"
 
 #: src/pages/settings/ColorThemePanel.tsx:373
 msgid "Customize colors"
@@ -590,21 +652,25 @@ msgstr "自定义颜色"
 msgid "Dark"
 msgstr "深色"
 
+#: src/components/TitleBar.tsx:306
+msgid "Dark theme"
+msgstr "深色主题"
+
 #: src/components/views/DataViewToolbar.tsx:195
-#: src/components/views/SchemaView.tsx:166
+#: src/components/views/SchemaView.tsx:171
 msgid "Data Columns"
 msgstr "数据列"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:171
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:184
 msgid "Data Folder"
 msgstr "数据文件夹"
 
-#: src/pages/settings/AppSetting.tsx:935
+#: src/pages/settings/AppSetting.tsx:1024
 msgid "Data type case"
 msgstr "数据类型大小写"
 
-#: src/pages/sidebar/aside.tsx:182
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:373
+#: src/pages/sidebar/aside.tsx:183
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:391
 msgid "Database"
 msgstr "数据库"
 
@@ -617,7 +683,7 @@ msgid "Database tree"
 msgstr "数据库树"
 
 #: src/components/custom/OpenAnythingDialog.tsx:46
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:250
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:266
 msgid "Databases"
 msgstr "数据库"
 
@@ -629,11 +695,11 @@ msgstr "数据库会话"
 msgid "DB setting"
 msgstr "数据库设置"
 
-#: src/pages/settings/AppSetting.tsx:1587
+#: src/pages/settings/AppSetting.tsx:1676
 msgid "Debug"
 msgstr "调试"
 
-#: src/pages/settings/AppSetting.tsx:374
+#: src/pages/settings/AppSetting.tsx:463
 msgid "Default page size"
 msgstr "默认分页大小"
 
@@ -670,7 +736,7 @@ msgstr "删除临时 SQL"
 msgid "Delete temporary SQL?"
 msgstr "删除临时 SQL？"
 
-#: src/pages/settings/AppSetting.tsx:1665
+#: src/pages/settings/AppSetting.tsx:1754
 msgid "Delim"
 msgstr "分隔符"
 
@@ -678,7 +744,7 @@ msgstr "分隔符"
 msgid "Delimiter"
 msgstr "分隔符"
 
-#: src/pages/settings/AppSetting.tsx:1036
+#: src/pages/settings/AppSetting.tsx:1125
 msgid "Dense operators"
 msgstr "紧凑运算符"
 
@@ -686,7 +752,7 @@ msgstr "紧凑运算符"
 msgid "Describe table"
 msgstr "描述表"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1074
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1092
 msgid "Deselect All"
 msgstr "取消全选"
 
@@ -698,31 +764,31 @@ msgstr "危险色"
 msgid "Destructive foreground"
 msgstr "危险前景色"
 
-#: src/pages/settings/AppSetting.tsx:106
+#: src/pages/settings/AppSetting.tsx:112
 msgid "Diagnostics"
 msgstr "诊断"
 
-#: src/pages/settings/AppSetting.tsx:1273
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:265
+#: src/pages/settings/AppSetting.tsx:1362
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:281
 msgid "Dialect"
 msgstr "方言"
 
-#: src/pages/settings/AppSetting.tsx:691
+#: src/pages/settings/AppSetting.tsx:780
 msgid "Dialect still follows the active connection. Defaults match previous behavior."
 msgstr "方言仍跟随当前连接。默认值与此前行为一致。"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:416
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:427
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:428
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:434
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:445
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:446
 msgid "Disable"
 msgstr "禁用"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:513
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:531
 msgid "Disable SSL"
 msgstr "禁用 SSL"
 
 #. placeholder {0}: update?.version
-#: src/pages/settings/AppSetting.tsx:1452
+#: src/pages/settings/AppSetting.tsx:1541
 msgid "Discover new version: {0}"
 msgstr "发现新版本：{0}"
 
@@ -730,13 +796,13 @@ msgstr "发现新版本：{0}"
 msgid "Distinct"
 msgstr "去重数"
 
-#: src/pages/settings/AppSetting.tsx:326
-#: src/pages/settings/AppSetting.tsx:339
-#: src/pages/settings/AppSetting.tsx:340
+#: src/pages/settings/AppSetting.tsx:415
+#: src/pages/settings/AppSetting.tsx:428
+#: src/pages/settings/AppSetting.tsx:429
 msgid "DOM (TanStack Table)"
 msgstr "DOM (TanStack Table)"
 
-#: src/pages/settings/AppSetting.tsx:1461
+#: src/pages/settings/AppSetting.tsx:1550
 msgid "Downloading"
 msgstr "正在下载"
 
@@ -744,13 +810,21 @@ msgstr "正在下载"
 msgid "Duckling"
 msgstr "Duckling"
 
+#: src/pages/settings/CliMcpPanel.tsx:113
+msgid "duckling is available on PATH"
+msgstr "duckling 已可在 PATH 中使用"
+
+#: src/pages/settings/CliMcpPanel.tsx:115
+msgid "duckling is not available on PATH"
+msgstr "duckling 尚未加入 PATH"
+
 #: src/pages/settings/SshProfilesForm.tsx:248
 msgid "e.g. Production bastion"
 msgstr "例如：生产跳板机"
 
-#: src/components/PageTabs.tsx:649
+#: src/components/PageTabs.tsx:651
 #: src/hotkeys/registry.ts:163
-#: src/pages/settings/AppSetting.tsx:100
+#: src/pages/settings/AppSetting.tsx:105
 msgid "Editor"
 msgstr "编辑器"
 
@@ -786,7 +860,7 @@ msgstr "耗时：{elapsed}ms"
 msgid "Empty SQL"
 msgstr "SQL 为空"
 
-#: src/pages/settings/AppSetting.tsx:421
+#: src/pages/settings/AppSetting.tsx:510
 msgid "Enable float precision display by default"
 msgstr "默认启用浮点精度展示"
 
@@ -794,7 +868,7 @@ msgstr "默认启用浮点精度展示"
 msgid "Enable sampling"
 msgstr "启用采样"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:653
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:671
 msgid "Enable SSH"
 msgstr "启用 SSH"
 
@@ -807,7 +881,7 @@ msgstr "默认启用语句分割"
 msgid "Equals"
 msgstr "等于"
 
-#: src/pages/settings/AppSetting.tsx:1704
+#: src/pages/settings/AppSetting.tsx:1793
 msgid "Escape"
 msgstr "转义符"
 
@@ -888,11 +962,11 @@ msgstr "已导出连接（含加密密钥）"
 msgid "Exporting…"
 msgstr "正在导出…"
 
-#: src/pages/settings/AppSetting.tsx:731
+#: src/pages/settings/AppSetting.tsx:820
 msgid "Expression width"
 msgstr "表达式宽度"
 
-#: src/stores/setting.ts:556
+#: src/stores/setting.ts:572
 msgid "External sqlfmt CLI (dbt-oriented, via Tauri)"
 msgstr "外部 sqlfmt CLI（面向 dbt，经由 Tauri）"
 
@@ -900,22 +974,44 @@ msgstr "外部 sqlfmt CLI（面向 dbt，经由 Tauri）"
 msgid "Failed to clear memory log"
 msgstr "清空内存日志失败"
 
+#: src/pages/settings/CliMcpPanel.tsx:76
+msgid "Failed to copy to clipboard"
+msgstr "复制到剪贴板失败"
+
+#. placeholder {0}: errorMessage(err)
+#: src/pages/settings/CliMcpPanel.tsx:50
+msgid "Failed to install CLI command: {0}"
+msgstr "安装 CLI 命令失败：{0}"
+
 #: src/pages/settings/DiagnosticsPanel.tsx:124
 msgid "Failed to open diagnostics folder"
 msgstr "打开诊断文件夹失败"
 
-#: src/pages/settings/AppSetting.tsx:497
+#: src/pages/settings/AppSetting.tsx:586
 msgid "Failed to open settings folder: {message}"
 msgstr "无法打开设置文件夹：{message}"
+
+#: src/components/TitleBar.tsx:243
+msgid "Failed to open SQL editor: {message}"
+msgstr "无法打开 SQL 编辑器：{message}"
+
+#: src/pages/settings/CliMcpPanel.tsx:32
+msgid "Failed to read CLI command status"
+msgstr "读取 CLI 命令状态失败"
 
 #: src/pages/settings/DiagnosticsPanel.tsx:65
 msgid "Failed to read memory log"
 msgstr "读取内存日志失败"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:137
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1240
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1258
 msgid "Failed to refresh databases"
 msgstr "刷新数据库列表失败"
+
+#. placeholder {0}: errorMessage(err)
+#: src/pages/settings/CliMcpPanel.tsx:64
+msgid "Failed to remove CLI command: {0}"
+msgstr "移除 CLI 命令失败：{0}"
 
 #: src/components/custom/TreeView.tsx:354
 msgid "Failed to reveal this tab in the database explorer"
@@ -930,7 +1026,7 @@ msgid "Failed to save connection secrets"
 msgstr "保存连接密钥失败"
 
 #: src/components/PageTabs.tsx:179
-#: src/pages/sidebar/aside.tsx:183
+#: src/pages/sidebar/aside.tsx:184
 #: src/pages/sidebar/Favorite.tsx:94
 msgid "Favorite"
 msgstr "收藏"
@@ -970,7 +1066,7 @@ msgid "Flat view"
 msgstr "平铺视图"
 
 #: src/components/views/DataViewToolbar.tsx:163
-#: src/pages/settings/AppSetting.tsx:360
+#: src/pages/settings/AppSetting.tsx:449
 msgid "Float precision"
 msgstr "浮点精度"
 
@@ -978,15 +1074,15 @@ msgstr "浮点精度"
 msgid "Fold nested fields"
 msgstr "折叠嵌套字段"
 
-#: src/pages/sidebar/aside.tsx:89
+#: src/pages/sidebar/aside.tsx:90
 msgid "Follow sidebar"
 msgstr "跟随侧边栏位置"
 
-#: src/pages/settings/AppSetting.tsx:236
+#: src/pages/settings/AppSetting.tsx:279
 msgid "Follow the system language when available; otherwise fall back to English."
 msgstr "有可用的系统语言时跟随系统，否则回退到 English。"
 
-#: src/pages/settings/AppSetting.tsx:308
+#: src/pages/settings/AppSetting.tsx:397
 msgid "Font size in pixels for the data table (8–32)."
 msgstr "数据表字体大小（像素，8–32）。"
 
@@ -1012,7 +1108,7 @@ msgstr "格式化文档"
 msgid "Format document ({0})"
 msgstr "格式化文档（{0}）"
 
-#: src/pages/settings/AppSetting.tsx:424
+#: src/pages/settings/AppSetting.tsx:513
 msgid "Format float columns using Float precision above in new results. You can still toggle this per view from the toolbar."
 msgstr "在新结果中按上方的浮点精度格式化浮点列；仍可在各视图工具栏中单独切换。"
 
@@ -1041,7 +1137,7 @@ msgstr "来自 @vars 注释"
 msgid "From ~/.ssh/config"
 msgstr "来自 ~/.ssh/config"
 
-#: src/pages/settings/AppSetting.tsx:898
+#: src/pages/settings/AppSetting.tsx:987
 msgid "Function case"
 msgstr "函数大小写"
 
@@ -1049,19 +1145,19 @@ msgstr "函数大小写"
 msgid "General"
 msgstr "通用"
 
-#: src/stores/setting.ts:546
+#: src/stores/setting.ts:562
 msgid "General-purpose SQL formatter"
 msgstr "通用 SQL 格式化器"
 
-#: src/stores/setting.ts:105
+#: src/stores/setting.ts:108
 msgid "gh-proxy.com mirror for mainland China"
 msgstr "面向中国大陆的 gh-proxy.com 镜像"
 
-#: src/stores/setting.ts:98
+#: src/stores/setting.ts:101
 msgid "GitHub (Official)"
 msgstr "GitHub（官方）"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:532
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:550
 msgid "Glob"
 msgstr "通配符"
 
@@ -1084,7 +1180,7 @@ msgstr "转到源"
 msgid "Greater than"
 msgstr "大于"
 
-#: src/pages/sidebar/aside.tsx:222
+#: src/pages/sidebar/aside.tsx:224
 msgid "Help"
 msgstr "帮助"
 
@@ -1094,16 +1190,16 @@ msgid "Hidden column"
 msgstr "隐藏列"
 
 #: src/components/views/DataViewToolbar.tsx:190
-#: src/components/views/SchemaView.tsx:161
+#: src/components/views/SchemaView.tsx:166
 msgid "Hidden Column"
 msgstr "隐藏列"
 
 #: src/pages/settings/SshProfilesForm.tsx:387
 #: src/pages/settings/SshProfilesForm.tsx:455
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:458
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:499
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:901
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:969
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:476
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:517
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:919
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:987
 msgid "Hide password"
 msgstr "隐藏密码"
 
@@ -1111,22 +1207,22 @@ msgstr "隐藏密码"
 msgid "High column cardinality may produce a very wide pivot: {parts}. Results are capped at {cap} groups."
 msgstr "列维基数过高可能导致透视结果过宽：{parts}。结果上限为 {cap} 个分组。"
 
-#: src/pages/sidebar/aside.tsx:185
+#: src/pages/sidebar/aside.tsx:186
 #: src/pages/sidebar/History.tsx:254
 msgid "History"
 msgstr "历史"
 
 #: src/pages/settings/SshProfilesForm.tsx:328
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:341
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:359
 msgid "Host"
 msgstr "主机"
 
 #: src/pages/settings/SshProfilesForm.tsx:468
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:982
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1000
 msgid "Host key"
 msgstr "主机密钥"
 
-#: src/pages/settings/AppSetting.tsx:859
+#: src/pages/settings/AppSetting.tsx:948
 msgid "Identifier case"
 msgstr "标识符大小写"
 
@@ -1150,7 +1246,7 @@ msgstr "从 Duckling 导出文件导入连接。不会覆盖已有连接；导�
 msgid "Import failed"
 msgstr "导入失败"
 
-#: src/pages/settings/AppSetting.tsx:104
+#: src/pages/settings/AppSetting.tsx:109
 msgid "Import/Export"
 msgstr "导入/导出"
 
@@ -1170,11 +1266,11 @@ msgstr "包含表头行"
 msgid "Include passwords (encrypted)"
 msgstr "包含密码（加密）"
 
-#: src/pages/settings/AppSetting.tsx:785
+#: src/pages/settings/AppSetting.tsx:874
 msgid "Indent style"
 msgstr "缩进样式"
 
-#: src/pages/settings/AppSetting.tsx:1017
+#: src/pages/settings/AppSetting.tsx:1106
 msgid "Indent with tabs instead of spaces"
 msgstr "使用制表符而非空格缩进"
 
@@ -1190,7 +1286,15 @@ msgstr "生成 @vars 变量模板"
 msgid "Inserted @vars template"
 msgstr "已插入 @vars 模板"
 
-#: src/pages/settings/AppSetting.tsx:1206
+#: src/pages/settings/CliMcpPanel.tsx:192
+msgid "Install command"
+msgstr "安装命令"
+
+#: src/pages/settings/CliMcpPanel.tsx:91
+msgid "Install the duckling command so terminals and MCP clients can run the CLI. Desktop installers do not change PATH by themselves."
+msgstr "安装 duckling 命令后，终端和 MCP 客户端即可运行 CLI。桌面安装包本身不会修改 PATH。"
+
+#: src/pages/settings/AppSetting.tsx:1295
 msgid "Install with <0>uv tool install shandy-sqlfmt</0> or set the full path to the <1>sqlfmt</1> binary."
 msgstr "可用 <0>uv tool install shandy-sqlfmt</0> 安装，或设置 <1>sqlfmt</1> 可执行文件的完整路径。"
 
@@ -1198,11 +1302,11 @@ msgstr "可用 <0>uv tool install shandy-sqlfmt</0> 安装，或设置 <1>sqlfmt
 msgid "Interval"
 msgstr "间隔"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1087
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1105
 msgid "Invert"
 msgstr "反选"
 
-#: src/pages/settings/AppSetting.tsx:1391
+#: src/pages/settings/AppSetting.tsx:1480
 msgid "It's the latest version"
 msgstr "已是最新版本"
 
@@ -1210,27 +1314,27 @@ msgstr "已是最新版本"
 msgid "JSON options"
 msgstr "JSON 选项"
 
-#: src/pages/settings/AppSetting.tsx:1129
+#: src/pages/settings/AppSetting.tsx:1218
 msgid "Keep unparseable statements as raw text instead of failing"
 msgstr "无法解析的语句保留为原始文本，而不是失败"
 
 #: src/pages/settings/SshProfilesForm.tsx:442
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:958
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:976
 msgid "Key Passphrase"
 msgstr "密钥口令"
 
 #: src/hotkeys/HotkeysHelpDialog.tsx:43
 #: src/hotkeys/registry.ts:62
-#: src/pages/settings/AppSetting.tsx:102
+#: src/pages/settings/AppSetting.tsx:107
 #: src/pages/settings/HotkeysForm.tsx:68
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
-#: src/pages/settings/AppSetting.tsx:822
+#: src/pages/settings/AppSetting.tsx:911
 msgid "Keyword case"
 msgstr "关键字大小写"
 
-#: src/pages/settings/AppSetting.tsx:213
+#: src/pages/settings/AppSetting.tsx:256
 msgid "Language"
 msgstr "语言"
 
@@ -1240,15 +1344,15 @@ msgstr "明文导出可留空"
 
 #: src/pages/settings/SshProfilesForm.tsx:382
 #: src/pages/settings/SshProfilesForm.tsx:450
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:454
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:495
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:897
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:965
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:472
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:513
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:915
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:983
 msgid "Leave empty to keep current"
 msgstr "留空则保留现有密码"
 
-#: src/pages/sidebar/aside.tsx:91
-#: src/pages/sidebar/aside.tsx:244
+#: src/pages/sidebar/aside.tsx:92
+#: src/pages/sidebar/aside.tsx:252
 msgid "Left"
 msgstr "左侧"
 
@@ -1261,6 +1365,10 @@ msgstr "小于"
 msgid "Light"
 msgstr "浅色"
 
+#: src/components/TitleBar.tsx:306
+msgid "Light theme"
+msgstr "浅色主题"
+
 #: src/components/tables/CanvasTable.tsx:129
 #: src/components/tables/TanStackDataTable.tsx:830
 msgid "LIKE"
@@ -1270,11 +1378,11 @@ msgstr "LIKE"
 msgid "limit 500"
 msgstr "限制 500 行"
 
-#: src/pages/settings/AppSetting.tsx:1240
+#: src/pages/settings/AppSetting.tsx:1329
 msgid "Line length"
 msgstr "行宽"
 
-#: src/pages/settings/AppSetting.tsx:758
+#: src/pages/settings/AppSetting.tsx:847
 msgid "Lines between queries"
 msgstr "查询间距行数"
 
@@ -1307,15 +1415,15 @@ msgstr "加载中"
 msgid "Loading fonts..."
 msgstr "正在加载字体…"
 
-#: src/pages/settings/AppSetting.tsx:972
+#: src/pages/settings/AppSetting.tsx:1061
 msgid "Logical operator newline"
 msgstr "逻辑运算符换行"
 
-#: src/stores/setting.ts:562
+#: src/stores/setting.ts:578
 msgid "Lower"
 msgstr "小写"
 
-#: src/pages/settings/AppSetting.tsx:249
+#: src/pages/settings/AppSetting.tsx:338
 msgid "Main Font Family"
 msgstr "界面字体"
 
@@ -1323,24 +1431,28 @@ msgstr "界面字体"
 msgid "Main tabs"
 msgstr "主标签"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:745
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:763
 msgid "Manage reusable tunnels in Settings → SSH Profiles."
 msgstr "可在 设置 → SSH 配置文件 中管理可复用隧道。"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:704
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:724
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:726
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:722
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:742
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:744
 msgid "Manual configuration"
 msgstr "手动配置"
 
 #: src/pages/settings/SshProfilesForm.tsx:282
 #: src/pages/settings/SshProfilesForm.tsx:300
 #: src/pages/settings/SshProfilesForm.tsx:302
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:791
 #: src/pages/sidebar/dialog/DatabaseDialog.tsx:809
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:811
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:827
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:829
 msgid "Manual Input"
 msgstr "手动输入"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:187
+msgid "MariaDB"
+msgstr "MariaDB"
 
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:232
 msgid "Master password"
@@ -1354,9 +1466,25 @@ msgstr "主密码（若文件已加密）"
 msgid "Max"
 msgstr "最大值"
 
-#: src/pages/settings/AppSetting.tsx:1095
+#: src/pages/settings/AppSetting.tsx:1184
 msgid "Max line length"
 msgstr "最大行宽"
+
+#: src/components/TitleBar.tsx:131
+msgid "Maximize"
+msgstr "最大化"
+
+#: src/pages/settings/CliMcpPanel.tsx:170
+msgid "MCP clients can also use the absolute program path below without changing PATH."
+msgstr "MCP 客户端也可以直接使用下方的程序绝对路径，无需修改 PATH。"
+
+#: src/pages/settings/CliMcpPanel.tsx:219
+msgid "MCP config"
+msgstr "MCP 配置"
+
+#: src/pages/settings/CliMcpPanel.tsx:230
+msgid "MCP config copied"
+msgstr "已复制 MCP 配置"
 
 #: src/components/views/PivotWorkbench.tsx:561
 msgid "Measures"
@@ -1373,6 +1501,10 @@ msgstr "内存日志已清空"
 #: src/components/views/ColumnProfileDialog.tsx:397
 msgid "Min"
 msgstr "最小值"
+
+#: src/components/TitleBar.tsx:123
+msgid "Minimize"
+msgstr "最小化"
 
 #: src/pages/sidebar/SideToolbar.tsx:153
 msgid "More actions"
@@ -1418,22 +1550,32 @@ msgstr "柔和前景色"
 msgid "N/A"
 msgstr "无"
 
-#: src/components/PageTabs.tsx:758
+#: src/components/PageTabs.tsx:760
 #: src/pages/settings/SshProfilesForm.tsx:244
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:317
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:337
 #: src/pages/sidebar/dialog/RenameDialog.tsx:51
 msgid "Name"
 msgstr "名称"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1249
+#: src/pages/settings/AppSetting.tsx:303
+#: src/pages/settings/AppSetting.tsx:316
+#: src/pages/settings/AppSetting.tsx:317
+msgid "Native title bar"
+msgstr "系统标题栏"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1267
 msgid "New Connection"
 msgstr "新建连接"
 
-#: src/pages/settings/AppSetting.tsx:1724
+#: src/pages/settings/AppSetting.tsx:1813
 msgid "New line"
 msgstr "换行符"
 
-#: src/pages/settings/AppSetting.tsx:1058
+#: src/components/TitleBar.tsx:226
+msgid "New SQL editor ({editorShortcut})"
+msgstr "新建 SQL 编辑器（{editorShortcut}）"
+
+#: src/pages/settings/AppSetting.tsx:1147
 msgid "Newline before semicolon"
 msgstr "分号前换行"
 
@@ -1445,7 +1587,7 @@ msgstr "没有可导出的连接"
 msgid "No data"
 msgstr "无数据"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1140
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1158
 msgid "No databases available. Click refresh to fetch."
 msgstr "暂无数据库，点击刷新获取。"
 
@@ -1473,7 +1615,7 @@ msgstr "暂无查询历史"
 msgid "No recent ORDER BY clauses"
 msgstr "暂无 ORDER BY 历史"
 
-#: src/components/views/SchemaView.tsx:150
+#: src/components/views/SchemaView.tsx:155
 #: src/pages/sidebar/index.tsx:128
 msgid "No recent searches"
 msgstr "暂无最近搜索"
@@ -1508,7 +1650,7 @@ msgstr "没有可导出的 SQL"
 msgid "No SSH profiles yet."
 msgstr "暂无 SSH 配置文件。"
 
-#: src/components/PageTabs.tsx:481
+#: src/components/PageTabs.tsx:482
 msgid "No tabs in this pane"
 msgstr "此窗格中没有标签页"
 
@@ -1520,7 +1662,7 @@ msgstr "未发现模板变量"
 msgid "None"
 msgstr "无"
 
-#: src/pages/settings/AppSetting.tsx:1223
+#: src/pages/settings/AppSetting.tsx:1312
 msgid "Not available"
 msgstr "不可用"
 
@@ -1556,17 +1698,17 @@ msgstr "空值"
 msgid "of {total}"
 msgstr "共 {total}"
 
-#: src/stores/setting.ts:99
+#: src/stores/setting.ts:102
 msgid "Official GitHub Releases endpoint"
 msgstr "官方 GitHub Releases 端点"
 
-#: src/pages/settings/AppSetting.tsx:1529
+#: src/pages/settings/AppSetting.tsx:1618
 msgid "Official uses GitHub Releases. China Mirror goes through gh-proxy.com for better connectivity in mainland China."
 msgstr "官方源使用 GitHub Releases。国内镜像经 gh-proxy.com 转发，便于中国大陆访问。"
 
-#: src/components/PageTabs.tsx:772
+#: src/components/PageTabs.tsx:774
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:162
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1265
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1283
 #: src/pages/sidebar/dialog/RenameDialog.tsx:64
 #: src/pages/sidebar/dialog/SearchDialog.tsx:71
 msgid "Ok"
@@ -1580,28 +1722,33 @@ msgstr "每行一个值"
 msgid "One value per line. Multiple lines run the query once per value (cartesian product when several variables have multiple values)."
 msgstr "每行一个值。多行会对每个值各执行一次（多个变量均为多值时做笛卡尔积）。"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1099
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1117
 msgid "Only selected databases will be shown in the sidebar"
 msgstr "仅选中的数据库会显示在侧边栏中"
 
-#: src/pages/settings/AppSetting.tsx:1606
+#: src/pages/settings/AppSetting.tsx:1695
 msgid "Open"
 msgstr "打开"
+
+#: src/pages/settings/CliMcpPanel.tsx:164
+msgid "Open a new terminal, Cursor, or Claude session after changing PATH."
+msgstr "修改 PATH 后，请新开终端、Cursor 或 Claude 会话。"
 
 #: src/components/custom/OpenAnythingDialog.tsx:207
 #: src/hotkeys/registry.ts:55
 msgid "Open anything"
 msgstr "打开任意对象"
 
+#: src/components/TitleBar.tsx:287
 #: src/pages/sidebar/SideToolbar.tsx:107
 msgid "Open anything ({openAnythingShortcut})"
 msgstr "打开任意对象（{openAnythingShortcut}）"
 
-#: src/pages/settings/AppSetting.tsx:1590
+#: src/pages/settings/AppSetting.tsx:1679
 msgid "Open developer debugging page"
 msgstr "打开开发者调试页面"
 
-#: src/pages/settings/AppSetting.tsx:502
+#: src/pages/settings/AppSetting.tsx:591
 #: src/pages/settings/DiagnosticsPanel.tsx:201
 msgid "Open folder"
 msgstr "打开文件夹"
@@ -1641,7 +1788,7 @@ msgstr "打开 SQL 文件夹"
 msgid "Open table"
 msgstr "打开表"
 
-#: src/pages/settings/AppSetting.tsx:482
+#: src/pages/settings/AppSetting.tsx:571
 msgid "Open the local folder that stores app settings (settings.json)."
 msgstr "打开存放应用设置的本地文件夹（settings.json）。"
 
@@ -1649,7 +1796,7 @@ msgstr "打开存放应用设置的本地文件夹（settings.json）。"
 msgid "overrides active"
 msgstr "已有覆盖"
 
-#: src/pages/settings/AppSetting.tsx:1039
+#: src/pages/settings/AppSetting.tsx:1128
 msgid "Pack operators without spaces"
 msgstr "运算符两侧不留空格"
 
@@ -1661,12 +1808,12 @@ msgstr "分页"
 msgid "Parquet options"
 msgstr "Parquet 选项"
 
-#: src/pages/settings/AppSetting.tsx:1259
+#: src/pages/settings/AppSetting.tsx:1348
 msgid "Passed as <0>--line-length</0> (default 88)"
 msgstr "作为 <0>--line-length</0> 传入（默认 88）"
 
 #: src/pages/settings/SshProfilesForm.tsx:374
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:447
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:465
 msgid "Password"
 msgstr "密码"
 
@@ -1682,9 +1829,13 @@ msgstr "导入加密密钥需要主密码"
 msgid "Passwords do not match"
 msgstr "两次密码不一致"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:557
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:575
 msgid "Path"
 msgstr "路径"
+
+#: src/pages/settings/CliMcpPanel.tsx:138
+msgid "PATH entry"
+msgstr "PATH 项"
 
 #: src/pages/sidebar/History.tsx:115
 msgid "pending"
@@ -1704,7 +1855,7 @@ msgstr "固定到左侧"
 msgid "Pin to right"
 msgstr "固定到右侧"
 
-#: src/components/PageTabs.tsx:661
+#: src/components/PageTabs.tsx:663
 #: src/components/views/PivotDialog.tsx:94
 msgid "Pivot"
 msgstr "透视"
@@ -1729,11 +1880,11 @@ msgstr "透视：{label}"
 msgid "Pivot: query"
 msgstr "透视：查询"
 
-#: src/pages/settings/AppSetting.tsx:1061
+#: src/pages/settings/AppSetting.tsx:1150
 msgid "Place `;` on its own line"
 msgstr "将 `;` 单独放在一行"
 
-#: src/stores/setting.ts:587
+#: src/stores/setting.ts:603
 msgid "Polyglot (default)"
 msgstr "Polyglot（默认）"
 
@@ -1746,15 +1897,15 @@ msgid "Popover foreground"
 msgstr "弹出层前景色"
 
 #: src/pages/settings/SshProfilesForm.tsx:343
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:357
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:375
 msgid "Port"
 msgstr "端口"
 
-#: src/pages/settings/AppSetting.tsx:1114
+#: src/pages/settings/AppSetting.tsx:1203
 msgid "Preferred maximum output width in display columns."
 msgstr "首选最大输出宽度（按显示列计）。"
 
-#: src/stores/setting.ts:563
+#: src/stores/setting.ts:579
 msgid "Preserve"
 msgstr "保持原样"
 
@@ -1772,9 +1923,13 @@ msgid "Primary foreground"
 msgstr "主色前景"
 
 #: src/pages/settings/SshProfilesForm.tsx:400
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:914
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:932
 msgid "Private Key"
 msgstr "私钥"
+
+#: src/pages/settings/CliMcpPanel.tsx:242
+msgid "Program path copied"
+msgstr "已复制程序路径"
 
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:109
 msgid "Properties"
@@ -1784,11 +1939,11 @@ msgstr "属性"
 msgid "Protect secrets with a master password. Without this option, passwords are not exported."
 msgstr "使用主密码保护密钥。不勾选则不会导出密码。"
 
-#: src/pages/settings/AppSetting.tsx:1570
+#: src/pages/settings/AppSetting.tsx:1659
 msgid "Proxy"
 msgstr "代理"
 
-#: src/components/PageTabs.tsx:659
+#: src/components/PageTabs.tsx:661
 msgid "Query"
 msgstr "查询"
 
@@ -1804,7 +1959,7 @@ msgid "Query failed"
 msgstr "查询失败"
 
 #: src/components/views/ExportDialog.tsx:311
-#: src/pages/settings/AppSetting.tsx:1685
+#: src/pages/settings/AppSetting.tsx:1774
 msgid "Quote"
 msgstr "引号"
 
@@ -1816,7 +1971,7 @@ msgstr "原始"
 msgid "Raw(JSON)"
 msgstr "原始(JSON)"
 
-#: src/pages/settings/AppSetting.tsx:1646
+#: src/pages/settings/AppSetting.tsx:1735
 msgid "Read csv file parameters, see: <0>csv parameters</0>"
 msgstr "读取 CSV 文件参数，参见： <0>csv parameters</0>"
 
@@ -1832,8 +1987,8 @@ msgstr "最近 ORDER BY"
 msgid "Recent ORDER BY clauses"
 msgstr "最近 ORDER BY 记录"
 
-#: src/components/views/SchemaView.tsx:148
-#: src/components/views/SchemaView.tsx:149
+#: src/components/views/SchemaView.tsx:153
+#: src/components/views/SchemaView.tsx:154
 #: src/pages/sidebar/index.tsx:126
 #: src/pages/sidebar/index.tsx:127
 msgid "Recent searches"
@@ -1851,7 +2006,7 @@ msgstr "最近 WHERE 记录"
 msgid "Record"
 msgstr "记录"
 
-#: src/pages/settings/AppSetting.tsx:1126
+#: src/pages/settings/AppSetting.tsx:1215
 msgid "Recover on parse errors"
 msgstr "解析错误时恢复"
 
@@ -1861,17 +2016,18 @@ msgstr "参考：<0>Shiki TextMate Grammar & Theme Playground</0>。"
 
 #: src/components/views/DataViewToolbar.tsx:180
 #: src/hotkeys/registry.ts:135
+#: src/pages/settings/CliMcpPanel.tsx:213
 #: src/pages/settings/DiagnosticsPanel.tsx:197
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:129
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:314
 msgid "Refresh"
 msgstr "刷新"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:611
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:629
 msgid "Refresh (min)"
 msgstr "刷新（分钟）"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1091
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1109
 msgid "Refresh database list"
 msgstr "刷新数据库列表"
 
@@ -1884,6 +2040,10 @@ msgstr "刷新数据库"
 msgid "Remove"
 msgstr "移除"
 
+#: src/pages/settings/CliMcpPanel.tsx:203
+msgid "Remove command"
+msgstr "移除命令"
+
 #: src/components/views/ComputedColumnsDialog.tsx:114
 msgid "Remove computed column"
 msgstr "删除计算列"
@@ -1893,7 +2053,7 @@ msgid "Remove measure"
 msgstr "移除度量"
 
 #: src/components/PageTabs.tsx:249
-#: src/components/PageTabs.tsx:749
+#: src/components/PageTabs.tsx:751
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:123
 #: src/pages/sidebar/dialog/RenameDialog.tsx:42
 msgid "Rename"
@@ -1903,9 +2063,9 @@ msgstr "重命名"
 msgid "Rename connection"
 msgstr "重命名连接"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:417
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:430
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:431
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:435
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:448
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:449
 msgid "Require"
 msgstr "要求"
 
@@ -1917,7 +2077,7 @@ msgstr "全部重置"
 msgid "Reset all overrides"
 msgstr "重置全部覆盖"
 
-#: src/pages/sidebar/aside.tsx:256
+#: src/pages/sidebar/aside.tsx:264
 msgid "Reset panel positions"
 msgstr "重置面板位置"
 
@@ -1928,6 +2088,14 @@ msgstr "重置当前模式"
 #: src/pages/settings/HotkeysForm.tsx:235
 msgid "Reset to default"
 msgstr "恢复默认"
+
+#: src/pages/settings/CliMcpPanel.tsx:122
+msgid "Resolved command"
+msgstr "解析到的命令"
+
+#: src/components/TitleBar.tsx:131
+msgid "Restore"
+msgstr "还原"
 
 #: src/pages/editor/index.tsx:518
 msgid "Result · {label}"
@@ -1957,8 +2125,8 @@ msgstr "定位当前标签页"
 msgid "Reveal in sidebar"
 msgstr "在侧边栏中定位"
 
-#: src/pages/sidebar/aside.tsx:92
-#: src/pages/sidebar/aside.tsx:246
+#: src/pages/sidebar/aside.tsx:93
+#: src/pages/sidebar/aside.tsx:254
 msgid "Right"
 msgstr "右侧"
 
@@ -1970,7 +2138,7 @@ msgstr "右对齐标签文字"
 msgid "Ring"
 msgstr "焦点环"
 
-#: src/pages/settings/AppSetting.tsx:1084
+#: src/pages/settings/AppSetting.tsx:1173
 msgid "River-alignment style; dialect follows the active connection."
 msgstr "河式对齐风格；方言跟随当前连接。"
 
@@ -1979,7 +2147,7 @@ msgstr "河式对齐风格；方言跟随当前连接。"
 msgid "Rows"
 msgstr "行维"
 
-#: src/pages/settings/AppSetting.tsx:406
+#: src/pages/settings/AppSetting.tsx:495
 msgid "Rows per page for newly opened data views and preview dialogs."
 msgstr "新打开的数据视图与预览对话框的每页行数。"
 
@@ -2065,7 +2233,7 @@ msgid "Saved"
 msgstr "已保存"
 
 #: src/components/custom/search.tsx:50
-#: src/components/PageTabs.tsx:647
+#: src/components/PageTabs.tsx:649
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:283
 msgid "Search"
 msgstr "搜索"
@@ -2074,9 +2242,13 @@ msgstr "搜索"
 msgid "Search databases, tables, favorites, and SQL files"
 msgstr "搜索数据库、表、收藏和 SQL 文件"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1102
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1120
 msgid "Search databases..."
 msgstr "搜索数据库…"
+
+#: src/components/TitleBar.tsx:333
+msgid "Search Duckling"
+msgstr "搜索 Duckling"
 
 #: src/pages/sidebar/SqlCode.tsx:541
 #: src/pages/sidebar/SqlCode.tsx:544
@@ -2092,7 +2264,7 @@ msgstr "只搜索文件名"
 msgid "Search history…"
 msgstr "搜索历史…"
 
-#: src/pages/settings/AppSetting.tsx:257
+#: src/pages/settings/AppSetting.tsx:346
 msgid "Search installed fonts, or type any font name / CSS stack and choose Use."
 msgstr "搜索已安装字体，或输入任意字体名 / CSS 字体栈并选择「使用」。"
 
@@ -2100,8 +2272,8 @@ msgstr "搜索已安装字体，或输入任意字体名 / CSS 字体栈并选�
 msgid "Search or type a font name..."
 msgstr "搜索或输入字体名称…"
 
-#: src/pages/settings/AppSetting.tsx:254
-#: src/pages/settings/AppSetting.tsx:275
+#: src/pages/settings/AppSetting.tsx:343
+#: src/pages/settings/AppSetting.tsx:364
 #: src/pages/settings/EditorForm.tsx:96
 msgid "Search system fonts"
 msgstr "搜索系统字体"
@@ -2111,7 +2283,7 @@ msgstr "搜索系统字体"
 msgid "Search: {0}"
 msgstr "搜索：{0}"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:561
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:579
 msgid "Search..."
 msgstr "搜索..."
 
@@ -2124,18 +2296,18 @@ msgid "Secondary foreground"
 msgstr "次要前景色"
 
 #: src/pages/settings/SshProfilesForm.tsx:428
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:563
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:576
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:944
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:581
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:594
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:962
 msgid "Select"
 msgstr "选择"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:288
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:308
 msgid "Select a dialect"
 msgstr "选择方言"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:102
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1198
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1216
 msgid "Select a dialect first"
 msgstr "请先选择方言"
 
@@ -2143,15 +2315,15 @@ msgstr "请先选择方言"
 msgid "Select a font"
 msgstr "选择字体"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:716
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:734
 msgid "Select a saved SSH profile"
 msgstr "选择已保存的 SSH 配置"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1065
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1083
 msgid "Select All"
 msgstr "全选"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1055
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1073
 msgid "Select databases to display"
 msgstr "选择要显示的数据库"
 
@@ -2161,15 +2333,15 @@ msgid "Select editor theme"
 msgstr "选择编辑器主题"
 
 #: src/pages/settings/SshProfilesForm.tsx:292
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:801
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:819
 msgid "Select from ~/.ssh/config"
 msgstr "从 ~/.ssh/config 选择"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:924
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:942
 msgid "Select private key"
 msgstr "选择私钥"
 
-#: src/pages/settings/AppSetting.tsx:657
+#: src/pages/settings/AppSetting.tsx:746
 msgid "Select SQL formatter"
 msgstr "选择 SQL 格式化器"
 
@@ -2181,23 +2353,28 @@ msgstr "选中色"
 msgid "Session"
 msgstr "会话"
 
-#: src/pages/settings/AppSetting.tsx:446
+#: src/pages/settings/AppSetting.tsx:535
 msgid "Session idle timeout (minutes)"
 msgstr "会话空闲超时（分钟）"
 
-#: src/pages/settings/AppSetting.tsx:1730
+#: src/pages/settings/AppSetting.tsx:1819
 msgid "Set the new line character(s) in the file. Options are '\\r','\\n', or '\\r\\n'."
 msgstr "设置文件中的换行符。可选 '\\r'、'\\n' 或 '\\r\\n'。"
 
-#: src/pages/settings/AppSetting.tsx:123
+#: src/pages/settings/AppSetting.tsx:136
 msgid "Setting"
 msgstr "设置"
 
-#: src/pages/settings/AppSetting.tsx:479
+#: src/components/TitleBar.tsx:318
+#: src/pages/sidebar/aside.tsx:234
+msgid "Settings"
+msgstr "设置"
+
+#: src/pages/settings/AppSetting.tsx:568
 msgid "Settings folder"
 msgstr "设置文件夹"
 
-#: src/pages/settings/AppSetting.tsx:1150
+#: src/pages/settings/AppSetting.tsx:1239
 msgid "shandy-sqlfmt options"
 msgstr "shandy-sqlfmt 选项"
 
@@ -2232,27 +2409,27 @@ msgstr "在每条 SQL 语句首行的行号旁显示运行图标。"
 msgid "Show as"
 msgstr "显示为"
 
-#: src/components/PageTabs.tsx:657
+#: src/components/PageTabs.tsx:659
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:254
 msgid "Show columns"
 msgstr "显示列"
 
-#: src/components/PageTabs.tsx:655
+#: src/components/PageTabs.tsx:657
 #: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:49
 msgid "Show Database"
 msgstr "显示数据库"
 
-#: src/components/PageTabs.tsx:654
+#: src/components/PageTabs.tsx:656
 #: src/pages/sidebar/context-menu/TableContextMenu.tsx:265
 msgid "Show file list"
 msgstr "显示文件列表"
 
 #: src/pages/settings/SshProfilesForm.tsx:386
 #: src/pages/settings/SshProfilesForm.tsx:454
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:457
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:498
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:900
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:968
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:475
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:516
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:918
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:986
 msgid "Show password"
 msgstr "显示密码"
 
@@ -2292,7 +2469,7 @@ msgstr "侧边栏边框"
 msgid "Sidebar foreground"
 msgstr "侧边栏前景色"
 
-#: src/pages/sidebar/aside.tsx:243
+#: src/pages/sidebar/aside.tsx:251
 msgid "Sidebar position"
 msgstr "侧边栏位置"
 
@@ -2308,7 +2485,7 @@ msgstr "侧边栏主色前景"
 msgid "Sidebar ring"
 msgstr "侧边栏焦点环"
 
-#: src/stores/setting.ts:551
+#: src/stores/setting.ts:567
 msgid "Simon Holywell's sqlstyle.guide (river alignment)"
 msgstr "Simon Holywell 的 sqlstyle.guide（河式对齐）"
 
@@ -2316,7 +2493,7 @@ msgstr "Simon Holywell 的 sqlstyle.guide（河式对齐）"
 msgid "Soft-closed editors"
 msgstr "软关闭的编辑器"
 
-#: src/pages/settings/AppSetting.tsx:105
+#: src/pages/settings/AppSetting.tsx:110
 msgid "Software Update"
 msgstr "软件更新"
 
@@ -2324,8 +2501,8 @@ msgstr "软件更新"
 msgid "Some shortcuts share the same keys within a scope. Resolve conflicts by reassigning one of them."
 msgstr "同一作用域内存在冲突的快捷键，请重新分配其中一个。"
 
-#: src/components/PageTabs.tsx:500
-#: src/components/PageTabs.tsx:519
+#: src/components/PageTabs.tsx:501
+#: src/components/PageTabs.tsx:520
 #: src/components/views/ValueViewer.tsx:384
 msgid "Something went wrong"
 msgstr "出错了"
@@ -2340,15 +2517,15 @@ msgstr "升序排序"
 msgid "Sort descending"
 msgstr "降序排序"
 
-#: src/pages/settings/AppSetting.tsx:1691
+#: src/pages/settings/AppSetting.tsx:1780
 msgid "Specifies the quoting string to be used when a data value is quoted."
 msgstr "指定数据值被引用时使用的引号字符串。"
 
-#: src/pages/settings/AppSetting.tsx:1671
+#: src/pages/settings/AppSetting.tsx:1760
 msgid "Specifies the string that separates columns within each row (line) of the file."
 msgstr "指定文件每一行中分隔各列的字符串。"
 
-#: src/pages/settings/AppSetting.tsx:1710
+#: src/pages/settings/AppSetting.tsx:1799
 msgid "Specifies the string that should appear before a data character sequence that matches the quote value."
 msgstr "指定在与引号值匹配的数据字符序列前应出现的字符串。"
 
@@ -2378,35 +2555,35 @@ msgstr "SQL 编辑器"
 msgid "SQL files"
 msgstr "SQL 文件"
 
-#: src/pages/settings/AppSetting.tsx:645
+#: src/pages/settings/AppSetting.tsx:734
 msgid "SQL Formatter Engine"
 msgstr "SQL 格式化引擎"
 
-#: src/pages/settings/AppSetting.tsx:103
+#: src/pages/settings/AppSetting.tsx:108
 msgid "SQL Formatting"
 msgstr "SQL 格式化"
 
-#: src/pages/settings/AppSetting.tsx:688
+#: src/pages/settings/AppSetting.tsx:777
 msgid "sql-formatter options"
 msgstr "sql-formatter 选项"
 
-#: src/pages/settings/AppSetting.tsx:1171
+#: src/pages/settings/AppSetting.tsx:1260
 msgid "sqlfmt (from PATH) or absolute path"
 msgstr "sqlfmt（来自 PATH）或绝对路径"
 
-#: src/pages/settings/AppSetting.tsx:1165
+#: src/pages/settings/AppSetting.tsx:1254
 msgid "sqlfmt Executable"
 msgstr "sqlfmt 可执行文件"
 
-#: src/pages/settings/AppSetting.tsx:1081
+#: src/pages/settings/AppSetting.tsx:1170
 msgid "sqlriver options"
 msgstr "sqlriver 选项"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:771
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:789
 msgid "SSH Config"
 msgstr "SSH 配置"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:836
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:854
 msgid "SSH Host"
 msgstr "SSH 主机"
 
@@ -2414,15 +2591,15 @@ msgstr "SSH 主机"
 msgid "SSH host and username are required"
 msgstr "SSH 主机和用户名为必填"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:890
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:908
 msgid "SSH Password"
 msgstr "SSH 密码"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:855
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:873
 msgid "SSH Port"
 msgstr "SSH 端口"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:673
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:691
 msgid "SSH Profile"
 msgstr "SSH 配置"
 
@@ -2438,11 +2615,11 @@ msgstr "SSH 配置已删除"
 msgid "SSH profile updated"
 msgstr "SSH 配置已更新"
 
-#: src/pages/settings/AppSetting.tsx:101
+#: src/pages/settings/AppSetting.tsx:106
 msgid "SSH Profiles"
 msgstr "SSH 配置文件"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:245
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:261
 msgid "SSH Tunnel"
 msgstr "SSH 隧道"
 
@@ -2450,15 +2627,15 @@ msgstr "SSH 隧道"
 msgid "SSH Tunnel Profiles"
 msgstr "SSH 隧道配置"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:875
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:893
 msgid "SSH User"
 msgstr "SSH 用户"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:402
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:420
 msgid "SSL"
 msgstr "SSL"
 
-#: src/stores/setting.ts:570
+#: src/stores/setting.ts:586
 msgid "Standard"
 msgstr "标准"
 
@@ -2487,34 +2664,34 @@ msgstr "停止查询"
 #: src/pages/settings/SshProfilesForm.tsx:490
 #: src/pages/settings/SshProfilesForm.tsx:516
 #: src/pages/settings/SshProfilesForm.tsx:518
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1004
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1030
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1032
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1022
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1048
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1050
 msgid "Strict (known_hosts)"
 msgstr "严格（known_hosts）"
 
-#: src/pages/settings/AppSetting.tsx:176
+#: src/pages/settings/AppSetting.tsx:210
 msgid "System"
 msgstr "跟随系统"
 
-#: src/pages/settings/AppSetting.tsx:704
+#: src/pages/settings/AppSetting.tsx:793
 msgid "Tab width"
 msgstr "制表符宽度"
 
-#: src/components/PageTabs.tsx:651
+#: src/components/PageTabs.tsx:653
 #: src/components/views/ColumnProfileDialog.tsx:442
 msgid "Table"
 msgstr "表"
 
-#: src/pages/settings/AppSetting.tsx:270
+#: src/pages/settings/AppSetting.tsx:359
 msgid "Table Font Family"
 msgstr "表格字体"
 
-#: src/pages/settings/AppSetting.tsx:289
+#: src/pages/settings/AppSetting.tsx:378
 msgid "Table Font Size"
 msgstr "表格字体大小"
 
-#: src/pages/settings/AppSetting.tsx:319
+#: src/pages/settings/AppSetting.tsx:408
 msgid "Table renderer"
 msgstr "表格渲染"
 
@@ -2523,16 +2700,16 @@ msgid "Tables"
 msgstr "表"
 
 #: src/hotkeys/registry.ts:164
-#: src/pages/sidebar/aside.tsx:186
+#: src/pages/sidebar/aside.tsx:187
 #: src/pages/sidebar/VerticalTabs.tsx:570
 msgid "Tabs"
 msgstr "标签页"
 
-#: src/stores/setting.ts:571
+#: src/stores/setting.ts:587
 msgid "Tabular left"
 msgstr "左对齐表格"
 
-#: src/stores/setting.ts:572
+#: src/stores/setting.ts:588
 msgid "Tabular right"
 msgstr "右对齐表格"
 
@@ -2545,14 +2722,18 @@ msgid "Temporary queries"
 msgstr "临时查询"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1262
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1280
 msgid "Test Connection"
 msgstr "测试连接"
 
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:159
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1262
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1280
 msgid "Testing…"
 msgstr "测试中…"
+
+#: src/pages/settings/CliMcpPanel.tsx:179
+msgid "This install already provides duckling through the system package."
+msgstr "当前安装已通过系统软件包提供 duckling 命令。"
 
 #: src/pages/settings/HotkeysForm.tsx:181
 msgid "This shortcut is built into the editor or table and cannot be changed."
@@ -2566,6 +2747,10 @@ msgstr "将永久删除临时 SQL “{pendingDisplayName}”。此操作无法�
 #: src/pages/editor/index.tsx:664
 msgid "This will run {0} queries. Continue?"
 msgstr "将执行 {0} 条查询，是否继续？"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:188
+msgid "TiDB"
+msgstr "TiDB"
 
 #: src/pages/settings/DiagnosticsPanel.tsx:281
 msgid "Time"
@@ -2581,7 +2766,7 @@ msgstr "切换侧边栏"
 msgid "Toggle Sidebar"
 msgstr "切换侧边栏"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:488
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:506
 msgid "Token"
 msgstr "令牌"
 
@@ -2610,9 +2795,9 @@ msgstr "树形视图"
 #: src/pages/settings/SshProfilesForm.tsx:482
 #: src/pages/settings/SshProfilesForm.tsx:504
 #: src/pages/settings/SshProfilesForm.tsx:506
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:996
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1018
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1020
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1014
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1036
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:1038
 msgid "Trust all (insecure)"
 msgstr "信任全部（不安全）"
 
@@ -2620,7 +2805,7 @@ msgstr "信任全部（不安全）"
 msgid "TSV uses tab as delimiter."
 msgstr "TSV 使用制表符作为分隔符。"
 
-#: src/pages/settings/AppSetting.tsx:1549
+#: src/pages/settings/AppSetting.tsx:1638
 msgid "Turn this off to prevent the app from checking for updates."
 msgstr "关闭后应用将不再检查更新。"
 
@@ -2644,23 +2829,23 @@ msgstr "未知"
 msgid "Unknown"
 msgstr "未知"
 
-#: src/pages/settings/AppSetting.tsx:516
-#: src/pages/settings/AppSetting.tsx:1322
-#: src/pages/settings/AppSetting.tsx:1622
-#: src/pages/settings/AppSetting.tsx:1749
+#: src/pages/settings/AppSetting.tsx:605
+#: src/pages/settings/AppSetting.tsx:1411
+#: src/pages/settings/AppSetting.tsx:1711
+#: src/pages/settings/AppSetting.tsx:1838
 #: src/pages/settings/EditorForm.tsx:294
 msgid "Update"
 msgstr "更新"
 
-#: src/pages/settings/AppSetting.tsx:1395
+#: src/pages/settings/AppSetting.tsx:1484
 msgid "Update check failed: {message}"
 msgstr "检查更新失败：{message}"
 
-#: src/pages/settings/AppSetting.tsx:1430
+#: src/pages/settings/AppSetting.tsx:1519
 msgid "Update failed: {message}"
 msgstr "更新失败：{message}"
 
-#: src/pages/settings/AppSetting.tsx:1497
+#: src/pages/settings/AppSetting.tsx:1586
 msgid "Update source"
 msgstr "更新源"
 
@@ -2668,7 +2853,7 @@ msgstr "更新源"
 msgid "Updated @vars template"
 msgstr "已更新 @vars 模板"
 
-#: src/stores/setting.ts:561
+#: src/stores/setting.ts:577
 msgid "Upper"
 msgstr "大写"
 
@@ -2677,27 +2862,27 @@ msgstr "大写"
 msgid "Use \"{0}\""
 msgstr "使用“{0}”"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:631
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:649
 msgid "Use 0 to keep the current list. A positive number reloads databases, schemas, and tables on that interval."
 msgstr "设为 0 则保持当前列表。填正数后，按该间隔重新加载库、模式和表。"
 
-#: src/pages/settings/AppSetting.tsx:1573
+#: src/pages/settings/AppSetting.tsx:1662
 msgid "use a proxy server for updater"
 msgstr "为更新器使用代理服务器"
 
-#: src/pages/settings/AppSetting.tsx:1302
+#: src/pages/settings/AppSetting.tsx:1391
 msgid "Use ClickHouse to preserve identifier case sensitivity"
 msgstr "使用 ClickHouse 以保留标识符大小写敏感性"
 
-#: src/pages/settings/AppSetting.tsx:1014
+#: src/pages/settings/AppSetting.tsx:1103
 msgid "Use tabs"
 msgstr "使用制表符"
 
-#: src/pages/settings/AppSetting.tsx:675
+#: src/pages/settings/AppSetting.tsx:764
 msgid "Used by Format Document / Format Selection in the SQL editor."
 msgstr "供 SQL 编辑器中的「格式化文档 / 格式化选区」使用。"
 
-#: src/pages/settings/AppSetting.tsx:278
+#: src/pages/settings/AppSetting.tsx:367
 msgid "Used by the data table. Custom names are allowed."
 msgstr "用于数据表格。也可以填写自定义字体名。"
 
@@ -2706,7 +2891,7 @@ msgid "Used by the Monaco SQL editor and other code viewers. Prefer monospace fo
 msgstr "用于 Monaco SQL 编辑器及其他代码查看器，建议选择等宽字体。"
 
 #: src/pages/settings/SshProfilesForm.tsx:359
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:387
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:405
 msgid "Username"
 msgstr "用户名"
 
@@ -2743,7 +2928,11 @@ msgstr "启用后，新建的 SQL 编辑器标签页将默认只运行并高亮�
 msgid "Will run {comboHint} time(s)"
 msgstr "将执行 {comboHint} 次"
 
-#: src/pages/sidebar/dialog/DatabaseDialog.tsx:593
+#: src/pages/settings/AppSetting.tsx:292
+msgid "Window title bar"
+msgstr "窗口标题栏"
+
+#: src/pages/sidebar/dialog/DatabaseDialog.tsx:611
 msgid "Work Path"
 msgstr "工作路径"
 

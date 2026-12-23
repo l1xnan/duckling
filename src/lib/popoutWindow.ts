@@ -14,6 +14,11 @@ import {
   popoutWindowLabel,
   popoutWindowUrl,
 } from '@/lib/popoutLocation';
+import { isMacWindowChrome } from '@/lib/windowChrome';
+import {
+  resolveWindowChrome,
+  useSettingStore,
+} from '@/stores/setting';
 import {
   adoptTabBundle,
   capturePopoutBundles,
@@ -178,6 +183,10 @@ export async function presentPopout(
     rejectAck(new Error('popout ack timed out'));
   }, READY_MS * 2);
 
+  const chrome = resolveWindowChrome(
+    useSettingStore.getState().window_chrome,
+  );
+  const mac = isMacWindowChrome();
   const win = new WebviewWindow(label, {
     url: popoutWindowUrl(tab.id, here),
     title: tab.displayName || 'Duckling',
@@ -188,6 +197,8 @@ export async function presentPopout(
     y: positioned ? options?.y : undefined,
     focus: true,
     resizable: true,
+    decorations: chrome === 'native' || mac,
+    titleBarStyle: chrome === 'custom' && mac ? 'overlay' : undefined,
   });
   win.once('tauri://error', () => {
     rejectReady(new Error('popout window failed'));

@@ -1,4 +1,19 @@
 {
+  "app": {
+    "windows": [
+      {
+        "fullscreen": false,
+        "resizable": true,
+        "title": "Duckling",
+        "label": "main",
+        "width": 1000,
+        "height": 800,
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true
+      }
+    ]
+  },
   "bundle": {
     "macOS": {
       "frameworks": ["libduckdb.dylib"]

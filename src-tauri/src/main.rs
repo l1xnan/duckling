@@ -133,6 +133,15 @@ fn handle_updater(app: &mut tauri::App) -> tauri::Result<()> {
 }
 
 fn main() {
+  if duckling_cli::should_run_cli(std::env::args()) {
+    let code = duckling_cli::run_cli();
+    std::process::exit(if code == std::process::ExitCode::SUCCESS {
+      0
+    } else {
+      1
+    });
+  }
+
   tauri::Builder::default()
     .manage(OpenedFiles(Mutex::default()))
     .manage(ConnectionRegistry::default())
@@ -221,6 +230,9 @@ fn main() {
       cmd::app::list_ssh_config_hosts,
       cmd::app::open_settings_dir,
       cmd::app::list_system_fonts,
+      cmd::cli_path::cli_path_status,
+      cmd::cli_path::cli_path_install,
+      cmd::cli_path::cli_path_uninstall,
       cmd::secret_store::secret_set,
       cmd::secret_store::secret_get,
       cmd::secret_store::secret_delete,

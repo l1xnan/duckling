@@ -34,7 +34,8 @@ log = "^0.4"
 url = "^2.5.0"
 sqlparser = { version = "^0.63", features = ["json_example"] }
 sqlformat = "0.5.0"
-connector = { path = "../connector" }
+connector = { path = "../crates/connector" }
+duckling-cli = { path = "../crates/cli" }
 anyhow = "1.0.98"
 open = "5"
 fontdb = "0.24.0"
@@ -43,12 +44,11 @@ aes-gcm = "0.10"
 argon2 = "0.5"
 base64 = "0.22"
 rand = "0.8"
-minijinja = { version = "3", features = ["serde"] }
-serde_yaml = "0.9"
 
 [target."cfg(windows)".dependencies]
 webview2-com = "0.39"
 windows-core = "0.62"
+winreg = "0.56"
 
 [target."cfg(not(any(target_os = \"android\", target_os = \"ios\")))".dependencies]
 tauri-plugin-updater = "^2.11.0"

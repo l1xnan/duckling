@@ -5,7 +5,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { OpenAnythingDialog } from '@/components/custom/OpenAnythingDialog';
 import { createScratchEditor } from '@/lib/scratchSql';
 import { openAnythingOpenAtom } from '@/stores/openAnything';
-import { activePanelsAtom } from '@/pages/sidebar/aside';
+import { toggleDatabaseSidebar } from '@/lib/sidebarToggle';
 import { docsAtom } from '@/stores/app';
 import {
   getStoredDB,
@@ -13,10 +13,6 @@ import {
   useSelectedNodeStore,
   type NodeContextType,
 } from '@/stores/dbList';
-import {
-  getSidebarLayout,
-  resolvePanelSide,
-} from '@/stores/setting';
 import { useTabsStore } from '@/stores/tabs';
 
 import { HotkeysHelpDialog } from './HotkeysHelpDialog';
@@ -47,7 +43,6 @@ function HotkeysBindings({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const openAnythingOpen = useAtomValue(openAnythingOpenAtom);
   const setOpenAnythingOpen = useSetAtom(openAnythingOpenAtom);
-  const setActivePanels = useSetAtom(activePanelsAtom);
   const setDocs = useSetAtom(docsAtom);
   const selectedNode = useSelectedNodeStore((s) => s.selectedNode);
   const updateDB = useDBListStore((s) => s.updateByConfig);
@@ -59,18 +54,7 @@ function HotkeysBindings({ children }: { children: ReactNode }) {
   const treeEnabled = !!selectedNode && !helpOpen && !openAnythingOpen;
 
   useAppHotkey('sidebar.toggle', () => {
-    setActivePanels((prev) => {
-      const layout = getSidebarLayout();
-      const side = resolvePanelSide(
-        layout.panelSides,
-        'database',
-        layout.side,
-      );
-      return {
-        ...prev,
-        [side]: prev[side] === 'database' ? null : 'database',
-      };
-    });
+    toggleDatabaseSidebar();
   });
 
   useAppHotkey('hotkeys.help', () => {
