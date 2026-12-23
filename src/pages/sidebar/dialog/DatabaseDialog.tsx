@@ -9,11 +9,14 @@ import { listDatabases, listSshConfigHosts, SshConfigHost, testConnection } from
 import { Dialog } from '@/components/custom/Dialog';
 import {
   ClickhouseIcon,
+  CockroachIcon,
   DuckdbIcon,
+  MariaDbIcon,
   MySqlIcon,
   PostgresIcon,
   QuackIcon,
   SqliteIcon,
+  TidbIcon,
 } from '@/components/custom/Icons';
 import { PasswordInput } from '@/components/custom/PasswordInput';
 import { TooltipButton } from '@/components/custom/tooltip';
@@ -156,12 +159,15 @@ export function DatabaseForm({ form, handleSubmit, isNew = true, availableDataba
       case 'sqlite':
         return <SqliteIcon className="size-4" />;
       case 'mysql':
-      case 'mariadb':
-      case 'tidb':
         return <MySqlIcon className="size-4" />;
+      case 'mariadb':
+        return <MariaDbIcon className="size-4" />;
+      case 'tidb':
+        return <TidbIcon className="size-4" />;
       case 'postgres':
-      case 'cockroachdb':
         return <PostgresIcon className="size-4" />;
+      case 'cockroachdb':
+        return <CockroachIcon className="size-4" />;
       case 'clickhouse':
         return <ClickhouseIcon className="size-4" />;
       case 'folder':
