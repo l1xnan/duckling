@@ -9,6 +9,28 @@ description: 通过 duckling 命令行和 stdio MCP 服务，让 Agent 浏览数
 
 `dk` 是较短的纯 CLI 别名。`dk query ...`、`dk mcp` 与 `duckling` 的对应命令相同。单独运行 `dk` 只打印帮助，不会打开桌面窗口。`duckling-cli` 仍作为较长的纯 CLI 兼容别名保留。
 
+## 桌面安装后启用命令
+
+桌面安装包不会自动把 `duckling` 加到 `PATH`。安装应用后，打开 **设置 → CLI / MCP**：
+
+1. 查看当前程序路径，以及 `duckling` 是否已经可用。
+2. 点击 **安装命令**，让终端可以直接运行 `duckling`。
+3. 新开一个终端、Cursor 或 Claude 会话，以便读到更新后的 `PATH`。
+4. 需要 MCP 配置时，点击 **复制 MCP 配置**。如果 `duckling` 还不在 `PATH` 中，复制出的配置会使用程序的绝对路径。
+
+**安装命令** 在各平台上的行为：
+
+| 平台 | 动作 |
+| --- | --- |
+| Windows | 把安装目录加入当前用户的 `PATH`。 |
+| macOS | 若 `/usr/local/bin` 可写，则在该目录创建 `duckling` 符号链接；否则使用 `~/.local/bin`。 |
+| Linux `.deb` / `.rpm` | 通常已经安装为 `/usr/bin/duckling`。设置页会提示系统软件包已提供该命令。 |
+| Linux AppImage | 为 AppImage 创建 `duckling` 符号链接，优先使用可写的 `/usr/local/bin`，否则使用 `~/.local/bin`。 |
+
+**移除命令** 会删除本页创建的 `PATH` 项或符号链接，不会删除系统软件包提供的命令。如果 `~/.local/bin` 还不在 `PATH` 中，设置页会给出需要添加的 `export PATH=...`。
+
+MCP 客户端也可以不改 `PATH`，直接把 `command` 写成同一设置页显示的程序路径。
+
 ## 构建
 
 ```bash
@@ -119,6 +141,8 @@ Cursor / Claude MCP 配置示例：
   }
 }
 ```
+
+在 **设置 → CLI / MCP** 中执行 **安装命令** 后，`command` 可以写成 `duckling`。如果命令还不在 `PATH` 中，请使用该设置页显示的程序绝对路径，或直接复制那里的 MCP 配置。
 
 ### 工具
 

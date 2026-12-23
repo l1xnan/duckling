@@ -29,9 +29,9 @@ Note: The current objective of this project is not to develop a fully functional
 - **Value viewer** — Inspect a cell in raw / JSON form, with a "Calculate" tab for per-selection statistics (min/max/mean/…) exported as Markdown.
 - **Export** — Export the current result to CSV / TSV / JSON / Parquet / XLSX with delimiter, header, and compression options.
 - **Sidebar** — Database explorer, query history, and favorites (pinned tables + saved SQL), all searchable.
-- **Settings suite** — Appearance, custom or native window title bar, editor, SSH profiles, keyboard shortcuts, SQL formatting, import/export options, and in-app updates.
+- **Settings suite** — Appearance, custom or native window title bar, editor, SSH profiles, keyboard shortcuts, SQL formatting, import/export options, CLI / MCP command setup, and in-app updates.
 - **Keyboard shortcuts** — A categorized shortcut overlay (`Mod+/`) and a reconfigurable hotkey settings page.
-- **CLI and MCP** — the `duckling` binary is both the desktop app and a terminal / stdio MCP entry point so agents can inspect schema, query, export, and profile data. Start `duckling mcp` with no database and switch among saved connections by name. MCP `duckling_query` is read-only; writes use `duckling_execute`. `dk` is the short CLI-only alias (`dk query`, `dk mcp`).
+- **CLI and MCP** — the `duckling` binary is both the desktop app and a terminal / stdio MCP entry point so agents can inspect schema, query, export, and profile data. Start `duckling mcp` with no database and switch among saved connections by name. MCP `duckling_query` is read-only; writes use `duckling_execute`. `dk` is the short CLI-only alias (`dk query`, `dk mcp`). After a desktop install, enable the `duckling` command from **Settings → CLI / MCP**.
 
 ## Supported data sources
 
@@ -73,6 +73,8 @@ sudo xattr -rd com.apple.quarantine /Applications/Duckling.app
 (Use the actual `.app` path if you placed it elsewhere.)
 
 **Note**: When selecting an installation path, choose an empty folder or create a new one. Do not put data files in the installation path, and avoid selecting a non-empty folder. During uninstallation, if you choose to clear data files, the entire folder is deleted — even files that do not belong to the software.
+
+Desktop installers do not add `duckling` to `PATH` on Windows or macOS. After installing, open **Settings → CLI / MCP** and click **Install command**.
 
 ## Updating
 

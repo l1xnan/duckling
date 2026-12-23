@@ -9,6 +9,28 @@ The `duckling` binary is both the desktop app and the command-line / MCP entry p
 
 `dk` is the short CLI-only alias. `dk query ...` and `dk mcp` run the same commands as `duckling`. Running `dk` with no arguments prints help and does not open the desktop window. `duckling-cli` remains available as a longer CLI-only alias.
 
+## Install the command after desktop setup
+
+Desktop installers do not add `duckling` to `PATH` automatically. After installing the app, open **Settings → CLI / MCP**:
+
+1. Check the current program path and whether `duckling` is already available.
+2. Click **Install command** to make `duckling` runnable from a terminal.
+3. Open a new terminal, Cursor, or Claude session so the updated `PATH` is picked up.
+4. Use **Copy MCP config** if you want a ready-to-paste MCP server block. When `duckling` is not on `PATH`, the copied config uses the absolute program path.
+
+What **Install command** does on each platform:
+
+| Platform | Action |
+| --- | --- |
+| Windows | Adds the install directory to the current user `PATH`. |
+| macOS | Creates a `duckling` symlink in `/usr/local/bin` when that directory is writable; otherwise uses `~/.local/bin`. |
+| Linux `.deb` / `.rpm` | Usually already installed as `/usr/bin/duckling`. The settings page reports that the system package provides the command. |
+| Linux AppImage | Creates a `duckling` symlink to the AppImage, preferring `/usr/local/bin` when writable and otherwise `~/.local/bin`. |
+
+**Remove command** deletes the `PATH` entry or symlink created by this page. It does not remove a command provided by a system package. If `~/.local/bin` is not on `PATH`, the settings page shows the `export PATH=...` line to add.
+
+MCP clients can skip `PATH` entirely and point `command` at the program path shown on the same settings page.
+
 ## Build
 
 ```bash
@@ -119,6 +141,8 @@ Example Cursor / Claude MCP config:
   }
 }
 ```
+
+`command` can be `duckling` after **Settings → CLI / MCP → Install command**. If the command is not on `PATH`, use the absolute program path from that settings page, or copy the MCP config there.
 
 ### Tools
 

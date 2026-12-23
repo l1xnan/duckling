@@ -29,9 +29,9 @@ Duckling 是使用 [Tauri](https://v2.tauri.app/) 构建的轻量级桌面应用
 - **值查看器** — 以原始 / JSON 形式查看单元格，并提供「计算」标签页对选中单元格做统计（最小/最大/均值……）并导出为 Markdown。
 - **数据导出** — 将当前结果导出为 CSV / TSV / JSON / Parquet / XLSX，支持分隔符、表头与压缩选项。
 - **侧边栏** — 数据库资源管理器、查询历史与收藏（置顶表 + 已保存 SQL），均支持搜索。
-- **设置套件** — 外观、自定义或系统原生窗口标题栏、编辑器、SSH 配置、快捷键、SQL 格式化、导入导出选项以及应用内更新。
+- **设置套件** — 外观、自定义或系统原生窗口标题栏、编辑器、SSH 配置、快捷键、SQL 格式化、导入导出选项、CLI / MCP 命令设置以及应用内更新。
 - **键盘快捷键** — 分类快捷键浮层（`Mod+/`）与可重映射的快捷键设置页。
-- **CLI 与 MCP** — `duckling` 同时是桌面应用和终端 / stdio MCP 入口，便于 Agent 查看结构、查询、导出与画像。启动 `duckling mcp` 时不必指定数据库，可按名称切换已保存的连接。MCP 的 `duckling_query` 只读，写入走 `duckling_execute`。`dk` 是较短的纯 CLI 别名（`dk query`、`dk mcp`）。
+- **CLI 与 MCP** — `duckling` 同时是桌面应用和终端 / stdio MCP 入口，便于 Agent 查看结构、查询、导出与画像。启动 `duckling mcp` 时不必指定数据库，可按名称切换已保存的连接。MCP 的 `duckling_query` 只读，写入走 `duckling_execute`。`dk` 是较短的纯 CLI 别名（`dk query`、`dk mcp`）。桌面安装后，可在 **设置 → CLI / MCP** 中启用 `duckling` 命令。
 
 ## 支持的数据源
 
@@ -73,6 +73,8 @@ sudo xattr -rd com.apple.quarantine /Applications/Duckling.app
 （若 `.app` 不在 `/Applications`，请替换为实际路径。）
 
 **注意**：软件安装路径要选择空白文件夹或者新建文件夹，不要选择非空文件夹，也不要将数据文件放到安装路径中，否则卸载时，如果选择了清空数据文件，整个文件夹会被删除，即使不是软件自己的文件。
+
+在 Windows 和 macOS 上，桌面安装包不会自动把 `duckling` 加到 `PATH`。安装后打开 **设置 → CLI / MCP**，再点击 **安装命令**。
 
 ## 更新软件
 

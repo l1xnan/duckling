@@ -48,6 +48,7 @@ import {
   ProgressLabel,
   ProgressValue,
 } from '@/components/ui/progress';
+import { CliMcpPanel } from '@/pages/settings/CliMcpPanel';
 import { ColorThemePanel } from '@/pages/settings/ColorThemePanel';
 import { DiagnosticsPanel } from '@/pages/settings/DiagnosticsPanel';
 import { EditorForm } from '@/pages/settings/EditorForm';
@@ -107,6 +108,7 @@ const NAV_ITEMS = [
   { key: 'sql-format', title: msg`SQL Formatting` },
   { key: 'csv', title: msg`Import/Export` },
   { key: 'update', title: msg`Software Update` },
+  { key: 'cli', title: msg`CLI / MCP` },
   { key: 'diagnostics', title: msg`Diagnostics` },
 ] as const;
 
@@ -181,6 +183,9 @@ export default function AppSettingDialog({
           </Display>
           <Display hidden={navKey == 'update'}>
             <UpdateForm />
+          </Display>
+          <Display hidden={navKey == 'cli'}>
+            <CliMcpPanel />
           </Display>
           <Display hidden={navKey == 'diagnostics'}>
             <DiagnosticsPanel />
