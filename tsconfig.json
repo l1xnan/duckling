@@ -25,7 +25,7 @@
       ]
     }
   },
-  "include": ["src", "tests"],
+  "include": ["src", "tests", "scripts/tauri.d.ts"],
   "exclude": ["node_modules", "src/components/ui"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

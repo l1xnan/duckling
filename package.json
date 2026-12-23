@@ -9,7 +9,7 @@
     "lint": "tsc",
     "lint:oxlint": "oxlint",
     "preview": "vite preview",
-    "tauri": "tauri",
+    "tauri": "node scripts/tauri.mjs",
     "test": "vitest",
     "i18n:extract": "lingui extract --clean",
     "i18n:compile": "lingui compile",

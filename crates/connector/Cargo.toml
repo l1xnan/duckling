@@ -8,7 +8,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 parquet = "60"
 arrow = { version = "60", features = ["prettyprint", "csv"] }
-duckdb = { version = "1.20000.1" }
+duckdb = { version = "1.20000.1", features = ["download-lib"] }
 futures-util = "0.3"
 rust_decimal = { version = "1", features = ["db-tokio-postgres"] }
 rusqlite = { version = "^0.41.1", features = [
@@ -51,8 +51,5 @@ calamine = "^0.33.0"
 russh = "0.62"
 ssh2-config-rs = "0.7"
 
-
-[target.'cfg(target_os = "linux")'.dependencies]
-duckdb = { version = "1.20000.0", features = ["bundled", "extensions-full"] }
-# [features]
-# duckdb = ["duckdb/bundled", "duckdb/extensions-full"]
+[features]
+duckdb-bundled = ["duckdb/bundled", "duckdb/extensions-full"]

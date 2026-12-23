@@ -34,5 +34,8 @@ url = "2"
 keyring = "3"
 rmcp = { version = "3", default-features = false, features = ["server", "transport-io", "macros"] }
 
+[features]
+duckdb-bundled = ["connector/duckdb-bundled"]
+
 [dev-dependencies]
 rusqlite = { version = "^0.41.1", features = ["bundled"] }

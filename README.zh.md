@@ -289,6 +289,15 @@ cargo build -p duckling         # 统一的图形界面 + CLI/MCP 二进制（ta
 cargo test -p duckling-cli
 ```
 
+默认会下载预编译的 DuckDB 库。若要从源码编译 DuckDB：
+
+```bash
+pnpm tauri build --features duckdb-bundled
+cargo build -p duckling --features duckdb-bundled
+```
+
+启用该 feature 时，`pnpm tauri` 会追加 `src-tauri/tauri.bundled.conf.json`，这样打包后的应用不会再查找下载的共享库。
+
 可选：若要使用 `shandy-sqlfmt` SQL 格式化引擎，请用 `uv tool install shandy-sqlfmt` 安装。
 
 ### 技术栈

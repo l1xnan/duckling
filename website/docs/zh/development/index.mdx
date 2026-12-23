@@ -26,6 +26,15 @@ cargo build -p duckling
 cargo test -p duckling-cli
 ```
 
+默认会下载预编译的 DuckDB 库。若要从源码编译 DuckDB：
+
+```bash
+pnpm tauri build --features duckdb-bundled
+cargo build -p duckling --features duckdb-bundled
+```
+
+启用该 feature 时，`pnpm tauri` 会追加 `src-tauri/tauri.bundled.conf.json`，这样打包后的应用不会再查找下载的共享库。
+
 文档（本站，位于 `website/` 工作区包）：
 
 ```bash
