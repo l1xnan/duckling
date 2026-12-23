@@ -2,4 +2,5 @@
 # will have compiled files and executables
 /target/
 /gen
+/libduckdb.so
 /libduckdb.dylib

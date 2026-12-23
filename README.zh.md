@@ -289,7 +289,7 @@ cargo build -p duckling         # 统一的图形界面 + CLI/MCP 二进制（ta
 cargo test -p duckling-cli
 ```
 
-macOS 和 Windows 默认下载预编译的 DuckDB 库。Linux 仍从源码编译 DuckDB。若要在 macOS 或 Windows 上从源码编译：
+默认下载预编译的 DuckDB 库。若要从源码编译 DuckDB：
 
 ```bash
 pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json
