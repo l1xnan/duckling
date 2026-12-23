@@ -1,7 +1,1 @@
-{
-  "bundle": {
-    "resources": {
-      "libduckdb.so": ""
-    }
-  }
-}
+{}

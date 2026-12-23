@@ -6,17 +6,20 @@ use std::time::SystemTime;
 use serde_json::json;
 
 fn main() {
-  if duckdb_bundled() {
+  if duckdb_bundled() || linux_target() {
     clear_downloaded_duckdb_packaging();
   } else {
     copy_downloaded_duckdb_lib();
-    emit_linux_rpath();
   }
   tauri_build::build();
 }
 
 fn duckdb_bundled() -> bool {
   env::var_os("CARGO_FEATURE_DUCKDB_BUNDLED").is_some()
+}
+
+fn linux_target() -> bool {
+  env::var("CARGO_CFG_TARGET_OS").ok().as_deref() == Some("linux")
 }
 
 fn clear_downloaded_duckdb_packaging() {
@@ -63,38 +66,23 @@ fn copy_downloaded_duckdb_lib() {
       "{lib_name} not found for the DuckDB library linked by this build. Enable DUCKDB_DOWNLOAD_LIB=1 and rebuild, or build with --features duckdb-bundled."
     )
   });
-  if matches!(
-    env::var("CARGO_CFG_TARGET_OS").ok().as_deref(),
-    Some("macos" | "linux")
-  ) {
+  if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() == Some("macos") {
     let dest =
       PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join(lib_name);
     copy_lib(&src, &dest);
     println!("cargo:rerun-if-changed={}", dest.display());
   }
 
-  if matches!(
-    env::var("CARGO_CFG_TARGET_OS").ok().as_deref(),
-    Some("windows" | "linux")
-  ) {
+  if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() == Some("windows") {
     copy_lib(&src, &profile_dir().join(lib_name));
   }
 
   println!("cargo:rerun-if-changed={}", src.display());
 }
 
-fn emit_linux_rpath() {
-  if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("linux") {
-    return;
-  }
-  println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN");
-  println!("cargo:rustc-link-arg=-Wl,-rpath,$ORIGIN/../lib/Duckling");
-}
-
 fn downloaded_lib_name() -> Option<&'static str> {
   match env::var("CARGO_CFG_TARGET_OS").ok().as_deref() {
     Some("macos") => Some("libduckdb.dylib"),
-    Some("linux") => Some("libduckdb.so"),
     Some("windows") => Some("duckdb.dll"),
     _ => None,
   }
