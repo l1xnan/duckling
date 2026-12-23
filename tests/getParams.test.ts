@@ -72,6 +72,7 @@ describe('getParams', () => {
       offset: 0,
       dialect: { connectionId: 'db1' },
     });
+    expect((params as { schema?: string }).schema).toBeUndefined();
     expect(JSON.stringify(params)).not.toContain('SHOULD_NOT_APPEAR');
     expect(JSON.stringify(params)).not.toContain('password');
   });
@@ -119,6 +120,48 @@ describe('getParams', () => {
       offset: 20,
       dialect: { path: '/tmp/a.parquet', dialect: 'file' },
     });
+  });
+
+  it('sql session database overrides connectionRef and forwards schema', async () => {
+    dbMap.set('pg1', {
+      id: 'pg1',
+      dialect: 'postgres',
+      displayName: 'PG',
+      data: { name: 'pg', path: 'pg' },
+    });
+
+    const params = await getParams({
+      dbId: 'pg1',
+      tableId: '',
+      page: 1,
+      perPage: 100,
+      stmt: 'select 1',
+      database: 'analytics',
+      schema: 'mart',
+    });
+
+    expect(params).toMatchObject({
+      sql: 'select 1',
+      dialect: { connectionId: 'pg1', database: 'analytics' },
+      schema: 'mart',
+    });
+  });
+
+  it('mysql sql session does not forward schema', async () => {
+    const params = await getParams({
+      dbId: 'db1',
+      tableId: '',
+      page: 1,
+      perPage: 100,
+      stmt: 'select 1',
+      database: 'shop',
+      schema: 'ignored',
+    });
+
+    expect(params).toMatchObject({
+      dialect: { connectionId: 'db1', database: 'shop' },
+    });
+    expect((params as { schema?: string }).schema).toBeUndefined();
   });
 
   it('postgres table path overrides database on connectionRef', async () => {

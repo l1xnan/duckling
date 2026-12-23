@@ -26,6 +26,7 @@ import {
 } from '@/components/custom/ui/dropdown-menu';
 import { TooltipContent } from '@/components/ui/tooltip';
 import { formatHotkey, getHotkey } from '@/hotkeys';
+import type { EditorSessionNamespace } from '@/lib/editorSessionContext';
 import { DBType, DialectType, useDBListStore } from '@/stores/dbList';
 import { IconArrowsSplit, IconInfinity, IconInfinityOff } from '@tabler/icons-react';
 import React from 'react';
@@ -61,6 +62,9 @@ export function EditorToolbar({
   onSplitStatements,
   splitStatements,
   setSession,
+  sessionNamespace,
+  onDatabaseChange,
+  onSchemaChange,
   onFormat,
   canFormatSelection = false,
   onBookmark,
@@ -79,6 +83,9 @@ export function EditorToolbar({
   onSplitStatements?: (enabled: boolean) => void;
   splitStatements?: boolean;
   setSession: (s: DBType) => void;
+  sessionNamespace?: EditorSessionNamespace;
+  onDatabaseChange?: (database: string) => void;
+  onSchemaChange?: (schema: string) => void;
   onFormat?: (scope: 'document' | 'selection') => void;
   canFormatSelection?: boolean;
   onBookmark?: () => void;
@@ -218,6 +225,22 @@ export function EditorToolbar({
             dialect={sessionDialect}
             setSession={setSession}
           />
+          {sessionNamespace?.showDatabase ? (
+            <NamespacePicker
+              label={t`Database`}
+              value={sessionNamespace.database}
+              options={sessionNamespace.databases}
+              onSelect={onDatabaseChange}
+            />
+          ) : null}
+          {sessionNamespace?.showSchema ? (
+            <NamespacePicker
+              label={t`Schema`}
+              value={sessionNamespace.schema}
+              options={sessionNamespace.schemas}
+              onSelect={onSchemaChange}
+            />
+          ) : null}
         </Stack>
       </ToolbarBox>
     </ToolbarContainer>
@@ -228,6 +251,47 @@ export interface DropdownProps {
   content?: string;
   dialect?: DialectType;
   setSession: (s: DBType) => void;
+}
+
+function NamespacePicker({
+  label,
+  value,
+  options,
+  onSelect,
+}: {
+  label: string;
+  value?: string;
+  options: string[];
+  onSelect?: (value: string) => void;
+}) {
+  const display = value ?? label;
+  return (
+    <DropdownMenu
+      content={
+        <span className="min-w-0 truncate" title={`${label}: ${display}`}>
+          {display}
+        </span>
+      }
+    >
+      <DropdownMenuContent className="w-full">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{label}</DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          {options.map((item) => (
+            <DropdownMenuItem
+              key={item}
+              className="gap-2"
+              onSelect={() => {
+                onSelect?.(item);
+              }}
+            >
+              <span className="min-w-0 truncate">{item}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
 
 export default function Connection({

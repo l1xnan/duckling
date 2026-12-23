@@ -197,6 +197,8 @@ export type QueryParams = {
   limit: number;
   offset: number;
   dialect?: DialectRef;
+  /** Active schema for dialects that support SET search_path / SET schema. */
+  schema?: string;
   /** When set, backend registers an inflight token; call `cancelQuery` with the same id. */
   requestId?: string;
 };

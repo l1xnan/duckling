@@ -20,6 +20,11 @@ import {
 import VerticalContainer from '@/components/VerticalContainer';
 import { useAppHotkey } from '@/hotkeys';
 import { connectionRef } from '@/lib/connectionRef';
+import {
+  completionDefaultNamespace,
+  resolveEditorSession,
+  sessionAfterDatabaseChange,
+} from '@/lib/editorSessionContext';
 import { resolveCtePreview } from '@/lib/sql/previewCte';
 import {
   findStatementAtOffset,
@@ -90,6 +95,7 @@ export default function Editor({ context }: { context: EditorContextType }) {
   const { id, dbId, path } = context;
   const db = useConnection(dbId);
   const tableSchema = useConnectionMeta(dbId);
+  const sessionNamespace = resolveEditorSession(context, db);
 
   const [docs, setDocs] = useAtom(docsAtom);
   const currentTab = useTabsStore((s) => s.currentId);
@@ -498,7 +504,7 @@ export default function Editor({ context }: { context: EditorContextType }) {
         id: entry.id,
         type: 'query',
         dbId,
-        schema: context.schema,
+        schema: sessionNamespace.schema ?? context.schema,
         tableId: context.tableId,
         stmt: entry.stmt,
         hasLimit,
@@ -534,6 +540,8 @@ export default function Editor({ context }: { context: EditorContextType }) {
                   stmt: item.sql,
                   id: childId,
                   dbId,
+                  database: sessionNamespace.database,
+                  schema: sessionNamespace.schema,
                   page: 1,
                   perPage: getDefaultPerPage(),
                   hasLimit,
@@ -548,7 +556,8 @@ export default function Editor({ context }: { context: EditorContextType }) {
         } else {
           const subContext: QueryContextType = createStore({
             dbId,
-            schema: context.schema,
+            database: sessionNamespace.database,
+            schema: sessionNamespace.schema,
             tableId: context.tableId,
             type: 'query',
             stmt: item.sql,
@@ -577,6 +586,8 @@ export default function Editor({ context }: { context: EditorContextType }) {
       context.schema,
       context.tableId,
       dbId,
+      sessionNamespace.database,
+      sessionNamespace.schema,
       hasLimit,
       id,
       setActiveKey,
@@ -695,11 +706,28 @@ export default function Editor({ context }: { context: EditorContextType }) {
   );
 
   const setSession = useTabsStore((s) => s.setSession);
-  const handleSession = (db: DBType) => {
+  const handleSession = (next: DBType) => {
     setSession({
       ...context,
-      displayName: db.displayName,
-      dbId: db.id,
+      displayName: next.displayName,
+      dbId: next.id,
+      database: undefined,
+      schema: undefined,
+    });
+  };
+  const handleDatabaseChange = (database: string) => {
+    const next = sessionAfterDatabaseChange(db, database);
+    setSession({
+      ...context,
+      database: next.database,
+      schema: next.schema,
+    });
+  };
+  const handleSchemaChange = (schema: string) => {
+    setSession({
+      ...context,
+      database: sessionNamespace.database,
+      schema,
     });
   };
 
@@ -710,6 +738,9 @@ export default function Editor({ context }: { context: EditorContextType }) {
         session={db?.displayName}
         sessionDialect={db?.dialect}
         setSession={handleSession}
+        sessionNamespace={sessionNamespace}
+        onDatabaseChange={handleDatabaseChange}
+        onSchemaChange={handleSchemaChange}
         onHasLimit={setHasLimit}
         hasLimit={hasLimit}
         onSplitStatements={setSplitStatements}
@@ -741,8 +772,17 @@ export default function Editor({ context }: { context: EditorContextType }) {
             completeMeta={{
               tables: tableSchema,
               tableSchemas: db?.tableSchemas,
-              defaultDatabase: db?.defaultDatabase,
-              dialect: connectionRef(dbId),
+              defaultDatabase: completionDefaultNamespace(
+                db?.dialect,
+                sessionNamespace,
+                db?.defaultDatabase,
+              ),
+              dialect: connectionRef(
+                dbId,
+                sessionNamespace.database
+                  ? { database: sessionNamespace.database }
+                  : undefined,
+              ),
               functions: db?.functions?.map((f) => f.name),
             }}
             onRun={handleClick}

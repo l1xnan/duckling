@@ -487,6 +487,7 @@ impl PostgresConnection {
     cancel: Option<&crate::cancel::CancelToken>,
   ) -> anyhow::Result<usize> {
     let client = self.get_client(&self.database()).await?;
+    self.apply_session_schema(&client).await?;
     let row = crate::cancel::with_cancel(cancel, async {
       client
         .query_one(sql, &[])
@@ -507,6 +508,7 @@ impl PostgresConnection {
       t.check()?;
     }
     let client = self.get_client(&self.database()).await?;
+    self.apply_session_schema(&client).await?;
     if let Some(t) = cancel {
       t.check()?;
     }
@@ -529,6 +531,23 @@ impl PostgresConnection {
     }
     let grid = decode::rows_to_grid(stmt.columns(), &rows, sql);
     crate::preview::grid_to_raw_arrow_data(grid)
+  }
+
+  async fn apply_session_schema(&self, client: &Client) -> anyhow::Result<()> {
+    let Some(session) = crate::session_ns::current_editor_session() else {
+      return Ok(());
+    };
+    let Some(schema) = session.schema.as_deref() else {
+      return Ok(());
+    };
+    let Some(sql) = crate::session_ns::session_schema_sql(self.dialect_name, schema) else {
+      return Ok(());
+    };
+    client
+      .batch_execute(&sql)
+      .await
+      .map_err(|e| anyhow!("set search_path: {e}"))?;
+    Ok(())
   }
 
   fn database(&self) -> String {

@@ -22,6 +22,7 @@ import {
   summarizeSql,
   type QueryHistoryItem,
 } from '@/lib/queryHistory';
+import { sessionFromTablePath } from '@/lib/editorSessionContext';
 import {
   createScratchEditor,
   persistEditorContent,
@@ -218,13 +219,16 @@ export function History() {
     const stmt = item.stmt ?? '';
     if (!stmt.trim()) return;
     const current = currentId ? tabs[currentId] : undefined;
+    const dialect = item.dbId ? getStoredDB(item.dbId)?.dialect : undefined;
+    const fromTable = sessionFromTablePath(dialect, item.tableId);
     if (current?.type === 'editor') {
       setDocs((prev) => ({ ...prev, [current.id]: stmt }));
       persistEditorContent(current, stmt);
       if (item.dbId && current.dbId !== item.dbId) {
         patch(current.id, {
           dbId: item.dbId,
-          schema: item.schema,
+          database: fromTable.database,
+          schema: item.schema ?? fromTable.schema,
           tableId: item.tableId,
         });
       }
@@ -233,7 +237,8 @@ export function History() {
     }
     void createScratchEditor({
       dbId: item.dbId,
-      schema: item.schema,
+      database: fromTable.database,
+      schema: item.schema ?? fromTable.schema,
       tableId: item.tableId,
       displayName: summarizeSql(stmt, 40),
       content: stmt,

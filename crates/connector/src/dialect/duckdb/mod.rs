@@ -57,8 +57,10 @@ impl Connection for DuckDbConnection {
   async fn query(&self, sql: &str, _limit: usize, _offset: usize) -> anyhow::Result<RawArrowData> {
     let this = self.clone();
     let sql = sql.to_string();
+    let session = crate::session_ns::current_editor_session();
     crate::dialect::run_blocking(move || {
-      let (titles, batch) = this.connect()?.query(&sql)?;
+      let conn = this.connect_for_session(session.as_ref())?;
+      let (titles, batch) = conn.query(&sql)?;
       let total = batch.num_rows();
       Ok(RawArrowData {
         total,
@@ -73,9 +75,10 @@ impl Connection for DuckDbConnection {
   async fn query_count(&self, sql: &str) -> anyhow::Result<usize> {
     let this = self.clone();
     let sql = sql.to_string();
+    let session = crate::session_ns::current_editor_session();
     crate::dialect::run_blocking(move || {
       let total = this
-        .connect()?
+        .connect_for_session(session.as_ref())?
         .inner
         .query_row(&sql, [], read_count_value)?;
       Ok(total)
@@ -195,8 +198,13 @@ impl Connection for DuckDbConnection {
     let format = format.to_string();
     let options = options.clone();
     // COPY is a single engine call; cooperative cancel is best-effort (pre-check only).
-    crate::dialect::run_blocking(move || this.connect()?.export(&sql, &file, &format, &options))
-      .await
+    let session = crate::session_ns::current_editor_session();
+    crate::dialect::run_blocking(move || {
+      this
+        .connect_for_session(session.as_ref())?
+        .export(&sql, &file, &format, &options)
+    })
+    .await
   }
   fn start_quote(&self) -> &'static str {
     "\""
@@ -232,6 +240,19 @@ impl DuckDbConnection {
       Some(self.path.clone()),
       self.cwd.clone(),
     )?)
+  }
+
+  fn connect_for_session(
+    &self,
+    session: Option<&crate::session_ns::EditorSessionNs>,
+  ) -> anyhow::Result<DuckDbSyncConnection> {
+    let conn = self.connect()?;
+    if let Some(session) = session {
+      for sql in crate::session_ns::duckdb_session_sql(session) {
+        conn.inner.execute(&sql, [])?;
+      }
+    }
+    Ok(conn)
   }
 }
 
