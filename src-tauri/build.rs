@@ -1,25 +1,20 @@
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::SystemTime;
 
 use serde_json::json;
 
 fn main() {
-  if duckdb_bundled() || linux_target() {
+  if duckdb_bundled() {
     clear_downloaded_duckdb_packaging();
   } else {
-    copy_downloaded_duckdb_lib();
+    copy_macos_libduckdb();
   }
   tauri_build::build();
 }
 
 fn duckdb_bundled() -> bool {
   env::var_os("CARGO_FEATURE_DUCKDB_BUNDLED").is_some()
-}
-
-fn linux_target() -> bool {
-  env::var("CARGO_CFG_TARGET_OS").ok().as_deref() == Some("linux")
 }
 
 fn clear_downloaded_duckdb_packaging() {
@@ -56,189 +51,78 @@ fn clear_downloaded_duckdb_packaging() {
   println!("cargo:rerun-if-env-changed=TAURI_CONFIG");
 }
 
-fn copy_downloaded_duckdb_lib() {
-  let Some(lib_name) = downloaded_lib_name() else {
+fn copy_macos_libduckdb() {
+  if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() != Some("macos") {
     return;
-  };
+  }
 
-  let src = find_downloaded_lib(lib_name).unwrap_or_else(|| {
+  let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+  let target = env::var("TARGET").expect("TARGET");
+  let target_dir = env::var_os("CARGO_TARGET_DIR")
+    .map(PathBuf::from)
+    .unwrap_or_else(|| manifest_dir.join("../target"));
+  let download_root = target_dir.join("duckdb-download").join(&target);
+  let src = find_libduckdb(&download_root).unwrap_or_else(|| {
     panic!(
-      "{lib_name} not found for the DuckDB library linked by this build. Enable DUCKDB_DOWNLOAD_LIB=1 and rebuild, or build with --features duckdb-bundled."
+      "libduckdb.dylib not found under {}. Enable DUCKDB_DOWNLOAD_LIB=1 and rebuild.",
+      download_root.display()
     )
   });
-  if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() == Some("macos") {
-    let dest =
-      PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join(lib_name);
-    copy_lib(&src, &dest);
-    println!("cargo:rerun-if-changed={}", dest.display());
-  }
-
-  if env::var("CARGO_CFG_TARGET_OS").ok().as_deref() == Some("windows") {
-    copy_lib(&src, &profile_dir().join(lib_name));
-  }
-
-  println!("cargo:rerun-if-changed={}", src.display());
-}
-
-fn downloaded_lib_name() -> Option<&'static str> {
-  match env::var("CARGO_CFG_TARGET_OS").ok().as_deref() {
-    Some("macos") => Some("libduckdb.dylib"),
-    Some("windows") => Some("duckdb.dll"),
-    _ => None,
-  }
-}
-
-fn find_downloaded_lib(lib_name: &str) -> Option<PathBuf> {
-  find_staged_lib(lib_name).or_else(|| find_cached_lib(lib_name))
-}
-
-fn find_staged_lib(lib_name: &str) -> Option<PathBuf> {
-  let mut best: Option<(SystemTime, PathBuf)> = None;
-  for build_dir in profile_build_dirs() {
-    for candidate in staged_lib_candidates(&build_dir, lib_name) {
-      let modified = fs::metadata(&candidate)
-        .and_then(|meta| meta.modified())
-        .unwrap_or(SystemTime::UNIX_EPOCH);
-      if best
-        .as_ref()
-        .map(|(current, _)| modified > *current)
-        .unwrap_or(true)
-      {
-        best = Some((modified, candidate));
-      }
-    }
-  }
-  best.map(|(_, path)| path)
-}
-
-fn staged_lib_candidates(build_dir: &Path, lib_name: &str) -> Vec<PathBuf> {
-  let mut candidates = Vec::new();
-  let Ok(entries) = fs::read_dir(build_dir) else {
-    return candidates;
-  };
-
-  for entry in entries.flatten() {
-    let path = entry.path();
-    let name = entry.file_name();
-    let name = name.to_string_lossy();
-    if name.starts_with("libduckdb-sys-") {
-      let candidate = path.join("out").join(lib_name);
-      if candidate.is_file() {
-        candidates.push(candidate);
-      }
-      continue;
-    }
-    if name == "libduckdb-sys" {
-      let Ok(hashes) = fs::read_dir(&path) else {
-        continue;
-      };
-      for hash in hashes.flatten() {
-        let candidate = hash.path().join("out").join(lib_name);
-        if candidate.is_file() {
-          candidates.push(candidate);
-        }
-      }
-    }
-  }
-  candidates
-}
-
-fn find_cached_lib(lib_name: &str) -> Option<PathBuf> {
-  let target = env::var("TARGET").ok()?;
-  let version = pinned_duckdb_version()?;
-  for root in download_roots() {
-    let candidate = root.join(&target).join(&version).join(lib_name);
-    if candidate.is_file() {
-      return Some(candidate);
-    }
-  }
-  None
-}
-
-fn download_roots() -> Vec<PathBuf> {
-  let target_dir = target_dir();
-  let mut roots = vec![target_dir.join("duckdb-download")];
-  if let Ok(target) = env::var("TARGET") {
-    roots.push(target_dir.join(target).join("duckdb-download"));
-  }
-  roots
-}
-
-fn pinned_duckdb_version() -> Option<String> {
-  let lockfile = workspace_root().join("Cargo.lock");
-  println!("cargo:rerun-if-changed={}", lockfile.display());
-  let contents = fs::read_to_string(lockfile).ok()?;
-  let version = lockfile_package_version(&contents, "libduckdb-sys")?;
-  duckdb_cache_key(&version)
-}
-
-fn lockfile_package_version(contents: &str, package: &str) -> Option<String> {
-  let mut lines = contents.lines();
-  while let Some(line) = lines.next() {
-    if line == format!("name = \"{package}\"") {
-      let version_line = lines.next()?;
-      return version_line
-        .strip_prefix("version = \"")
-        .and_then(|value| value.strip_suffix('"'))
-        .map(str::to_string);
-    }
-  }
-  None
-}
-
-fn duckdb_cache_key(pkg_version: &str) -> Option<String> {
-  let encoded = pkg_version.split('.').nth(1)?.parse::<u32>().ok()?;
-  let major = encoded / 10_000;
-  let minor = (encoded / 100) % 100;
-  let patch = encoded % 100;
-  Some(format!("v{major}.{minor}.{patch}"))
-}
-
-fn profile_build_dirs() -> Vec<PathBuf> {
-  let target_dir = target_dir();
-  let profile = env::var("PROFILE").unwrap_or_else(|_| "debug".into());
-  let target = env::var("TARGET").unwrap_or_default();
-  let host = env::var("HOST").unwrap_or_default();
-  if !target.is_empty() && target != host {
-    vec![target_dir.join(&target).join(&profile).join("build")]
-  } else {
-    vec![target_dir.join(&profile).join("build")]
-  }
-}
-
-fn profile_dir() -> PathBuf {
-  let target_dir = target_dir();
-  let profile = env::var("PROFILE").unwrap_or_else(|_| "debug".into());
-  let target = env::var("TARGET").unwrap_or_default();
-  let host = env::var("HOST").unwrap_or_default();
-  if !target.is_empty() && target != host {
-    target_dir.join(target).join(profile)
-  } else {
-    target_dir.join(profile)
-  }
-}
-
-fn target_dir() -> PathBuf {
-  env::var_os("CARGO_TARGET_DIR")
-    .map(PathBuf::from)
-    .unwrap_or_else(|| workspace_root().join("target"))
-}
-
-fn workspace_root() -> PathBuf {
-  PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join("..")
-}
-
-fn copy_lib(src: &Path, dest: &Path) {
-  if let Some(parent) = dest.parent() {
-    fs::create_dir_all(parent).unwrap_or_else(|err| {
-      panic!("failed to create {}: {err}", parent.display());
-    });
-  }
-  fs::copy(src, dest).unwrap_or_else(|err| {
+  let dest = manifest_dir.join("libduckdb.dylib");
+  fs::copy(&src, &dest).unwrap_or_else(|err| {
     panic!(
       "failed to copy {} to {}: {err}",
       src.display(),
       dest.display()
     )
   });
+  println!("cargo:rerun-if-changed={}", download_root.display());
+  println!("cargo:rerun-if-changed={}", src.display());
+  println!("cargo:rerun-if-changed={}", dest.display());
+}
+
+fn find_libduckdb(root: &Path) -> Option<PathBuf> {
+  let mut best: Option<(Vec<u64>, PathBuf)> = None;
+  let mut fallback: Option<PathBuf> = None;
+
+  for entry in fs::read_dir(root).ok()?.flatten() {
+    let candidate = entry.path().join("libduckdb.dylib");
+    if !candidate.is_file() {
+      continue;
+    }
+
+    let name = entry.file_name();
+    if let Some(version) = parse_version(&name.to_string_lossy()) {
+      if best
+        .as_ref()
+        .map(|(current, _)| version.as_slice() > current.as_slice())
+        .unwrap_or(true)
+      {
+        best = Some((version, candidate));
+      }
+    } else if fallback.is_none() {
+      fallback = Some(candidate);
+    }
+  }
+
+  best.map(|(_, path)| path).or(fallback)
+}
+
+fn parse_version(name: &str) -> Option<Vec<u64>> {
+  let trimmed = name
+    .strip_prefix('v')
+    .or_else(|| name.strip_prefix('V'))
+    .unwrap_or(name);
+  let mut parts = Vec::new();
+  for part in trimmed.split('.') {
+    if part.is_empty() {
+      return None;
+    }
+    parts.push(part.parse().ok()?);
+  }
+  if parts.is_empty() {
+    None
+  } else {
+    Some(parts)
+  }
 }
