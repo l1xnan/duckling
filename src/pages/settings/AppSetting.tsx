@@ -155,10 +155,10 @@ export default function AppSettingDialog({
         ) : undefined
       }
     >
-      <div className="flex min-h-0 h-full flex-col gap-6 overflow-hidden lg:flex-row lg:gap-8">
+      <div className="flex min-h-0 h-full flex-row gap-6 overflow-hidden">
         <SidebarNav items={items} activeKey={navKey} setKey={setNavKey} />
 
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <Display hidden={navKey == 'profile'}>
             <Profile
               onChromeCommitted={() => {
