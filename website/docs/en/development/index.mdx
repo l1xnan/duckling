@@ -26,6 +26,15 @@ cargo build -p duckling
 cargo test -p duckling-cli
 ```
 
+On macOS and Windows, DuckDB is downloaded as a prebuilt library by default. Linux still compiles DuckDB from source. To compile DuckDB from source on macOS or Windows:
+
+```bash
+pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json
+cargo build -p duckling --features duckdb-bundled
+```
+
+`--config src-tauri/tauri.bundled.conf.json` keeps the packager from looking for the downloaded shared library. `cargo build` does not need that flag, because `build.rs` clears those packaging entries when `duckdb-bundled` is enabled.
+
 Docs (this site, a workspace package under `website/`):
 
 ```bash

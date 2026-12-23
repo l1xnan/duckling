@@ -10,6 +10,7 @@ edition = "2024"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [build-dependencies]
+serde_json = "1.0"
 tauri-build = { version = "^2.7.0", features = [] }
 
 [dependencies]
@@ -61,6 +62,7 @@ reqwest = { version = "0.13", default-features = false, features = [
 # this feature is used for production builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
+duckdb-bundled = ["connector/duckdb-bundled", "duckling-cli/duckdb-bundled"]
 
 [profile.dev]
 incremental = true # Compile your binary in smaller steps.

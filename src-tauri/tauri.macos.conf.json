@@ -13,5 +13,10 @@
         "hiddenTitle": true
       }
     ]
+  },
+  "bundle": {
+    "macOS": {
+      "frameworks": ["libduckdb.dylib"]
+    }
   }
 }

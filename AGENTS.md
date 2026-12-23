@@ -24,6 +24,7 @@ pnpm dev                  # Vite only (web preview)
 pnpm tauri dev            # full desktop app
 pnpm build                # frontend production build
 pnpm tauri build          # installable app
+pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json  # compile DuckDB from source
 pnpm test                 # Vitest (tests/ + co-located *.test.ts)
 pnpm lint                 # tsc -- typecheck
 pnpm i18n:extract         # lingui extract --clean

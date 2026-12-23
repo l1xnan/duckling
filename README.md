@@ -289,6 +289,15 @@ cargo build -p duckling         # unified GUI + CLI/MCP binary (target/debug/duc
 cargo test -p duckling-cli
 ```
 
+On macOS and Windows, DuckDB is downloaded as a prebuilt library by default. Linux still compiles DuckDB from source. To compile DuckDB from source on macOS or Windows:
+
+```bash
+pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json
+cargo build -p duckling --features duckdb-bundled
+```
+
+`--config src-tauri/tauri.bundled.conf.json` keeps the packager from looking for the downloaded shared library. `cargo build` does not need that flag, because `build.rs` clears those packaging entries when `duckdb-bundled` is enabled.
+
 Optional: to use the `shandy-sqlfmt` SQL formatting engine, install it with `uv tool install shandy-sqlfmt`.
 
 ### Tech stack
