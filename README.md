@@ -292,11 +292,11 @@ cargo test -p duckling-cli
 By default DuckDB is downloaded as a prebuilt library. To compile DuckDB from source instead:
 
 ```bash
-pnpm tauri build --features duckdb-bundled
+pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json
 cargo build -p duckling --features duckdb-bundled
 ```
 
-`pnpm tauri` appends `src-tauri/tauri.bundled.conf.json` when that feature is set, so the packaged app does not look for the downloaded shared library.
+`--config src-tauri/tauri.bundled.conf.json` keeps the packager from looking for the downloaded shared library. `cargo build` does not need that flag, because `build.rs` clears those packaging entries when `duckdb-bundled` is enabled.
 
 Optional: to use the `shandy-sqlfmt` SQL formatting engine, install it with `uv tool install shandy-sqlfmt`.
 
