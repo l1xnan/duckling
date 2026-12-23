@@ -1,0 +1,19 @@
+{
+  "bundle": {
+    "resources": [],
+    "macOS": {
+      "frameworks": []
+    },
+    "linux": {
+      "deb": {
+        "files": {}
+      },
+      "rpm": {
+        "files": {}
+      },
+      "appimage": {
+        "files": {}
+      }
+    }
+  }
+}

@@ -22,7 +22,18 @@ pnpm test               # run the Vitest test suite
 pnpm lint               # type-check (tsc)
 pnpm i18n:extract       # extract i18n messages (Lingui)
 pnpm i18n:compile       # compile i18n catalogs (Lingui)
+cargo build -p duckling
+cargo test -p duckling-cli
 ```
+
+DuckDB is downloaded as a prebuilt library by default. To compile DuckDB from source:
+
+```bash
+pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json
+cargo build -p duckling --features duckdb-bundled
+```
+
+`--config src-tauri/tauri.bundled.conf.json` keeps the packager from looking for the downloaded shared library. `cargo build` does not need that flag, because `build.rs` clears those packaging entries when `duckdb-bundled` is enabled.
 
 Docs (this site, a workspace package under `website/`):
 

@@ -1,4 +1,5 @@
 mod decode;
+pub mod opt;
 #[allow(dead_code)]
 mod type_arrow;
 
@@ -17,6 +18,17 @@ use std::sync::{Arc, Mutex};
 
 pub type MySqlSshConfig = DbSshConfig;
 
+pub fn default_mysql_port(dialect: &str) -> u16 {
+  match dialect {
+    "tidb" => 4000,
+    _ => 3306,
+  }
+}
+
+pub fn mysql_family(dialect: &str) -> bool {
+  matches!(dialect, "mysql" | "mariadb" | "tidb")
+}
+
 struct MySqlLive {
   _tunnel: Option<SshTunnel>,
   pool: Pool,
@@ -31,6 +43,7 @@ pub struct MySqlConnection {
   pub password: String,
   pub database: Option<String>,
   pub ssh: Option<DbSshConfig>,
+  pub dialect_name: &'static str,
   live: Arc<Mutex<Option<MySqlLive>>>,
 }
 
@@ -56,6 +69,26 @@ impl MySqlConnection {
     database: Option<String>,
     ssh: Option<DbSshConfig>,
   ) -> Self {
+    Self::with_dialect(
+      host,
+      port,
+      username,
+      password,
+      database,
+      ssh,
+      "mysql",
+    )
+  }
+
+  pub fn with_dialect(
+    host: String,
+    port: String,
+    username: String,
+    password: String,
+    database: Option<String>,
+    ssh: Option<DbSshConfig>,
+    dialect_name: &'static str,
+  ) -> Self {
     Self {
       host,
       port,
@@ -63,6 +96,7 @@ impl MySqlConnection {
       password,
       database,
       ssh,
+      dialect_name,
       live: Arc::new(Mutex::new(None)),
     }
   }
@@ -88,6 +122,7 @@ impl Clone for MySqlConnection {
       password: self.password.clone(),
       database: self.database.clone(),
       ssh: self.ssh.clone(),
+      dialect_name: self.dialect_name,
       live: Arc::clone(&self.live),
     }
   }
@@ -145,7 +180,7 @@ impl Connection for MySqlConnection {
   }
 
   fn dialect(&self) -> &'static str {
-    "mysql"
+    self.dialect_name
   }
 
   async fn show_schema(&self, schema: &str) -> anyhow::Result<RawArrowData> {
@@ -244,7 +279,7 @@ impl MySqlConnection {
     } else {
       builder = builder
         .ip_or_hostname(Some(self.host.clone()))
-        .tcp_port(self.port.parse().unwrap_or(3306));
+        .tcp_port(self.port.parse().unwrap_or(default_mysql_port(self.dialect_name)));
     }
 
     Ok(builder.into())
@@ -268,6 +303,11 @@ impl MySqlConnection {
 
     let opts = self.get_opts(tunnel.as_ref())?;
     let pool = Pool::new(opts)?;
+    if let Ok(mut conn) = pool.get_conn() {
+      for sql in opt::session_init_sql(self.dialect_name) {
+        let _ = conn.query_drop(*sql);
+      }
+    }
     *guard = Some(MySqlLive {
       _tunnel: tunnel,
       pool,
@@ -275,7 +315,7 @@ impl MySqlConnection {
     Ok(())
   }
 
-  fn get_conn(&self) -> anyhow::Result<PooledConn> {
+  pub(crate) fn get_conn(&self) -> anyhow::Result<PooledConn> {
     self.ensure_live()?;
     let guard = self
       .live
@@ -290,15 +330,21 @@ impl MySqlConnection {
   pub fn get_tables(&self) -> anyhow::Result<Vec<Table>> {
     let mut conn = self.get_conn()?;
 
-    let sql = r"
+    let sql = if self.dialect_name == "mysql" {
+      r"
     select
       TABLE_SCHEMA as table_schema,
       TABLE_NAME as table_name,
       TABLE_TYPE as table_type,
-      if(TABLE_TYPE='BASE TABLE', 'table', 'view') as type,
+      if(TABLE_TYPE='BASE TABLE' OR TABLE_TYPE='SEQUENCE', 'table', 'view') as type,
       CAST(round(((data_length + IFNULL(index_length, 0)) / 1024 / 1024)) AS UNSIGNED)  AS size
     from information_schema.tables
-    ";
+    where TABLE_SCHEMA not in ('information_schema', 'performance_schema', 'mysql', 'sys', 'metrics_schema', 'INFORMATION_SCHEMA', 'PERFORMANCE_SCHEMA', 'METRICS_SCHEMA')
+    "
+      .to_string()
+    } else {
+      opt::tables_sql(self.dialect_name)
+    };
     let tables = conn.query_map(
       sql,
       |(table_schema, table_name, table_type, r#type, size)| Table {
@@ -317,21 +363,44 @@ impl MySqlConnection {
     let mut conn = self.get_conn()?;
     let sql = "SHOW DATABASES";
     let names: Vec<String> = conn.query(sql)?;
-    Ok(names)
+    let hidden = [
+      "information_schema",
+      "performance_schema",
+      "mysql",
+      "sys",
+      "metrics_schema",
+    ];
+    Ok(
+      names
+        .into_iter()
+        .filter(|name| {
+          if self.dialect_name == "mysql" {
+            true
+          } else {
+            !opt::is_hidden_schema(self.dialect_name, name)
+              && !hidden.iter().any(|h| name.eq_ignore_ascii_case(h))
+          }
+        })
+        .collect(),
+    )
   }
 
   fn _all_columns(&self) -> anyhow::Result<Vec<Metadata>> {
     let mut conn = self.get_conn()?;
-    let sql = "
+    let sql = if self.dialect_name == "mysql" {
+      "
     SELECT
         table_schema,
         table_name,
         column_name,
         column_type
     FROM information_schema.columns
-    -- WHERE table_schema NOT IN ('mysql', 'performance_schema', 'information_schema', 'sys') -- 排除系统库
     ORDER BY table_schema, table_name, ordinal_position;
-    ";
+    "
+      .to_string()
+    } else {
+      opt::columns_sql(self.dialect_name)
+    };
 
     let rows: Vec<(String, String, String, String)> = conn.query(sql)?;
 

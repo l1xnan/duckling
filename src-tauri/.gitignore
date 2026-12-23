@@ -3,3 +3,4 @@
 /target/
 /gen
 /libduckdb.so
+/libduckdb.dylib

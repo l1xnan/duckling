@@ -7,5 +7,6 @@
   "analysis",
   "export",
   "sidebar",
-  "settings"
+  "settings",
+  "cli"
 ]

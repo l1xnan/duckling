@@ -90,6 +90,33 @@ pub struct FunctionMeta {
   pub kind: Option<String>,
 }
 
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+pub struct TableIndex {
+  pub name: String,
+  pub unique: bool,
+  pub columns: Vec<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub sql: Option<String>,
+}
+
+#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+pub struct TableRelation {
+  pub kind: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub name: Option<String>,
+  pub columns: Vec<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub ref_schema: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub ref_table: Option<String>,
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub ref_columns: Vec<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub on_update: Option<String>,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub on_delete: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Table {
   pub table_name: String,

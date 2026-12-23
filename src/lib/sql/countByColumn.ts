@@ -4,7 +4,13 @@
 
 export function quoteIdent(name: string, dialect: string): string {
   const d = dialect.toLowerCase();
-  const q = d === 'mysql' || d === 'clickhouse' ? '`' : '"';
+  if (d === 'mssql') {
+    return `[${name.replaceAll(']', ']]')}]`;
+  }
+  const q =
+    d === 'mysql' || d === 'mariadb' || d === 'tidb' || d === 'clickhouse'
+      ? '`'
+      : '"';
   return `${q}${name.replaceAll(q, q + q)}${q}`;
 }
 
@@ -17,7 +23,8 @@ export function quoteTableExpr(tableExpr: string, dialect: string): string {
   }
   const parts = t.split('.').filter((part) => part.length > 0);
   const relation =
-    dialect.toLowerCase() === 'postgres' && parts.length >= 3
+    (dialect.toLowerCase() === 'postgres' || dialect.toLowerCase() === 'cockroachdb') &&
+    parts.length >= 3
       ? parts.slice(1)
       : parts;
   return relation.map((part) => quoteIdent(part, dialect)).join('.');

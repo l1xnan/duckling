@@ -25,6 +25,7 @@ dist-ssr
 
 libduckdb
 libduckdb.so
+libduckdb.dylib
 duckdb.dll
 .tauri
 target

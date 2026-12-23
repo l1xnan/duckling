@@ -22,7 +22,18 @@ pnpm test               # 运行 Vitest 测试套件
 pnpm lint               # 类型检查（tsc）
 pnpm i18n:extract       # 提取 i18n 文案（Lingui）
 pnpm i18n:compile       # 编译 i18n 目录（Lingui）
+cargo build -p duckling
+cargo test -p duckling-cli
 ```
+
+默认下载预编译的 DuckDB 库。若要从源码编译 DuckDB：
+
+```bash
+pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json
+cargo build -p duckling --features duckdb-bundled
+```
+
+`--config src-tauri/tauri.bundled.conf.json` 用来避免打包时再查找下载的共享库。`cargo build` 不需要这个参数，因为启用 `duckdb-bundled` 时 `build.rs` 会清掉这些打包项。
 
 文档（本站，位于 `website/` 工作区包）：
 

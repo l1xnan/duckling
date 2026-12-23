@@ -10,6 +10,9 @@ It supports [DuckDB](https://github.com/duckdb/duckdb) / SQLite natively, and pr
 
 - PostgreSQL
 - MySQL
+- MariaDB
+- TiDB
+- CockroachDB
 - ClickHouse (HTTP interface, usually port `8123`)
 - Doris / StarRocks (MySQL protocol, usually port `9030`)
 
@@ -26,8 +29,9 @@ Note: The current objective of this project is not to develop a fully functional
 - **Value viewer** — Inspect a cell in raw / JSON form, with a "Calculate" tab for per-selection statistics (min/max/mean/…) exported as Markdown.
 - **Export** — Export the current result to CSV / TSV / JSON / Parquet / XLSX with delimiter, header, and compression options.
 - **Sidebar** — Database explorer, query history, and favorites (pinned tables + saved SQL), all searchable.
-- **Settings suite** — Appearance, editor, SSH profiles, keyboard shortcuts, SQL formatting, import/export options, and in-app updates.
+- **Settings suite** — Appearance, custom or native window title bar, editor, SSH profiles, keyboard shortcuts, SQL formatting, import/export options, CLI / MCP command setup, and in-app updates.
 - **Keyboard shortcuts** — A categorized shortcut overlay (`Mod+/`) and a reconfigurable hotkey settings page.
+- **CLI and MCP** — the `duckling` binary is both the desktop app and a terminal / stdio MCP entry point so agents can inspect schema, query, export, and profile data. Start `duckling mcp` with no database and switch among saved connections by name. MCP `duckling_query` is read-only; writes use `duckling_execute`. `dk` is the short CLI-only alias (`dk query`, `dk mcp`). After a desktop install, enable the `duckling` command from **Settings → CLI / MCP**.
 
 ## Supported data sources
 
@@ -38,7 +42,10 @@ Implemented connectors:
 - **Data folder** — pick a directory to browse `parquet` / `csv` / etc.
 - **SQLite** — open a database file.
 - **MySQL** — host / port / database / user / password.
+- **MariaDB** — host / port / database / user / password.
+- **TiDB** — host / port / database / user / password (usually port `4000`).
 - **PostgreSQL** — host / port / database / user / password + SSL mode.
+- **CockroachDB** — host / port / database / user / password + SSL mode (usually port `26257`).
 - **ClickHouse** — host / port / database / user / password (HTTP interface).
 
 Experimental (not heavily tested):
@@ -48,7 +55,7 @@ Experimental (not heavily tested):
 Additional entry points:
 
 - **File association** — opening a `.duckdb` or `.parquet` file launches Duckling directly.
-- **SSH tunnel** — available for MySQL / PostgreSQL, using reusable SSH profiles or manual configuration.
+- **SSH tunnel** — available for server databases, using reusable SSH profiles or manual configuration.
 - **Connection transfer** — export / import one or all connections as JSON, with optional master-password-encrypted secrets.
 
 ## Installation
@@ -66,6 +73,8 @@ sudo xattr -rd com.apple.quarantine /Applications/Duckling.app
 (Use the actual `.app` path if you placed it elsewhere.)
 
 **Note**: When selecting an installation path, choose an empty folder or create a new one. Do not put data files in the installation path, and avoid selecting a non-empty folder. During uninstallation, if you choose to clear data files, the entire folder is deleted — even files that do not belong to the software.
+
+Desktop installers do not add `duckling` to `PATH` on Windows or macOS. After installing, open **Settings → CLI / MCP** and click **Install command**.
 
 ## Updating
 
@@ -276,7 +285,18 @@ pnpm test               # run the Vitest test suite
 pnpm lint               # type-check (tsc)
 pnpm i18n:extract       # extract i18n messages (Lingui)
 pnpm i18n:compile       # compile i18n catalogs (Lingui)
+cargo build -p duckling         # unified GUI + CLI/MCP binary (target/debug/duckling)
+cargo test -p duckling-cli
 ```
+
+DuckDB is downloaded as a prebuilt library by default. To compile DuckDB from source:
+
+```bash
+pnpm tauri build --features duckdb-bundled --config src-tauri/tauri.bundled.conf.json
+cargo build -p duckling --features duckdb-bundled
+```
+
+`--config src-tauri/tauri.bundled.conf.json` keeps the packager from looking for the downloaded shared library. `cargo build` does not need that flag, because `build.rs` clears those packaging entries when `duckdb-bundled` is enabled.
 
 Optional: to use the `shandy-sqlfmt` SQL formatting engine, install it with `uv tool install shandy-sqlfmt`.
 

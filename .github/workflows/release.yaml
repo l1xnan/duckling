@@ -38,8 +38,12 @@ jobs:
         include:
           - platform: "macos-latest" # for Arm based macs (M1 and above).
             args: "--target aarch64-apple-darwin"
+            env:
+              DUCKDB_DOWNLOAD_LIB: "1"
           - platform: "macos-latest" # for Intel based macs.
             args: "--target x86_64-apple-darwin"
+            env:
+              DUCKDB_DOWNLOAD_LIB: "1"
           - platform: "ubuntu-22.04"
             args: ""
             env:
@@ -47,7 +51,7 @@ jobs:
           - platform: "windows-latest"
             args: ""
             env:
-              DUCKDB_DOWNLOAD_LIB: "1" # windows 构建尝试下载 DuckDB 库, 提高构建速度
+              DUCKDB_DOWNLOAD_LIB: "1"
 
     runs-on: ${{ matrix.platform }}
     steps:

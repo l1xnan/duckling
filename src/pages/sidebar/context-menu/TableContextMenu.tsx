@@ -212,9 +212,9 @@ export function TableContextMenu({
     const d = (db.dialect || '').toLowerCase();
     const t = quoteTableExpr(node.path || node.name, d);
     let sql: string;
-    if (d === 'mysql') {
+    if (d === 'mysql' || d === 'mariadb' || d === 'tidb') {
       sql = `DESCRIBE ${t}`;
-    } else if (d === 'postgres') {
+    } else if (d === 'postgres' || d === 'cockroachdb') {
       const { schema, table } = pgSchemaAndTable(node.path || node.name);
       sql =
         `SELECT column_name, data_type, is_nullable, column_default` +

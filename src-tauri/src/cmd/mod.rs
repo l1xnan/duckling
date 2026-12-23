@@ -1,4 +1,5 @@
 pub mod app;
+pub mod cli_path;
 pub mod connection_registry;
 pub mod pointer;
 pub mod db;
