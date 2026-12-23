@@ -48,6 +48,7 @@ import {
   ProgressLabel,
   ProgressValue,
 } from '@/components/ui/progress';
+import { CliMcpPanel } from '@/pages/settings/CliMcpPanel';
 import { ColorThemePanel } from '@/pages/settings/ColorThemePanel';
 import { DiagnosticsPanel } from '@/pages/settings/DiagnosticsPanel';
 import { EditorForm } from '@/pages/settings/EditorForm';
@@ -107,6 +108,7 @@ const NAV_ITEMS = [
   { key: 'sql-format', title: msg`SQL Formatting` },
   { key: 'csv', title: msg`Import/Export` },
   { key: 'update', title: msg`Software Update` },
+  { key: 'cli', title: msg`CLI / MCP` },
   { key: 'diagnostics', title: msg`Diagnostics` },
 ] as const;
 
@@ -153,10 +155,10 @@ export default function AppSettingDialog({
         ) : undefined
       }
     >
-      <div className="flex min-h-0 h-full flex-col gap-6 overflow-hidden lg:flex-row lg:gap-8">
+      <div className="flex min-h-0 h-full flex-row gap-6 overflow-hidden">
         <SidebarNav items={items} activeKey={navKey} setKey={setNavKey} />
 
-        <div className="min-h-0 flex-1 overflow-hidden">
+        <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
           <Display hidden={navKey == 'profile'}>
             <Profile
               onChromeCommitted={() => {
@@ -181,6 +183,9 @@ export default function AppSettingDialog({
           </Display>
           <Display hidden={navKey == 'update'}>
             <UpdateForm />
+          </Display>
+          <Display hidden={navKey == 'cli'}>
+            <CliMcpPanel />
           </Display>
           <Display hidden={navKey == 'diagnostics'}>
             <DiagnosticsPanel />

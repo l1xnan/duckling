@@ -674,6 +674,32 @@ export async function openSettingsDir(): Promise<string> {
   return invoke<string>('open_settings_dir');
 }
 
+export type CliPathStatus = {
+  exePath: string;
+  command: string;
+  available: boolean;
+  managed: boolean;
+  systemManaged: boolean;
+  resolvedPath: string | null;
+  shimPath: string | null;
+  pathEntry: string | null;
+  pathHint: string | null;
+  conflictPath: string | null;
+  mcpCommand: string;
+};
+
+export async function getCliPathStatus(): Promise<CliPathStatus> {
+  return invoke<CliPathStatus>('cli_path_status');
+}
+
+export async function installCliPath(): Promise<CliPathStatus> {
+  return invoke<CliPathStatus>('cli_path_install');
+}
+
+export async function uninstallCliPath(): Promise<CliPathStatus> {
+  return invoke<CliPathStatus>('cli_path_uninstall');
+}
+
 export type SshConfigHost = {
   alias: string;
   host: string;

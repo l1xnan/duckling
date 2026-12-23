@@ -25,8 +25,8 @@ export function SidebarNav({
   setKey,
 }: SidebarNavProps) {
   return (
-    <SidebarProvider className="w-auto min-h-0">
-      <Sidebar collapsible="none" className="w-48 bg-transparent">
+    <SidebarProvider className="h-full w-48 min-h-0 shrink-0">
+      <Sidebar collapsible="none" className="h-full w-48 bg-transparent">
         <SidebarContent>
           <SidebarGroup>
             <SidebarGroupContent>

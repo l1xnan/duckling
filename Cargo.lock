@@ -2025,6 +2025,7 @@ dependencies = [
  "url",
  "webview2-com",
  "windows-core",
+ "winreg",
 ]
 
 [[package]]
