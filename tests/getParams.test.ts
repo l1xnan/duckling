@@ -147,6 +147,68 @@ describe('getParams', () => {
     });
   });
 
+  it.each([
+    ['postgres', true],
+    ['cockroachdb', true],
+    ['duckdb', true],
+    ['mysql', false],
+    ['mariadb', false],
+    ['tidb', false],
+    ['clickhouse', false],
+    ['sqlite', false],
+    ['folder', false],
+    ['quack', false],
+  ] as const)(
+    '%s sql session forwards database and schema=%s',
+    async (dialect, forwardsSchema) => {
+      dbMap.set(dialect, {
+        id: dialect,
+        dialect,
+        displayName: dialect,
+        data: { name: dialect, path: dialect },
+      });
+
+      const params = await getParams({
+        dbId: dialect,
+        tableId: '',
+        page: 1,
+        perPage: 100,
+        stmt: 'select 1',
+        database: 'analytics',
+        schema: 'mart',
+      });
+
+      expect(params).toMatchObject({
+        sql: 'select 1',
+        dialect: { connectionId: dialect, database: 'analytics' },
+      });
+      if (forwardsSchema) {
+        expect((params as { schema?: string }).schema).toBe('mart');
+      } else {
+        expect((params as { schema?: string }).schema).toBeUndefined();
+      }
+    },
+  );
+
+  it('file sql session ignores database and schema', async () => {
+    const params = await getParams({
+      dbId: 'ignored',
+      tableId: '/tmp/a.parquet',
+      page: 1,
+      perPage: 20,
+      type: 'file',
+      stmt: 'select * from t',
+      database: 'analytics',
+      schema: 'mart',
+    });
+
+    expect(params).toMatchObject({
+      dialect: { path: '/tmp/a.parquet', dialect: 'file' },
+    });
+    expect((params as { schema?: string }).schema).toBeUndefined();
+    expect(JSON.stringify(params)).not.toContain('analytics');
+  });
+
   it('mysql sql session does not forward schema', async () => {
     const params = await getParams({
       dbId: 'db1',

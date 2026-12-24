@@ -6,12 +6,34 @@ import {
   dialectShowsSchema,
   listEditorDatabases,
   listEditorSchemas,
+  querySchemaForDialect,
   resolveEditorSession,
   sessionAfterDatabaseChange,
   sessionFromTablePath,
 } from '@/lib/editorSessionContext';
-import type { DBType } from '@/stores/dbList';
+import type { DBType, DialectType } from '@/stores/dbList';
 import type { TreeNode } from '@/types';
+
+const ALL_DIALECTS: DialectType[] = [
+  'folder',
+  'file',
+  'duckdb',
+  'quack',
+  'clickhouse',
+  'sqlite',
+  'postgres',
+  'mysql',
+  'mariadb',
+  'tidb',
+  'cockroachdb',
+];
+
+const SCHEMA_DIALECTS = new Set<DialectType>([
+  'postgres',
+  'cockroachdb',
+  'duckdb',
+]);
+const NO_DATABASE_DIALECTS = new Set<DialectType>(['folder', 'file', 'quack']);
 
 function db(partial: Partial<DBType> & Pick<DBType, 'id' | 'dialect'>): DBType {
   return {
@@ -58,6 +80,79 @@ describe('editorSessionContext', () => {
     expect(dialectShowsSchema('duckdb')).toBe(true);
     expect(dialectShowsSchema('mysql')).toBe(false);
   });
+
+  it.each(ALL_DIALECTS)(
+    'resolves session pickers for %s',
+    (dialect) => {
+      const conn = db({
+        id: dialect,
+        dialect,
+        data: {
+          name: dialect,
+          path: dialect,
+          type: 'root',
+          children: [
+            {
+              name: 'app',
+              path: 'app',
+              type: 'database',
+              children: SCHEMA_DIALECTS.has(dialect)
+                ? [
+                    { name: 'public', path: 'app.public', type: 'schema' },
+                    { name: 'sales', path: 'app.sales', type: 'schema' },
+                  ]
+                : undefined,
+            },
+            { name: 'analytics', path: 'analytics', type: 'database' },
+          ],
+        },
+        tableSchemas:
+          dialect === 'duckdb'
+            ? { app: { main: { orders: [] }, staging: { raw: [] } } }
+            : undefined,
+        config: {
+          dialect,
+          host: 'h',
+          port: '1',
+          username: 'u',
+          password: '',
+          database: 'app',
+        } as DBType['config'],
+      });
+
+      expect(dialectShowsDatabase(dialect)).toBe(
+        !NO_DATABASE_DIALECTS.has(dialect),
+      );
+      expect(dialectShowsSchema(dialect)).toBe(SCHEMA_DIALECTS.has(dialect));
+
+      const session = resolveEditorSession(
+        { database: 'app', schema: 'sales' },
+        conn,
+      );
+      if (NO_DATABASE_DIALECTS.has(dialect)) {
+        expect(session.showDatabase).toBe(false);
+        expect(session.database).toBeUndefined();
+        expect(listEditorDatabases(conn)).toEqual([]);
+      } else {
+        expect(session.showDatabase).toBe(true);
+        expect(session.database).toBe('app');
+        expect(listEditorDatabases(conn)).toEqual(['analytics', 'app']);
+      }
+
+      if (SCHEMA_DIALECTS.has(dialect)) {
+        expect(session.showSchema).toBe(true);
+        expect(session.schema).toBe(dialect === 'duckdb' ? 'main' : 'sales');
+        expect(querySchemaForDialect(dialect, session.schema)).toBe(
+          session.schema,
+        );
+      } else {
+        expect(session.showSchema).toBe(false);
+        expect(session.schema).toBeUndefined();
+        expect(listEditorSchemas(conn, 'app')).toEqual([]);
+        expect(querySchemaForDialect(dialect, 'sales')).toBeUndefined();
+      }
+    },
+  );
 
   it('lists visible postgres databases and schemas for the selected database', () => {
     const conn = db({
