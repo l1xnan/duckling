@@ -1,0 +1,634 @@
+
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::dock::DockPlacement;
+use gpui_kit::component::empty::{
+  Empty, EmptyDescription, EmptyHeader, EmptyTitle,
+};
+use gpui_kit::component::menu::{ContextMenuExt, PopupMenu, PopupMenuItem};
+use gpui_kit::component::tree::{tree, TreeState};
+use gpui_kit::component::{
+  h_flex, v_flex, IconName, StyledExt as _,
+};
+use gpui_kit::prelude::FluentBuilder;
+use gpui_kit::*;
+
+use crate::actions::*;
+use super::helpers::*;
+use super::{SidebarPanel, Workspace};
+
+fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>) -> PopupMenu {
+  if id.starts_with("conn:") {
+    return menu
+      .menu(rust_i18n::t!("app.refresh").to_string(), Box::new(RefreshExplorer))
+      .menu(rust_i18n::t!("app.add_connection").to_string(), Box::new(AddConnection))
+      .menu(rust_i18n::t!("app.properties").to_string(), Box::new(EditConnection))
+      .menu(rust_i18n::t!("app.rename").to_string(), Box::new(RenameConnection))
+      .menu(rust_i18n::t!("app.move_up").to_string(), Box::new(MoveConnectionUp))
+      .menu(rust_i18n::t!("app.move_down").to_string(), Box::new(MoveConnectionDown))
+      .menu(rust_i18n::t!("app.delete").to_string(), Box::new(DeleteConnection));
+  }
+  if let Some(rest) = id.strip_prefix("table:") {
+    if let Some((conn_id, table)) = rest.split_once(':') {
+      return table_node_menu(menu, conn_id.to_string(), table.to_string(), view);
+    }
+  }
+  if let Some(rest) = id.strip_prefix("node:") {
+    if let Some((conn_id, path)) = rest.split_once(':') {
+      return schema_node_menu(menu, conn_id.to_string(), path.to_string(), view);
+    }
+  }
+  menu
+}
+
+fn table_node_menu(menu: PopupMenu, conn_id: String, table: String, view: Entity<Workspace>) -> PopupMenu {
+  let open_view = view.clone();
+  let open_conn = conn_id.clone();
+  let open_table = table.clone();
+  let columns_view = view.clone();
+  let columns_conn = conn_id.clone();
+  let columns_table = table.clone();
+  let describe_view = view.clone();
+  let describe_conn = conn_id.clone();
+  let describe_table = table.clone();
+  let sample_view = view.clone();
+  let sample_conn = conn_id.clone();
+  let sample_table = table.clone();
+  let copy_table = table.clone();
+  let drop_view = view.clone();
+  menu
+    .item(PopupMenuItem::new(rust_i18n::t!("app.open_table").to_string()).on_click(move |_, window, cx| {
+      open_view.update(cx, |this, cx| {
+        this.activate_explorer_connection(&open_conn, cx);
+        this.open_table(open_table.clone(), window, cx);
+      });
+    }))
+    .item(PopupMenuItem::new(rust_i18n::t!("app.show_columns").to_string()).on_click(move |_, window, cx| {
+      columns_view.update(cx, |this, cx| {
+        this.activate_explorer_connection(&columns_conn, cx);
+        let dialect = this.explorer_dialect(&columns_conn);
+        this.open_sql_and_run(crate::sql::show_columns_sql(&columns_table, &dialect), window, cx);
+      });
+    }))
+    .item(PopupMenuItem::new(rust_i18n::t!("app.describe_table").to_string()).on_click(move |_, window, cx| {
+      describe_view.update(cx, |this, cx| {
+        this.activate_explorer_connection(&describe_conn, cx);
+        let dialect = this.explorer_dialect(&describe_conn);
+        this.open_sql_and_run(crate::sql::describe_sql(&describe_table, &dialect), window, cx);
+      });
+    }))
+    .item(PopupMenuItem::new(rust_i18n::t!("app.sample_100").to_string()).on_click(move |_, window, cx| {
+      sample_view.update(cx, |this, cx| {
+        this.activate_explorer_connection(&sample_conn, cx);
+        let dialect = this.explorer_dialect(&sample_conn);
+        this.open_sql_and_run(crate::sql::sample_sql(&sample_table, &dialect, 100), window, cx);
+      });
+    }))
+    .item(PopupMenuItem::new(rust_i18n::t!("app.copy_path").to_string()).on_click(move |_, _, cx| {
+      cx.write_to_clipboard(ClipboardItem::new_string(copy_table.clone()));
+    }))
+    .separator()
+    .item(
+      PopupMenuItem::new(rust_i18n::t!("app.drop_table").to_string())
+        .danger()
+        .on_click(move |_, window, cx| {
+          drop_view.update(cx, |this, cx| {
+            this.confirm_drop_table(conn_id.clone(), table.clone(), window, cx);
+          });
+        }),
+    )
+}
+
+fn sql_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>) -> PopupMenu {
+  if let Some(scratch_id) = id.strip_prefix("scratch:") {
+    let open_view = view.clone();
+    let open_id = format!("scratch:{scratch_id}");
+    let delete_id = scratch_id.to_string();
+    return menu
+      .item(PopupMenuItem::new(rust_i18n::t!("app.open_table").to_string()).on_click(move |_, window, cx| {
+        open_view.update(cx, |this, cx| this.on_tree_activate(&open_id, window, cx));
+      }))
+      .item(
+        PopupMenuItem::new(rust_i18n::t!("app.delete_scratch").to_string())
+          .danger()
+          .on_click(move |_, window, cx| {
+            view.update(cx, |this, cx| {
+              this.confirm_delete_scratch(delete_id.clone(), window, cx);
+            });
+          }),
+      );
+  }
+  if let Some(folder) = id.strip_prefix("folder:") {
+    let folder = folder.to_string();
+    return menu.item(
+      PopupMenuItem::new(rust_i18n::t!("app.remove_sql_folder").to_string()).on_click(move |_, _, cx| {
+        view.update(cx, |this, cx| this.remove_sql_folder(&folder, cx));
+      }),
+    );
+  }
+  if let Some(path) = id.strip_prefix("sql:") {
+    let open_id = format!("sql:{path}");
+    return menu.item(PopupMenuItem::new(rust_i18n::t!("app.open_table").to_string()).on_click(
+      move |_, window, cx| {
+        view.update(cx, |this, cx| this.on_tree_activate(&open_id, window, cx));
+      },
+    ));
+  }
+  menu
+}
+
+fn schema_node_menu(menu: PopupMenu, conn_id: String, path: String, view: Entity<Workspace>) -> PopupMenu {
+  let show_view = view.clone();
+  let show_conn = conn_id.clone();
+  let show_path = path.clone();
+  let copy_path = path.clone();
+  let refresh_view = view.clone();
+  menu
+    .item(PopupMenuItem::new(rust_i18n::t!("app.show_schema").to_string()).on_click(move |_, window, cx| {
+      show_view.update(cx, |this, cx| {
+        this.activate_explorer_connection(&show_conn, cx);
+        let dialect = this.explorer_dialect(&show_conn);
+        this.open_sql_and_run(crate::sql::show_schema_sql(&show_path, &dialect), window, cx);
+      });
+    }))
+    .item(PopupMenuItem::new(rust_i18n::t!("app.copy_path").to_string()).on_click(move |_, _, cx| {
+      cx.write_to_clipboard(ClipboardItem::new_string(copy_path.clone()));
+    }))
+    .item(PopupMenuItem::new(rust_i18n::t!("app.refresh").to_string()).on_click(move |_, _, cx| {
+      refresh_view.update(cx, |this, cx| {
+        this.activate_explorer_connection(&conn_id, cx);
+        this.refresh_schema(cx);
+      });
+    }))
+}
+
+pub(in crate::workspace) fn render_sidebar_header(_ws: &Workspace, panel: SidebarPanel, cx: &mut Context<Workspace>) -> impl IntoElement {
+    let title = match panel {
+      SidebarPanel::Explorer => rust_i18n::t!("app.database_explorer"),
+      SidebarPanel::Favorites => rust_i18n::t!("app.favorites"),
+      SidebarPanel::Code => rust_i18n::t!("app.code"),
+      SidebarPanel::History => rust_i18n::t!("app.history"),
+      SidebarPanel::Tabs => rust_i18n::t!("app.tabs"),
+    };
+    v_flex()
+      .px_2()
+      .pt_2()
+      .pb_1()
+      .gap_1()
+      .flex_none()
+      .child(
+        div()
+          .w_full()
+          .overflow_hidden()
+          .whitespace_nowrap()
+          .text_ellipsis()
+          .text_sm()
+          .font_medium()
+          .child(title.to_string()),
+      )
+      .child(
+        h_flex()
+          .w_full()
+          .gap_1()
+          .flex_wrap()
+          .when(panel == SidebarPanel::Explorer, |row| {
+            row
+              .child(
+                Button::new("sidebar-search")
+                  .ghost()
+                  .icon(IconName::Search)
+                  .tooltip(rust_i18n::t!("app.open_anything").to_string())
+                  .on_click(cx.listener(|this, _, window, cx| this.open_command(window, cx))),
+              )
+              .child(
+                Button::new("sidebar-expand")
+                  .ghost()
+                  .icon(IconName::ChevronsUpDown)
+                  .tooltip(rust_i18n::t!("app.expand_all").to_string())
+                  .on_click(cx.listener(|this, _, _, cx| {
+                    this.explorer_expanded = true;
+                    this.rebuild_explorer(cx);
+                    cx.notify();
+                  })),
+              )
+              .child(
+                Button::new("sidebar-collapse")
+                  .ghost()
+                  .icon(IconName::ChevronUp)
+                  .tooltip(rust_i18n::t!("app.collapse_all").to_string())
+                  .on_click(cx.listener(|this, _, _, cx| {
+                    this.explorer_expanded = false;
+                    this.rebuild_explorer(cx);
+                    cx.notify();
+                  })),
+              )
+          })
+          .when(panel == SidebarPanel::Explorer, |row| {
+            row
+              .child(
+                Button::new("sidebar-add")
+                  .ghost()
+                  .icon(IconName::Plus)
+                  .tooltip(rust_i18n::t!("app.add_connection").to_string())
+                  .on_click(cx.listener(|this, _, window, cx| this.open_connection_dialog(window, cx))),
+              )
+              .child(
+                Button::new("sidebar-folder")
+                  .ghost()
+                  .icon(IconName::Folder)
+                  .tooltip(rust_i18n::t!("app.add_folder").to_string())
+                  .on_click(cx.listener(|this, _, window, cx| this.add_data_folder(window, cx))),
+              )
+              .child(
+                Button::new("sidebar-refresh")
+                  .ghost()
+                  .icon(IconName::RotateCw)
+                  .tooltip(rust_i18n::t!("app.refresh").to_string())
+                  .on_click(cx.listener(|this, _, _, cx| this.refresh_schema(cx))),
+              )
+              .child(
+                Button::new("sidebar-fav")
+                  .ghost()
+                  .icon(IconName::Star)
+                  .tooltip(rust_i18n::t!("app.favorites").to_string())
+                  .on_click(cx.listener(|this, _, _, cx| this.favorite_selected(cx))),
+              )
+          })
+          .when(panel == SidebarPanel::Code, |row| {
+            row.child(
+              Button::new("sidebar-sql-folder")
+                .ghost()
+                .icon(IconName::Plus)
+                .tooltip(rust_i18n::t!("app.add_sql_folder").to_string())
+                .on_click(cx.listener(|this, _, window, cx| this.add_sql_folder(window, cx))),
+            )
+          })
+          .when(panel == SidebarPanel::History, |row| {
+            row.child(
+              Button::new("sidebar-clear-history")
+                .ghost()
+                .icon(IconName::Close)
+                .tooltip(rust_i18n::t!("app.clear_history").to_string())
+                .on_click(cx.listener(|this, _, _, cx| this.clear_history(cx))),
+            )
+          }),
+      )
+  }
+
+pub(in crate::workspace) fn render_sidebar_body(
+  ws: &Workspace,
+  panel: SidebarPanel,
+  query: String,
+  tree_state: Entity<TreeState>,
+  sql_tree: Entity<TreeState>,
+  view: Entity<Workspace>,
+  cx: &mut Context<Workspace>,
+) -> AnyElement {
+    match panel {
+      SidebarPanel::Explorer => div()
+        .id("explorer-tree")
+        .flex_1()
+        .min_h_0()
+        .size_full()
+        .overflow_hidden()
+        .context_menu(|menu, _, _| {
+          menu
+            .menu(rust_i18n::t!("app.refresh").to_string(), Box::new(RefreshExplorer))
+            .menu(rust_i18n::t!("app.add_connection").to_string(), Box::new(AddConnection))
+            .menu(rust_i18n::t!("app.properties").to_string(), Box::new(EditConnection))
+            .menu(rust_i18n::t!("app.rename").to_string(), Box::new(RenameConnection))
+            .menu(rust_i18n::t!("app.move_up").to_string(), Box::new(MoveConnectionUp))
+            .menu(rust_i18n::t!("app.move_down").to_string(), Box::new(MoveConnectionDown))
+            .menu(rust_i18n::t!("app.delete").to_string(), Box::new(DeleteConnection))
+        })
+        .child(tree(&tree_state, {
+          let view = view.clone();
+          move |ix, entry, selected, _, cx| {
+            let id = entry.item().id.clone();
+            explorer_tree_item(ix, entry, selected, cx).on_click({
+              let view = view.clone();
+              let id = id.clone();
+              move |_, window, cx| {
+                view.update(cx, |this, cx| {
+                  this.explorer_tree.update(cx, |state, cx| {
+                    state.set_selected_index(Some(ix), cx);
+                  });
+                  this.on_tree_activate(&id, window, cx);
+                });
+              }
+            })
+          }
+        })
+        .context_menu({
+          let view = view.clone();
+          move |_, entry, menu, _, _| explorer_node_menu(menu, entry.item().id.to_string(), view.clone())
+        })
+        .size_full())
+        .when(ws.connections.is_empty(), |el| {
+          el.child(
+            div().px_3().pb_3().child(
+              Empty::new().header(
+                EmptyHeader::new()
+                  .title(EmptyTitle::new().child(rust_i18n::t!("app.add_connection").to_string()))
+                  .description(
+                    EmptyDescription::new().child(rust_i18n::t!("app.add_connection_hint").to_string()),
+                  ),
+              ),
+            ),
+          )
+        })
+        .into_any_element(),
+      SidebarPanel::Code => {
+        let empty = ws.workspace.sql_folders.is_empty()
+          && duckling_core::files::list_scratch_sql(&ws.data_dir())
+            .map(|entries| entries.is_empty())
+            .unwrap_or(true);
+        div()
+          .id("sql-tree")
+          .flex_1()
+          .min_h_0()
+          .size_full()
+          .overflow_hidden()
+          .child(tree(&sql_tree, {
+            let view = view.clone();
+            move |ix, entry, selected, _, cx| {
+              let id = entry.item().id.clone();
+              explorer_tree_item(ix, entry, selected, cx).on_click({
+                let view = view.clone();
+                let id = id.clone();
+                move |_, window, cx| {
+                  view.update(cx, |this, cx| {
+                    this.sql_tree.update(cx, |state, cx| {
+                      state.set_selected_index(Some(ix), cx);
+                    });
+                    this.on_tree_activate(&id, window, cx);
+                  });
+                }
+              })
+            }
+          })
+          .context_menu({
+            let view = view.clone();
+            move |_, entry, menu, _, _| sql_node_menu(menu, entry.item().id.to_string(), view.clone())
+          })
+          .size_full())
+          .when(empty, |el| {
+            el.child(
+              div().px_3().child(
+                Empty::new().header(
+                  EmptyHeader::new()
+                    .title(EmptyTitle::new().child(rust_i18n::t!("app.code").to_string()))
+                    .description(EmptyDescription::new().child(rust_i18n::t!("app.empty_code").to_string())),
+                ),
+              ),
+            )
+          })
+          .into_any_element()
+      }
+      SidebarPanel::Favorites => {
+        let mut rows = Vec::new();
+        for fav in &ws.workspace.favorites {
+          if query.is_empty() || fav.title.to_lowercase().contains(&query) {
+            let id = format!("fav:{}", fav.id);
+            let fav_id = fav.id.clone();
+            let menu_view = view.clone();
+            let row_view = view.clone();
+            let open_id = id.clone();
+            rows.push(
+              div()
+                .id(SharedString::from(format!("fav-row-{}", fav.id)))
+                .w_full()
+                .context_menu(move |menu, _, _| {
+                  let open_view = menu_view.clone();
+                  let open_id = open_id.clone();
+                  let view = menu_view.clone();
+                  let fav_id = fav_id.clone();
+                  menu
+                    .item(PopupMenuItem::new(rust_i18n::t!("app.open_table").to_string()).on_click(
+                      move |_, window, cx| {
+                        open_view.update(cx, |this, cx| this.on_tree_activate(&open_id, window, cx));
+                      },
+                    ))
+                    .item(PopupMenuItem::new(rust_i18n::t!("app.unpin").to_string()).on_click(
+                      move |_, _, cx| {
+                        view.update(cx, |this, cx| this.unpin_favorite(&fav_id, cx));
+                      },
+                    ))
+                })
+                .child(sidebar_row(
+                  id.clone(),
+                  IconName::Star,
+                  fav.title.clone(),
+                  cx,
+                  {
+                    let id = id.clone();
+                    move |_, window, cx| {
+                      row_view.update(cx, |this, cx| this.on_tree_activate(&id, window, cx));
+                    }
+                  },
+                ))
+                .into_any_element(),
+            );
+          }
+        }
+        for bookmark in &ws.workspace.bookmarks {
+          let label = {
+            let preview = sql_preview(&bookmark.sql, 40);
+            if preview.is_empty() {
+              sql_preview(&bookmark.title, 40)
+            } else {
+              preview
+            }
+          };
+          if query.is_empty() || label.to_lowercase().contains(&query) {
+            let id = format!("bookmark:{}", bookmark.id);
+            let bookmark_id = bookmark.id.clone();
+            let menu_view = view.clone();
+            let row_view = view.clone();
+            let open_id = id.clone();
+            rows.push(
+              div()
+                .id(SharedString::from(format!("bookmark-row-{}", bookmark.id)))
+                .w_full()
+                .context_menu(move |menu, _, _| {
+                  let open_view = menu_view.clone();
+                  let open_id = open_id.clone();
+                  let view = menu_view.clone();
+                  let bookmark_id = bookmark_id.clone();
+                  menu
+                    .item(PopupMenuItem::new(rust_i18n::t!("app.open_table").to_string()).on_click(
+                      move |_, window, cx| {
+                        open_view.update(cx, |this, cx| this.on_tree_activate(&open_id, window, cx));
+                      },
+                    ))
+                    .item(
+                      PopupMenuItem::new(rust_i18n::t!("app.delete_bookmark").to_string())
+                        .danger()
+                        .on_click(move |_, _, cx| {
+                          view.update(cx, |this, cx| this.delete_bookmark(&bookmark_id, cx));
+                        }),
+                    )
+                })
+                .child(sidebar_row(
+                  id.clone(),
+                  IconName::BookOpen,
+                  label,
+                  cx,
+                  {
+                    let id = id.clone();
+                    move |_, window, cx| {
+                      row_view.update(cx, |this, cx| this.on_tree_activate(&id, window, cx));
+                    }
+                  },
+                ))
+                .into_any_element(),
+            );
+          }
+        }
+        let empty = rows.is_empty();
+        v_flex()
+          .id("favorites-list")
+          .flex_1()
+          .min_h_0()
+          .size_full()
+          .overflow_y_scroll()
+          .children(rows)
+          .when(empty, |el| {
+            el.child(
+              div().px_3().child(
+                Empty::new().header(
+                  EmptyHeader::new()
+                    .title(EmptyTitle::new().child(rust_i18n::t!("app.favorites").to_string()))
+                    .description(
+                      EmptyDescription::new().child(rust_i18n::t!("app.empty_favorites_panel").to_string()),
+                    ),
+                ),
+              ),
+            )
+          })
+          .into_any_element()
+      }
+      SidebarPanel::History => {
+        let mut rows = Vec::new();
+        let mut last = String::new();
+        for run in ws.workspace.runs.iter().take(80) {
+          let label = sql_preview(&run.sql, 48);
+          if label == last {
+            continue;
+          }
+          last = label.clone();
+          if query.is_empty() || label.to_lowercase().contains(&query) {
+            let id = format!("run:{}", run.id);
+            let run_id = run.id.clone();
+            let menu_view = view.clone();
+            let row_view = view.clone();
+            let open_id = id.clone();
+            rows.push(
+              div()
+                .id(SharedString::from(format!("run-row-{}", run.id)))
+                .w_full()
+                .context_menu(move |menu, _, _| {
+                  let open_view = menu_view.clone();
+                  let open_id = open_id.clone();
+                  let view = menu_view.clone();
+                  let run_id = run_id.clone();
+                  menu
+                    .item(PopupMenuItem::new(rust_i18n::t!("app.open_table").to_string()).on_click(
+                      move |_, window, cx| {
+                        open_view.update(cx, |this, cx| this.on_tree_activate(&open_id, window, cx));
+                      },
+                    ))
+                    .item(
+                      PopupMenuItem::new(rust_i18n::t!("app.delete").to_string())
+                        .danger()
+                        .on_click(move |_, _, cx| {
+                          view.update(cx, |this, cx| this.delete_run(&run_id, cx));
+                        }),
+                    )
+                })
+                .child(sidebar_row(
+                  id.clone(),
+                  IconName::RotateCw,
+                  label,
+                  cx,
+                  {
+                    let id = id.clone();
+                    move |_, window, cx| {
+                      row_view.update(cx, |this, cx| this.on_tree_activate(&id, window, cx));
+                    }
+                  },
+                ))
+                .into_any_element(),
+            );
+          }
+        }
+        let empty = rows.is_empty();
+        v_flex()
+          .id("history-list")
+          .flex_1()
+          .min_h_0()
+          .size_full()
+          .overflow_y_scroll()
+          .children(rows)
+          .when(empty, |el| {
+            el.child(
+              div().px_3().child(
+                Empty::new().header(
+                  EmptyHeader::new()
+                    .title(EmptyTitle::new().child(rust_i18n::t!("app.history").to_string()))
+                    .description(EmptyDescription::new().child(rust_i18n::t!("app.empty_history").to_string())),
+                ),
+              ),
+            )
+          })
+          .into_any_element()
+      }
+      SidebarPanel::Tabs => {
+        let mut rows = Vec::new();
+        let area = ws.dock_area.read(cx);
+        if let Some(tree) = area.layout(DockPlacement::Center) {
+          for id in tree.panels() {
+            let Some(panel) = area.panel(id) else {
+              continue;
+            };
+            let dump = panel.dump(cx);
+            let label = tab_label(panel.panel_name(cx), &dump.info);
+            if !query.is_empty() && !label.to_lowercase().contains(&query) {
+              continue;
+            }
+            let view = view.clone();
+            rows.push(sidebar_row(
+              format!("tab:{id:?}"),
+              tab_icon(panel.panel_name(cx)),
+              label,
+              cx,
+              move |_, window, cx| {
+                view.update(cx, |this, cx| {
+                  this.dock_area.update(cx, |area, cx| area.select_panel(id, window, cx));
+                });
+              },
+            ));
+          }
+        }
+        let empty = rows.is_empty();
+        v_flex()
+          .id("tabs-list")
+          .flex_1()
+          .min_h_0()
+          .size_full()
+          .overflow_y_scroll()
+          .children(rows)
+          .when(empty, |el| {
+            el.child(
+              div().px_3().child(
+                Empty::new().header(
+                  EmptyHeader::new()
+                    .title(EmptyTitle::new().child(rust_i18n::t!("app.tabs").to_string()))
+                    .description(EmptyDescription::new().child(rust_i18n::t!("app.empty_tabs").to_string())),
+                ),
+              ),
+            )
+          })
+          .into_any_element()
+      }
+    }
+  }

@@ -1,0 +1,26 @@
+[package]
+name = "duckling-gpui"
+version = "0.1.0"
+edition = "2024"
+default-run = "duckling-gpui"
+
+[features]
+driver = ["gpui-kit/driver"]
+
+[dependencies]
+gpui-kit = { version = "1", features = ["tree-sitter", "tree-sitter-sql"] }
+rust-i18n = "4.2"
+duckling-core = { path = "../duckling-core" }
+connector = { path = "../connector" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync"] }
+uuid = { version = "1", features = ["v4"] }
+log = "0.4"
+anyhow = "1"
+sqlparser = { version = "0.63", features = ["json_example"] }
+lsp-types = "0.97"
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "json", "rustls"] }
+
+[dev-dependencies]
+gpui-kit = { version = "1", features = ["tree-sitter", "tree-sitter-sql", "test-support"] }

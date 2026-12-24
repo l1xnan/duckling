@@ -1,0 +1,779 @@
+_version: 2
+app:
+  name:
+    en: Duckling
+    zh-CN: Duckling
+  add_connection:
+    en: Add connection…
+    zh-CN: 添加连接…
+  add_connection_hint:
+    en: Add a connection to browse tables and run SQL.
+    zh-CN: 添加连接后即可浏览表并运行 SQL。
+  new_sql:
+    en: New SQL
+    zh-CN: 新建 SQL
+  run:
+    en: Run
+    zh-CN: 运行
+  cancel:
+    en: Cancel
+    zh-CN: 取消
+  format:
+    en: Format
+    zh-CN: 格式化
+  explain:
+    en: Explain
+    zh-CN: 执行计划
+  export:
+    en: Export…
+    zh-CN: 导出…
+  settings:
+    en: Settings…
+    zh-CN: 设置…
+  open_anything:
+    en: Open anything…
+    zh-CN: 打开任意项…
+  explorer:
+    en: Explorer
+    zh-CN: 资源管理器
+  favorites:
+    en: Favorites
+    zh-CN: 收藏
+  history:
+    en: History
+    zh-CN: 历史
+  sql_folders:
+    en: SQL folders
+    zh-CN: SQL 文件夹
+  search:
+    en: Search
+    zh-CN: 搜索
+  refresh:
+    en: Refresh
+    zh-CN: 刷新
+  ready:
+    en: Ready
+    zh-CN: 就绪
+  loading:
+    en: Loading…
+    zh-CN: 加载中…
+  no_rows:
+    en: No rows
+    zh-CN: 没有行
+  query_failed:
+    en: Query failed
+    zh-CN: 查询失败
+  page:
+    en: Page
+    zh-CN: 页
+  rows:
+    en: rows
+    zh-CN: 行
+  test_connection:
+    en: Test connection
+    zh-CN: 测试连接
+  save:
+    en: Save
+    zh-CN: 保存
+  delete:
+    en: Delete
+    zh-CN: 删除
+  unpin:
+    en: Unpin
+    zh-CN: 取消收藏
+  delete_bookmark:
+    en: Delete bookmark
+    zh-CN: 删除书签
+  delete_scratch:
+    en: Delete draft
+    zh-CN: 删除草稿
+  delete_scratch_hint:
+    en: This permanently deletes the scratch SQL file.
+    zh-CN: 这会永久删除该草稿 SQL 文件。
+  clear_history:
+    en: Clear history
+    zh-CN: 清空历史
+  remove_sql_folder:
+    en: Remove SQL folder
+    zh-CN: 移除 SQL 文件夹
+  import_from_tauri:
+    en: Import from Duckling…
+    zh-CN: 从 Duckling 导入…
+  check_updates:
+    en: Check for updates…
+    zh-CN: 检查更新…
+  hotkeys:
+    en: Keyboard shortcuts
+    zh-CN: 快捷键
+  appearance:
+    en: Appearance
+    zh-CN: 外观
+  language:
+    en: Language
+    zh-CN: 语言
+  dark:
+    en: Dark
+    zh-CN: 深色
+  light:
+    en: Light
+    zh-CN: 浅色
+  copy:
+    en: Copy
+    zh-CN: 复制
+  filter:
+    en: Filter
+    zh-CN: 过滤
+  transpose:
+    en: Transpose
+    zh-CN: 转置
+  profile:
+    en: Column profile
+    zh-CN: 列画像
+  pivot:
+    en: Pivot
+    zh-CN: 透视
+  value_viewer:
+    en: Value viewer
+    zh-CN: 值查看
+  scratch:
+    en: Scratch
+    zh-CN: 草稿
+  unsaved:
+    en: Unsaved
+    zh-CN: 未保存
+  connection:
+    en: Connection
+    zh-CN: 连接
+  dialect:
+    en: Dialect
+    zh-CN: 方言
+  host:
+    en: Host
+    zh-CN: 主机
+  port:
+    en: Port
+    zh-CN: 端口
+  database:
+    en: Database
+    zh-CN: 数据库
+  username:
+    en: Username
+    zh-CN: 用户名
+  password:
+    en: Password
+    zh-CN: 密码
+  path:
+    en: Path
+    zh-CN: 路径
+  display_name:
+    en: Display name
+    zh-CN: 显示名称
+  ssh:
+    en: SSH tunnel
+    zh-CN: SSH 隧道
+  empty_favorites:
+    en: Pin a table or save SQL to see it here.
+    zh-CN: 固定表或保存 SQL 后会显示在这里。
+  empty_history:
+    en: Queries you run appear here.
+    zh-CN: 运行过的查询会显示在这里。
+  next:
+    en: Next
+    zh-CN: 下一页
+  prev:
+    en: Previous
+    zh-CN: 上一页
+  welcome:
+    en: Welcome
+    zh-CN: 欢迎
+  welcome_title:
+    en: Browse data and write SQL
+    zh-CN: 浏览数据并编写 SQL
+  rename:
+    en: Rename…
+    zh-CN: 重命名…
+  properties:
+    en: Properties…
+    zh-CN: 属性…
+  connection_properties:
+    en: Connection properties
+    zh-CN: 连接属性
+  keep_password:
+    en: Leave empty to keep the current password
+    zh-CN: 留空则保留当前密码
+  work_path:
+    en: Work path
+    zh-CN: 工作路径
+  ssl:
+    en: SSL
+    zh-CN: SSL
+  disable_ssl:
+    en: Disable SSL
+    zh-CN: 禁用 SSL
+  glob:
+    en: Glob
+    zh-CN: Glob
+  ssh_host:
+    en: SSH host
+    zh-CN: SSH 主机
+  ssh_port:
+    en: SSH port
+    zh-CN: SSH 端口
+  ssh_username:
+    en: SSH username
+    zh-CN: SSH 用户名
+  ssh_password:
+    en: SSH password
+    zh-CN: SSH 密码
+  ssh_passphrase:
+    en: SSH passphrase
+    zh-CN: SSH 口令
+  host_key_policy:
+    en: Host key policy
+    zh-CN: 主机密钥策略
+  schema_refresh:
+    en: Refresh (min)
+    zh-CN: 刷新间隔（分钟）
+  schema_refresh_hint:
+    en: 0 disables automatic catalog refresh.
+    zh-CN: 填 0 表示关闭自动刷新。
+  visible_databases:
+    en: Visible databases
+    zh-CN: 可见数据库
+  move_up:
+    en: Move up
+    zh-CN: 上移
+  move_down:
+    en: Move down
+    zh-CN: 下移
+  bookmarks:
+    en: Bookmarks
+    zh-CN: 书签
+  hide_column:
+    en: Hide column
+    zh-CN: 隐藏列
+  show_columns:
+    en: Show columns
+    zh-CN: 显示列
+  open_table:
+    en: Open
+    zh-CN: 打开
+  describe_table:
+    en: Describe table
+    zh-CN: 描述表
+  sample_100:
+    en: Sample 100 rows
+    zh-CN: 抽样 100 行
+  copy_path:
+    en: Copy path
+    zh-CN: 复制路径
+  drop_table:
+    en: Drop table
+    zh-CN: 删除表
+  drop_table_hint:
+    en: This removes the table from the database.
+    zh-CN: 这会从数据库中删除该表。
+  show_schema:
+    en: Show schema
+    zh-CN: 显示架构
+  computed:
+    en: Computed column
+    zh-CN: 计算列
+  page_size:
+    en: Page size
+    zh-CN: 分页大小
+  session_idle:
+    en: Session idle
+    zh-CN: 会话空闲
+  formatter:
+    en: Formatter
+    zh-CN: 格式化引擎
+  export_connections:
+    en: Export connections…
+    zh-CN: 导出连接…
+  import_connections:
+    en: Import connections…
+    zh-CN: 导入连接…
+  add_sql_folder:
+    en: Add SQL folder…
+    zh-CN: 添加 SQL 文件夹…
+  split_statements:
+    en: Split statements
+    zh-CN: 按语句拆分
+  ssh_profiles:
+    en: SSH profiles
+    zh-CN: SSH 配置
+  add_ssh_profile:
+    en: Add SSH profile…
+    zh-CN: 添加 SSH 配置…
+  edit_ssh_profile:
+    en: Edit SSH profile
+    zh-CN: 编辑 SSH 配置
+  ssh_config_host:
+    en: SSH config host
+    zh-CN: SSH 配置主机
+  ssh_manual:
+    en: Manual configuration
+    zh-CN: 手动配置
+  ssh_config_custom:
+    en: Custom host
+    zh-CN: 自定义主机
+  edit:
+    en: Edit
+    zh-CN: 编辑
+  master_password:
+    en: Master password
+    zh-CN: 主密码
+  run_new_tab:
+    en: Run in new tab
+    zh-CN: 在新标签运行
+  close_tab:
+    en: Close tab
+    zh-CN: 关闭标签页
+  bookmark:
+    en: Bookmark
+    zh-CN: 加入书签
+  diagnostics:
+    en: Diagnostics
+    zh-CN: 诊断
+  font_size:
+    en: Font size
+    zh-CN: 字号
+  main_font_family:
+    en: Main font family
+    zh-CN: 主字体
+  main_font_family_hint:
+    en: Used by menus, sidebars, dialogs, and other interface text.
+    zh-CN: 用于菜单、侧栏、对话框和其他界面文字。
+  table_font_family:
+    en: Table font family
+    zh-CN: 表格字体
+  table_font_family_hint:
+    en: Used by result grids. Prefer a monospace font. Search installed fonts to choose one.
+    zh-CN: 用于结果网格，建议使用等宽字体。可搜索本机已安装字体。
+  table_font_size:
+    en: Table font size
+    zh-CN: 表格字号
+  table_font_size_hint:
+    en: Font size in pixels for the data table (8–32).
+    zh-CN: 数据表格字号，单位为像素（8–32）。
+  code_font_family:
+    en: Code font family
+    zh-CN: 代码字体
+  code_font_family_hint:
+    en: Used by the SQL editor. Prefer a monospace font. Search installed fonts to choose one.
+    zh-CN: 用于 SQL 编辑器，建议使用等宽字体。可搜索本机已安装字体。
+  search_fonts:
+    en: Search fonts
+    zh-CN: 搜索字体
+  code_font_size:
+    en: Code font size
+    zh-CN: 代码字号
+  code_font_size_hint:
+    en: Font size in pixels for the SQL editor (8–32).
+    zh-CN: SQL 编辑器字号，单位为像素（8–32）。
+  new_window:
+    en: New window
+    zh-CN: 新建窗口
+  quit:
+    en: Quit
+    zh-CN: 退出
+  query:
+    en: Query
+    zh-CN: 查询
+  view:
+    en: View
+    zh-CN: 视图
+  help:
+    en: Help
+    zh-CN: 帮助
+  delete_connection:
+    en: Delete connection
+    zh-CN: 删除连接
+  delete_connection_hint:
+    en: This removes the saved connection and its stored secrets.
+    zh-CN: 这将删除已保存的连接及其密钥。
+  select_connection:
+    en: Select a connection first
+    zh-CN: 请先选择连接
+  exported:
+    en: Exported
+    zh-CN: 已导出
+  imported:
+    en: Imported connections
+    zh-CN: 已导入连接
+  no_connections_found:
+    en: No Duckling connections found
+    zh-CN: 未找到 Duckling 连接
+  sql_saved:
+    en: SQL saved
+    zh-CN: SQL 已保存
+  connection_ok:
+    en: Connection succeeded
+    zh-CN: 连接成功
+  no_cte:
+    en: No CTE names found
+    zh-CN: 未找到 CTE 名称
+  theme:
+    en: Theme
+    zh-CN: 主题
+  theme_hint:
+    en: Switch between light and dark appearance.
+    zh-CN: 在浅色和深色外观之间切换。
+  idle_1m:
+    en: 1 minute
+    zh-CN: 1 分钟
+  idle_5m:
+    en: 5 minutes
+    zh-CN: 5 分钟
+  idle_15m:
+    en: 15 minutes
+    zh-CN: 15 分钟
+  split_hint:
+    en: Run each statement separately when the editor contains more than one query.
+    zh-CN: 编辑器包含多条语句时，按语句分别执行。
+  data:
+    en: Data
+    zh-CN: 数据
+  about:
+    en: About
+    zh-CN: 关于
+  import_tauri_hint:
+    en: Copy connection profiles from the Tauri app data folder. Secrets stay in the OS keyring.
+    zh-CN: 从 Tauri 应用数据目录复制连接配置。密钥仍保存在系统密钥环中。
+  data_dir_hint:
+    en: Native app data, including settings and saved connections.
+    zh-CN: 原生应用数据目录，包含设置和已保存的连接。
+  token:
+    en: Token
+    zh-CN: 令牌
+  private_key:
+    en: Private key path
+    zh-CN: 私钥路径
+  more:
+    en: More
+    zh-CN: 更多
+  insert_vars:
+    en: Insert variables
+    zh-CN: 插入变量
+  missing_vars:
+    en: Fill template variables
+    zh-CN: 填写模板变量
+  preview_cte:
+    en: Preview CTE
+    zh-CN: 预览 CTE
+  total:
+    en: Total
+    zh-CN: 总计
+  nulls:
+    en: Nulls
+    zh-CN: 空值
+  distinct:
+    en: Distinct
+    zh-CN: 去重
+  min:
+    en: Min
+    zh-CN: 最小值
+  max:
+    en: Max
+    zh-CN: 最大值
+  raw:
+    en: Raw
+    zh-CN: 原始值
+  json:
+    en: JSON
+    zh-CN: JSON
+  count:
+    en: Count
+    zh-CN: 计数
+  mean:
+    en: Mean
+    zh-CN: 平均值
+  copy_csv:
+    en: Copy CSV
+    zh-CN: 复制 CSV
+  copy_tsv:
+    en: Copy TSV
+    zh-CN: 复制 TSV
+  copy_markdown:
+    en: Copy Markdown
+    zh-CN: 复制 Markdown
+  copy_json:
+    en: Copy JSON
+    zh-CN: 复制 JSON
+  copy_html:
+    en: Copy HTML
+    zh-CN: 复制 HTML
+  welcome_hint:
+    en: Add a connection or open a SQL editor to get started.
+    zh-CN: 添加连接或打开 SQL 编辑器即可开始。
+  display_name_hint:
+    en: Optional. Defaults to the file or host name.
+    zh-CN: 可选。默认使用文件名或主机名。
+  path_hint:
+    en: Local database or data file path.
+    zh-CN: 本地数据库或数据文件路径。
+  host_hint:
+    en: Hostname or IP address.
+    zh-CN: 主机名或 IP 地址。
+  ssh_hint:
+    en: Optional SSH host for the tunnel.
+    zh-CN: 可选的 SSH 隧道主机。
+  language_hint:
+    en: Interface language for menus, dialogs, and settings.
+    zh-CN: 菜单、对话框和设置使用的界面语言。
+  font_size_hint:
+    en: Base size for interface text and controls.
+    zh-CN: 界面文字和控件的基础字号。
+  page_size_hint:
+    en: Number of rows loaded for each result page.
+    zh-CN: 每一页结果加载的行数。
+  session_idle_hint:
+    en: Close unused database sessions after this idle time.
+    zh-CN: 空闲超过该时间后关闭未使用的数据库会话。
+  formatter_hint:
+    en: Engine used by Format in the SQL editor.
+    zh-CN: SQL 编辑器中“格式化”使用的引擎。
+  export_connections_hint:
+    en: Write an encrypted file with saved connections and secrets.
+    zh-CN: 导出包含已保存连接和密钥的加密文件。
+  import_connections_hint:
+    en: Restore connections from an encrypted export file.
+    zh-CN: 从加密导出文件恢复连接。
+  result_unavailable:
+    en: This result is no longer available. Open the table or run the query again.
+    zh-CN: 该结果已不可用。请重新打开表或再次运行查询。
+  database_explorer:
+    en: Database explorer
+    zh-CN: 数据库资源管理器
+  code:
+    en: Code
+    zh-CN: 代码
+  tabs:
+    en: Tabs
+    zh-CN: 标签页
+  expand_all:
+    en: Expand all
+    zh-CN: 全部展开
+  collapse_all:
+    en: Collapse all
+    zh-CN: 全部折叠
+  add_folder:
+    en: Add data folder…
+    zh-CN: 添加数据文件夹…
+  browse:
+    en: Browse…
+    zh-CN: 浏览…
+  elapsed:
+    en: Elapsed
+    zh-CN: 耗时
+  apply_where:
+    en: Apply filter to WHERE
+    zh-CN: 将过滤应用到 WHERE
+  recent_where:
+    en: Recent WHERE
+    zh-CN: 最近的 WHERE
+  recent_order_by:
+    en: Recent ORDER BY
+    zh-CN: 最近的 ORDER BY
+  no_recent_where:
+    en: No recent WHERE clauses
+    zh-CN: 没有最近的 WHERE
+  no_recent_order_by:
+    en: No recent ORDER BY clauses
+    zh-CN: 没有最近的 ORDER BY
+  show_sql:
+    en: Show SQL
+    zh-CN: 显示 SQL
+  copy_sql:
+    en: Copy SQL
+    zh-CN: 复制 SQL
+  hidden_columns:
+    en: Hidden columns
+    zh-CN: 隐藏列
+  data_columns:
+    en: Data columns
+    zh-CN: 数据列
+  computed_columns:
+    en: Computed columns
+    zh-CN: 计算列
+  computed_name:
+    en: Column name
+    zh-CN: 列名
+  computed_sql:
+    en: SQL expression
+    zh-CN: SQL 表达式
+  computed_hint:
+    en: Expression added to SELECT, for example amount * 2.
+    zh-CN: 追加到 SELECT 的表达式，例如 amount * 2。
+  row_dimension:
+    en: Row dimension
+    zh-CN: 行维度
+  column_dimension:
+    en: Column dimension
+    zh-CN: 列维度
+  high_cardinality:
+    en: High column cardinality; extra values were omitted from the crosstab.
+    zh-CN: 列维度取值过多，交叉表已省略多余取值。
+  measure:
+    en: Measure
+    zh-CN: 度量
+  aggregation:
+    en: Aggregation
+    zh-CN: 聚合
+  export_format:
+    en: Format
+    zh-CN: 格式
+  include_header:
+    en: Include header
+    zh-CN: 包含表头
+  delimiter:
+    en: Delimiter
+    zh-CN: 分隔符
+  quote:
+    en: Quote
+    zh-CN: 引号
+  json_array:
+    en: JSON array
+    zh-CN: JSON 数组
+  compression:
+    en: Compression
+    zh-CN: 压缩
+  export_ok:
+    en: Export completed
+    zh-CN: 导出完成
+  export_failed:
+    en: Export failed
+    zh-CN: 导出失败
+  export_cancelled:
+    en: Export cancelled
+    zh-CN: 导出已取消
+  export_running:
+    en: Exporting
+    zh-CN: 正在导出
+  export_running_hint:
+    en: The export is running. Cancel to stop it.
+    zh-CN: 正在导出，可取消以停止。
+  filter_results:
+    en: Filter results…
+    zh-CN: 过滤结果…
+  of_pages:
+    en: of
+    zh-CN: /
+  editor:
+    en: Editor
+    zh-CN: 编辑器
+  sql_format:
+    en: SQL formatting
+    zh-CN: SQL 格式化
+  import_export:
+    en: Import/Export
+    zh-CN: 导入/导出
+  software_update:
+    en: Software update
+    zh-CN: 软件更新
+  empty_code:
+    en: Add a SQL folder or save a scratch query.
+    zh-CN: 添加 SQL 文件夹或保存草稿查询后会显示在这里。
+  empty_favorites_panel:
+    en: Pin a table or bookmark SQL to see it here.
+    zh-CN: 固定表或收藏 SQL 后会显示在这里。
+  empty_tabs:
+    en: Open a table or SQL editor to see tabs here.
+    zh-CN: 打开表或 SQL 编辑器后，标签会显示在这里。
+  session:
+    en: Session
+    zh-CN: 会话
+  run_new_tab_short:
+    en: Run in new tab
+    zh-CN: 新标签运行
+  split_on:
+    en: Statement split on
+    zh-CN: 已开启语句拆分
+  split_off:
+    en: Statement split off
+    zh-CN: 已关闭语句拆分
+  toggle_sidebar:
+    en: Toggle sidebar
+    zh-CN: 切换侧边栏
+  no_sql:
+    en: No SQL
+    zh-CN: 没有 SQL
+  page_of:
+    en: "Page %{page} / %{total}"
+    zh-CN: "第 %{page} / %{total} 页"
+  rows_count:
+    en: "%{count} rows"
+    zh-CN: "%{count} 行"
+  ssh_profile:
+    en: SSH profile
+    zh-CN: SSH 配置
+  none:
+    en: None
+    zh-CN: 无
+  apply:
+    en: Apply
+    zh-CN: 应用
+  calculate:
+    en: Calculate
+    zh-CN: 计算
+  record:
+    en: Record
+    zh-CN: 记录
+  hotkey_hint:
+    en: Click a shortcut, then press a new combination. Esc cancels recording.
+    zh-CN: 点击快捷键后按下新的组合。Esc 取消录制。
+  press_keys:
+    en: Press keys…
+    zh-CN: 请按下快捷键…
+  reset_all:
+    en: Reset all
+    zh-CN: 全部重置
+  reset_hotkey:
+    en: Reset
+    zh-CN: 重置
+  hotkey_custom:
+    en: Custom
+    zh-CN: 自定义
+  hotkey_conflict:
+    en: "This shortcut is already used by %{name}."
+    zh-CN: "该快捷键已被「%{name}」占用。"
+  update_checking:
+    en: Checking for updates…
+    zh-CN: 正在检查更新…
+  update_latest:
+    en: "You're on the latest version (%{version})."
+    zh-CN: "当前已是最新版本（%{version}）。"
+  update_available:
+    en: "Version %{latest} is available. Current version is %{current}."
+    zh-CN: "发现新版本 %{latest}，当前版本是 %{current}。"
+  download_update:
+    en: Download
+    zh-CN: 下载
+  update_downloading:
+    en: Downloading update…
+    zh-CN: 正在下载更新…
+  update_downloaded:
+    en: Update downloaded. The installer is open.
+    zh-CN: 更新已下载，安装包已打开。
+  update_check_failed:
+    en: "Update check failed: %{error}"
+    zh-CN: "检查更新失败：%{error}"
+  update_download_failed:
+    en: "Update download failed: %{error}"
+    zh-CN: "下载更新失败：%{error}"
+  update_gpui_status:
+    en: "Latest GitHub release is %{latest}. This native shell is %{current}. Matching published GPUI build: %{matching}."
+    zh-CN: "GitHub 最新发布版本是 %{latest}。当前原生外壳版本是 %{current}。是否有匹配的 GPUI 安装包：%{matching}。"
+  update_matching_yes:
+    en: yes
+    zh-CN: 是
+  update_matching_no:
+    en: no
+    zh-CN: 否
+  update_no_gpui_build:
+    en: "Latest GitHub release is %{latest}. This native shell (%{current}) has no matching published GPUI build, so the Tauri installer was not downloaded."
+    zh-CN: "GitHub 最新发布版本是 %{latest}。当前原生外壳（%{current}）没有匹配的 GPUI 安装包，因此不会下载 Tauri 安装包。"
+  scratch_save_failed:
+    en: "Could not save scratch SQL: %{error}"
+    zh-CN: "无法保存草稿 SQL：%{error}"

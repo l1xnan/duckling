@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+dist-gpui
 *.local
 
 # Editor directories and files
@@ -29,6 +30,7 @@ libduckdb.dylib
 duckdb.dll
 .tauri
 target
+target-gpui
 .env
 # Rspress docs build output
 doc_build

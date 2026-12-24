@@ -5,7 +5,7 @@ description: Repository layout, the Rust workspace, and how persistence and secr
 
 # Architecture
 
-Duckling is a **Tauri 2** desktop app: a Rust backend (`src-tauri`) over the shared `duckling-core` crate, a `connector` crate for database dialects, and a React + TypeScript frontend.
+Duckling ships as a **Tauri 2** desktop app: a React + TypeScript frontend, Tauri commands in `src-tauri`, shared backend in `duckling-core`, and a `connector` crate for database dialects. An experimental gpui-kit shell lives in `crates/duckling-gpui` and calls the same backend crates.
 
 ## Repository layout
 
@@ -22,6 +22,7 @@ src-tauri/            # Tauri commands (src/cmd), capabilities
 crates/duckling-core/ # Shared backend: query/session, secrets, files, SQL templates
 crates/connector/     # Rust DB connectors (dialect/, preview/)
 crates/cli/           # CLI/MCP implementation used by the duckling binary
+crates/duckling-gpui/ # Experimental gpui-kit native shell
 tests/                # Vitest suite
 website/              # This Rspress docs site (workspace package)
 ```
@@ -30,10 +31,13 @@ website/              # This Rspress docs site (workspace package)
 - Keep IPC DTOs serializable and free of secrets unless going through `secret_store`.
 - `duckling-core` owns query/session execution (including editor `schema`), Path-based secrets and scratch files, and SQL templates. `src-tauri` keeps window, updater, `cli_path`, and command wrappers.
 - `connector` holds small, tested pure functions for dialect SQL/behavior.
+- Tauri UI work stays in `src/` and `src-tauri/`. Native UI work stays in `crates/duckling-gpui/`. Shared backend work stays in `crates/duckling-core/` and `crates/connector/`.
+- Tauri and shared crates build into `target/`. The native shell builds into `target-gpui/`.
+- The native shell is documented in [gpui-kit experimental UI](/development/gpui).
 
 ## Persistence & secrets
 
-Durable app data lives under the Tauri app data dir (Windows: `%APPDATA%\com.duckling.dev\`).
+Durable Tauri app data lives under the Tauri app data dir (Windows: `%APPDATA%\com.duckling.dev\`). The experimental native shell uses `%APPDATA%\com.duckling.gpui\` and a separate keyring service.
 
 | Data                                | Mechanism                              |
 | ----------------------------------- | -------------------------------------- |

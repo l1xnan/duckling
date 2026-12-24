@@ -14,6 +14,7 @@ use tauri_plugin_log::{Target, TargetKind};
 
 mod api;
 mod cmd;
+mod identity;
 
 fn handle_menu(app: &mut tauri::App) -> tauri::Result<()> {
   let handle = app.handle();
@@ -142,6 +143,7 @@ fn main() {
     });
   }
 
+  identity::init();
   tauri::Builder::default()
     .manage(OpenedFiles(Mutex::default()))
     .manage(ConnectionRegistry::default())

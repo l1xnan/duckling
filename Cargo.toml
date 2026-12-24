@@ -1,3 +1,4 @@
 [workspace]
-members = ["src-tauri", "crates/connector", "crates/duckling-core", "crates/cli"]
+members = ["src-tauri", "crates/connector", "crates/duckling-core", "crates/cli", "crates/duckling-gpui"]
+default-members = ["src-tauri", "crates/connector", "crates/duckling-core", "crates/cli"]
 resolver = "2"

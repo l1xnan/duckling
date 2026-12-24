@@ -4,7 +4,7 @@ This file is the source of truth for **how to change this repo**. Prefer matchin
 
 ## Project snapshot
 
-Duckling is a **Tauri 2** desktop app for browsing files/databases and running SQL.
+Duckling ships as a **Tauri 2** desktop app for browsing files/databases and running SQL. The repo also contains an experimental **gpui-kit** native shell. The two UIs coexist; each shell owns its own tree.
 
 | Layer | Stack |
 |-------|--------|
@@ -14,7 +14,23 @@ Duckling is a **Tauri 2** desktop app for browsing files/databases and running S
 | i18n | **Lingui** (`en` source, `zh-CN`) |
 | Editor / grid | Monaco, VisActor VTable |
 | Backend | Rust workspace: `src-tauri` (Tauri commands) + `crates/duckling-core` (shared query/session/secrets/files) + `crates/connector` (DB dialects) + `crates/cli` (shared by the `duckling` GUI/CLI/MCP binary) |
+| Native shell | `crates/duckling-gpui` (`duckling-gpui`) — see [`crates/duckling-gpui/AGENTS.md`](crates/duckling-gpui/AGENTS.md) |
 | Package manager | **pnpm only** (`pnpm-lock.yaml`) |
+
+### Ownership — keep the two shells apart
+
+| Change | Edit only |
+|--------|-----------|
+| Tauri / React UI, stores, Tauri commands | `src/`, `src-tauri/`, `tests/` |
+| gpui-kit native UI | `crates/duckling-gpui/` |
+| Shared query, secrets, files, dialects | `crates/duckling-core/`, `crates/connector/` |
+| Product docs | `website/docs/{en,zh}/` — Tauri features stay on feature pages; native shell stays on `development/gpui.mdx` |
+
+- Do not put GPUI code, locales, or assets in `src/` or `src-tauri/`.
+- Do not put Tauri / React code in `crates/duckling-gpui/`.
+- Do not put shell-specific app IDs, windowing, or UI state in `duckling-core`.
+- Tauri data dir: `com.duckling.dev`. GPUI data dir: `com.duckling.gpui`. Keyring services are also separate.
+- Tauri / shared crates build into `target/`. The native shell builds into `target-gpui/` so a running GPUI process does not lock Tauri artifacts.
 
 ## Commands (always use these)
 
@@ -39,6 +55,8 @@ cargo check --manifest-path src-tauri/Cargo.toml
 cargo test -p connector   # when changing connector
 cargo test -p duckling-core # shared backend
 cargo test -p duckling-cli # CLI / MCP
+cargo check -p duckling-gpui --target-dir target-gpui # when changing the native shell
+cargo test -p duckling-gpui --target-dir target-gpui  # native shell unit / UI tests
 ```
 
 After non-trivial TS changes: run **`pnpm lint`** and relevant **`pnpm test`**.  
@@ -144,18 +162,21 @@ src-tauri/src/cmd/    # Tauri commands (thin wrappers over duckling-core)
 crates/duckling-core/ # Shared backend: query/session, secrets, files, SQL templates
 crates/connector/     # Rust DB connectors
 crates/cli/           # CLI/MCP implementation used by `duckling`
+crates/duckling-gpui/ # Experimental gpui-kit native shell
 tests/                # Vitest suite
 ```
 
 - New Tauri commands: implement shared logic in `duckling-core` when it is not Tauri-specific, wrap it in `src-tauri`, register in `main.rs`, and expose thin wrappers in `src/api.ts`.
 - Keep IPC DTOs serializable and free of secrets unless going through `secret_store`.
 - `src-tauri` keeps window, updater, `cli_path`, diagnostics, and `#[tauri::command]` wrappers. Query, session, secrets, scratch, and SQL templates live in `duckling-core`.
+- Native UI work stays in `crates/duckling-gpui/`. Shared backend work stays in `crates/duckling-core/` or `crates/connector/`.
 
 ## Rust conventions
 
-- Workspace members: `src-tauri`, `crates/connector`, `crates/duckling-core`, `crates/cli`.
+- Workspace members: `src-tauri`, `crates/connector`, `crates/duckling-core`, `crates/cli`, `crates/duckling-gpui`.
 - Prefer small, tested pure functions in `connector` for dialect SQL/behavior.
 - `duckling-core` owns connection sessions, editor `schema` wrapping, Path-based secrets/scratch, and SQL templates.
+- Keep `src-tauri` as a thin Tauri wrapper. Keep `duckling-gpui` as a thin native wrapper. Put reusable backend logic in `duckling-core`.
 - Log with existing `log` macros; do not print secrets.
 - Sanitize filenames/ids before writing under app data (see scratch / vault helpers).
 
@@ -200,6 +221,8 @@ Rules:
 - Do not add large dependencies for one-liners already covered by `radash` / `es-toolkit` / stdlib.
 - Do not commit generated Lingui `.mjs` or `target/` / `dist/` / `.env`.
 - Do not ship a user-facing feature or behavior change without updating **both** `website/docs/en/` and `website/docs/zh/`.
+- Do not mix Tauri and gpui-kit UI changes in the same files. Cross-shell work goes through `duckling-core` / `connector` only.
+- Do not commit `dist-gpui/`, native screenshots, or packaged `duckling-gpui` binaries.
 
 ## Quick checklist before finishing a task
 

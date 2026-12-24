@@ -5,7 +5,7 @@ description: 仓库布局、Rust 工作区以及持久化与密钥处理方式�
 
 # 架构
 
-Duckling 是一款 **Tauri 2** 桌面应用：Rust 后端（`src-tauri`）基于共享的 `duckling-core` crate，`connector` crate 负责数据库方言，前端为 React + TypeScript。
+Duckling 以 **Tauri 2** 桌面应用发布：前端为 React + TypeScript，Tauri 命令位于 `src-tauri`，共享后端位于 `duckling-core`，`connector` crate 负责数据库方言。实验性 gpui-kit 外壳位于 `crates/duckling-gpui`，并调用同一套后端 crate。
 
 ## 仓库布局
 
@@ -22,6 +22,7 @@ src-tauri/            # Tauri 命令（src/cmd）、capabilities
 crates/duckling-core/ # 共享后端：查询/会话、密钥、文件、SQL 模板
 crates/connector/     # Rust 数据库连接器（dialect/、preview/）
 crates/cli/           # duckling 二进制使用的 CLI/MCP 实现
+crates/duckling-gpui/ # 实验性 gpui-kit 原生外壳
 tests/                # Vitest 测试套件
 website/              # 本 Rspress 文档站点（工作区包）
 ```
@@ -30,10 +31,13 @@ website/              # 本 Rspress 文档站点（工作区包）
 - 保持 IPC DTO 可序列化且不含密钥，除非经由 `secret_store`。
 - `duckling-core` 负责查询/会话执行（含编辑器 `schema`）、基于路径的密钥与草稿文件，以及 SQL 模板。`src-tauri` 保留窗口、更新、`cli_path` 和命令封装。
 - `connector` 以小型、经过测试的纯函数实现方言 SQL/行为。
+- Tauri 界面改动留在 `src/` 与 `src-tauri/`。原生界面改动留在 `crates/duckling-gpui/`。共享后端改动留在 `crates/duckling-core/` 与 `crates/connector/`。
+- Tauri 与共享 crate 构建到 `target/`。原生外壳构建到 `target-gpui/`。
+- 原生外壳说明见 [gpui-kit 实验界面](/development/gpui)。
 
 ## 持久化与密钥
 
-持久化应用数据位于 Tauri 应用数据目录（Windows：`%APPDATA%\com.duckling.dev\`）。
+Tauri 持久化应用数据位于 Tauri 应用数据目录（Windows：`%APPDATA%\com.duckling.dev\`）。实验性原生外壳使用 `%APPDATA%\com.duckling.gpui\` 以及独立的密钥环服务。
 
 | 数据                         | 机制                                       |
 | ---------------------------- | ------------------------------------------ |
