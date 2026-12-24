@@ -1,6 +1,6 @@
 ---
 title: SQL Editor
-description: Monaco-based editor with clause-aware autocomplete, run, format, EXPLAIN, bookmarks, and statement split.
+description: Monaco-based editor with clause-aware autocomplete, run, format, EXPLAIN, bookmarks, statement split, and session database/schema pickers.
 ---
 
 # SQL Editor
@@ -25,6 +25,10 @@ Selecting a SQL fragment (more than one identifier) still runs the selection as-
 ## Statement split
 
 An optional **per-statement split mode** (toolbar toggle, default **off**) runs and highlights only the statement at the cursor. When split is on, a semicolon lexer combined with tree-sitter locates `statement` nodes, and complex SQL that tree-sitter truncates safely falls back to the lexer result. See the [Statement Split](/features/statement-split/) guide for details.
+
+## Session database and schema
+
+The right side of the editor toolbar shows the current connection. Next to it, Duckling shows the **active database** and, when the dialect has a schema layer (PostgreSQL, CockroachDB, DuckDB), the **active schema**. Open either menu to switch. The choice is stored on that editor tab and applies to later runs, EXPLAIN, export, and autocomplete. MySQL, MariaDB, TiDB, and ClickHouse use the database as the namespace, so only the database menu appears.
 
 ## Toolbar helpers
 

@@ -1,6 +1,6 @@
 ---
 title: SQL 编辑器
-description: 基于 Monaco 的编辑器，具备按子句补全、运行、格式化、EXPLAIN、书签与语句分割。
+description: 基于 Monaco 的编辑器，具备按子句补全、运行、格式化、EXPLAIN、书签、语句分割，以及会话数据库与 schema 切换。
 ---
 
 # SQL 编辑器
@@ -25,6 +25,10 @@ description: 基于 Monaco 的编辑器，具备按子句补全、运行、格�
 ## 语句分割
 
 可选的**按语句分割**模式（工具栏开关，默认**关闭**）仅运行并高亮光标所在的语句。开启后，由分号 lexer 与 tree-sitter 共同定位 `statement` 节点，tree-sitter 截断复杂 SQL 时安全回退到 lexer 结果。详见[语句分割](/features/statement-split/)指南。
+
+## 会话数据库与 Schema
+
+编辑器工具栏右侧显示当前连接。旁边会显示**当前数据库**；若方言有独立 schema 层（PostgreSQL、CockroachDB、DuckDB），还会显示**当前 schema**。打开对应菜单即可切换。选择会记在该编辑器标签上，并作用于之后的运行、EXPLAIN、导出和自动补全。MySQL、MariaDB、TiDB 和 ClickHouse 以数据库作为命名空间，因此只出现数据库菜单。
 
 ## 工具栏辅助
 

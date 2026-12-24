@@ -111,6 +111,22 @@ pub fn get_ast_dialect(dialect: &str) -> Box<dyn sqlparser::dialect::Dialect> {
   connector::dialect::ast::convert_dialect(dialect)
 }
 
+fn editor_session(
+  payload: &DialectPayload,
+  schema: Option<String>,
+) -> connector::EditorSessionNs {
+  connector::EditorSessionNs {
+    database: payload
+      .database
+      .as_ref()
+      .map(|s| s.trim().to_string())
+      .filter(|s| !s.is_empty()),
+    schema: schema
+      .map(|s| s.trim().to_string())
+      .filter(|s| !s.is_empty()),
+  }
+}
+
 async fn resolve_connection(
   registry: &ConnectionRegistry,
   sessions: &SessionManager,
@@ -240,6 +256,7 @@ pub async fn query(
   limit: usize,
   offset: usize,
   dialect: DialectPayload,
+  schema: Option<String>,
   #[allow(non_snake_case)]
   requestId: Option<String>,
 ) -> Result<ArrowResponse, String> {
@@ -249,15 +266,20 @@ pub async fn query(
   } else {
     resolved.dialect.clone()
   };
+  let session = editor_session(&resolved, schema);
   let d = resolve_connection(&registry, &sessions, resolved).await?;
   let start = Instant::now();
-  let res = if let Some(ref rid) = requestId.filter(|s| !s.trim().is_empty()) {
-    let (_guard, token) = InflightGuard::register(&inflight, rid)?;
-    // Race the dialect query against cancel (cooperative; best-effort for sync drivers).
-    connector::cancel::with_cancel(Some(&token), d.query(&sql, limit, offset)).await
-  } else {
-    d.query(&sql, limit, offset).await
-  };
+  let res = connector::with_editor_session(session, async {
+    if let Some(ref rid) = requestId.filter(|s| !s.trim().is_empty()) {
+      let (_guard, token) = InflightGuard::register(&inflight, rid)
+        .map_err(|e| anyhow::anyhow!(e))?;
+      // Race the dialect query against cancel (cooperative; best-effort for sync drivers).
+      connector::cancel::with_cancel(Some(&token), d.query(&sql, limit, offset)).await
+    } else {
+      d.query(&sql, limit, offset).await
+    }
+  })
+  .await;
   let duration = start.elapsed().as_millis();
   Ok(ArrowResponse::from_raw_data_with_dialect(
     res,
@@ -276,6 +298,7 @@ pub async fn paging_query(
   limit: usize,
   offset: usize,
   dialect: DialectPayload,
+  schema: Option<String>,
   #[allow(non_snake_case)]
   requestId: Option<String>,
 ) -> Result<ArrowResponse, String> {
@@ -285,18 +308,23 @@ pub async fn paging_query(
   } else {
     resolved.dialect.clone()
   };
+  let session = editor_session(&resolved, schema);
   let d = resolve_connection(&registry, &sessions, resolved).await?;
   let start = Instant::now();
-  let res = if let Some(ref rid) = requestId.filter(|s| !s.trim().is_empty()) {
-    let (_guard, token) = InflightGuard::register(&inflight, rid)?;
-    connector::cancel::with_cancel(
-      Some(&token),
-      d.paging_query(&sql, Some(limit), Some(offset)),
-    )
-    .await
-  } else {
-    d.paging_query(&sql, Some(limit), Some(offset)).await
-  };
+  let res = connector::with_editor_session(session, async {
+    if let Some(ref rid) = requestId.filter(|s| !s.trim().is_empty()) {
+      let (_guard, token) = InflightGuard::register(&inflight, rid)
+        .map_err(|e| anyhow::anyhow!(e))?;
+      connector::cancel::with_cancel(
+        Some(&token),
+        d.paging_query(&sql, Some(limit), Some(offset)),
+      )
+      .await
+    } else {
+      d.paging_query(&sql, Some(limit), Some(offset)).await
+    }
+  })
+  .await;
   let duration = start.elapsed().as_millis();
   Ok(ArrowResponse::from_raw_data_with_dialect(
     res,
@@ -387,27 +415,33 @@ pub async fn export(
   format: Option<String>,
   options: Option<connector::utils::ExportOptions>,
   dialect: DialectPayload,
+  schema: Option<String>,
   #[allow(non_snake_case)]
   requestId: Option<String>,
 ) -> Result<(), String> {
-  let d = resolve_connection(&registry, &sessions, dialect).await?;
+  let resolved = connection_registry::resolve_payload(&registry, dialect)?;
+  let session = editor_session(&resolved, schema);
+  let d = resolve_connection(&registry, &sessions, resolved).await?;
   let format = if let Some(format) = format {
     format
   } else {
     file.split('.').next_back().unwrap_or("csv").to_string()
   };
   let options = options.unwrap_or_default();
-  if let Some(ref rid) = requestId.filter(|s| !s.trim().is_empty()) {
-    let (_guard, token) = InflightGuard::register(&inflight, rid)?;
-    d.export(&sql, &file, &format, &options, Some(&token))
-      .await
-      .map_err(|e| e.to_string())?;
-  } else {
-    d.export(&sql, &file, &format, &options, None)
-      .await
-      .map_err(|e| e.to_string())?;
-  }
-  Ok(())
+  connector::with_editor_session(session, async {
+    if let Some(ref rid) = requestId.filter(|s| !s.trim().is_empty()) {
+      let (_guard, token) = InflightGuard::register(&inflight, rid)?;
+      d.export(&sql, &file, &format, &options, Some(&token))
+        .await
+        .map_err(|e| e.to_string())?;
+    } else {
+      d.export(&sql, &file, &format, &options, None)
+        .await
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+  })
+  .await
 }
 
 #[tauri::command]

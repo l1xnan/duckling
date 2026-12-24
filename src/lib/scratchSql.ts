@@ -144,6 +144,7 @@ export async function flushWriteScratch(id: string): Promise<void> {
 export type CreateScratchOptions = {
   dbId: string;
   displayName: string;
+  database?: string;
   schema?: string;
   tableId?: string;
   /** Initial SQL body (written to disk). */
@@ -167,6 +168,7 @@ export async function createScratchEditor(
     displayName: options.displayName,
     type: 'editor',
     path,
+    database: options.database,
     schema: options.schema,
     tableId: options.tableId,
   };

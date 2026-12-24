@@ -38,7 +38,7 @@ msgstr "{0} group(s)"
 
 #. placeholder {0}: filtered.length
 #. placeholder {1}: items.length
-#: src/pages/sidebar/History.tsx:291
+#: src/pages/sidebar/History.tsx:296
 msgid "{0} of {1} runs"
 msgstr "{0} of {1} runs"
 
@@ -48,12 +48,12 @@ msgid "{0} requires a numeric field"
 msgstr "{0} requires a numeric field"
 
 #. placeholder {0}: item.total
-#: src/pages/sidebar/History.tsx:67
+#: src/pages/sidebar/History.tsx:68
 msgid "{0} rows"
 msgstr "{0} rows"
 
 #. placeholder {0}: items.length
-#: src/pages/sidebar/History.tsx:292
+#: src/pages/sidebar/History.tsx:297
 msgid "{0} run(s)"
 msgstr "{0} run(s)"
 
@@ -171,7 +171,7 @@ msgstr "Apply"
 msgid "Apply filter to WHERE"
 msgstr "Apply filter to WHERE"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:329
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:333
 msgid "Are you absolutely sure?"
 msgstr "Are you absolutely sure?"
 
@@ -199,11 +199,11 @@ msgstr "Before operator"
 msgid "Bookmark"
 msgstr "Bookmark"
 
-#: src/pages/editor/EditorToolbar.tsx:193
+#: src/pages/editor/EditorToolbar.tsx:200
 msgid "Bookmark SQL"
 msgstr "Bookmark SQL"
 
-#: src/pages/editor/index.tsx:380
+#: src/pages/editor/index.tsx:386
 msgid "Bookmarked"
 msgstr "Bookmarked"
 
@@ -242,7 +242,7 @@ msgstr "Calls the external <0>sqlfmt</0> binary via Tauri."
 #: src/pages/settings/AppSetting.tsx:1833
 #: src/pages/settings/EditorForm.tsx:289
 #: src/pages/settings/SshProfilesForm.tsx:537
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:339
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:343
 #: src/pages/sidebar/dialog/ConfigDialog.tsx:150
 #: src/pages/sidebar/dialog/ConnectionTransferDialog.tsx:282
 #: src/pages/sidebar/dialog/DatabaseDialog.tsx:1273
@@ -332,7 +332,7 @@ msgstr "Clear"
 msgid "Clear all"
 msgstr "Clear all"
 
-#: src/pages/sidebar/History.tsx:260
+#: src/pages/sidebar/History.tsx:265
 msgid "Clear all history"
 msgstr "Clear all history"
 
@@ -349,7 +349,7 @@ msgstr "Clear log"
 msgid "Clear pinned"
 msgstr "Clear pinned"
 
-#: src/pages/sidebar/History.tsx:283
+#: src/pages/sidebar/History.tsx:288
 msgid "Clear search"
 msgstr "Clear search"
 
@@ -472,7 +472,7 @@ msgid "Configure dimensions and measures, then run"
 msgstr "Configure dimensions and measures, then run"
 
 #. placeholder {0}: node.path
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:332
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:336
 msgid "Confirm deletion of table: <0>{0}</0>"
 msgstr "Confirm deletion of table: <0>{0}</0>"
 
@@ -521,9 +521,9 @@ msgstr "Copied"
 #: src/components/PageTabs.tsx:199
 #: src/components/tables/CanvasTable.tsx:122
 #: src/components/tables/TanStackDataTable.tsx:791
-#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:98
+#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:110
 #: src/pages/sidebar/context-menu/SchemaContextMenu.tsx:55
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:309
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:313
 msgid "Copy"
 msgstr "Copy"
 
@@ -617,7 +617,7 @@ msgstr "Cross"
 msgid "CSV / TSV options"
 msgstr "CSV / TSV options"
 
-#: src/pages/editor/index.tsx:516
+#: src/pages/editor/index.tsx:522
 msgid "CTE {cteName}"
 msgstr "CTE {cteName}"
 
@@ -669,6 +669,7 @@ msgstr "Data Folder"
 msgid "Data type case"
 msgstr "Data type case"
 
+#: src/pages/editor/EditorToolbar.tsx:230
 #: src/pages/sidebar/aside.tsx:183
 #: src/pages/sidebar/dialog/DatabaseDialog.tsx:391
 msgid "Database"
@@ -714,8 +715,8 @@ msgstr "Default: {defaultPerPage}"
 
 #: src/components/PageTabs.tsx:256
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:153
-#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:101
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:305
+#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:113
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:309
 #: src/pages/sidebar/SqlCode.tsx:666
 msgid "Delete"
 msgstr "Delete"
@@ -748,7 +749,7 @@ msgstr "Delimiter"
 msgid "Dense operators"
 msgstr "Dense operators"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:257
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:261
 msgid "Describe table"
 msgstr "Describe table"
 
@@ -850,13 +851,13 @@ msgstr "elapsed time: {0}"
 msgid "elapsed: {elapsed}ms"
 msgstr "elapsed: {elapsed}ms"
 
-#: src/pages/editor/index.tsx:367
-#: src/pages/editor/index.tsx:387
-#: src/pages/editor/index.tsx:449
-#: src/pages/editor/index.tsx:597
-#: src/pages/editor/index.tsx:652
-#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:48
-#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:67
+#: src/pages/editor/index.tsx:373
+#: src/pages/editor/index.tsx:393
+#: src/pages/editor/index.tsx:455
+#: src/pages/editor/index.tsx:608
+#: src/pages/editor/index.tsx:663
+#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:50
+#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:74
 msgid "Empty SQL"
 msgstr "Empty SQL"
 
@@ -897,7 +898,7 @@ msgstr "Expand all"
 msgid "Expand All"
 msgstr "Expand All"
 
-#: src/pages/editor/EditorToolbar.tsx:175
+#: src/pages/editor/EditorToolbar.tsx:182
 msgid "EXPLAIN"
 msgstr "EXPLAIN"
 
@@ -1104,7 +1105,7 @@ msgid "Format document"
 msgstr "Format document"
 
 #. placeholder {0}: formatHotkey(getHotkey('editor.format'))
-#: src/pages/editor/EditorToolbar.tsx:159
+#: src/pages/editor/EditorToolbar.tsx:166
 msgid "Format document ({0})"
 msgstr "Format document ({0})"
 
@@ -1121,7 +1122,7 @@ msgid "Format Selection"
 msgstr "Format Selection"
 
 #. placeholder {0}: formatHotkey(getHotkey('editor.formatSelection'))
-#: src/pages/editor/EditorToolbar.tsx:166
+#: src/pages/editor/EditorToolbar.tsx:173
 msgid "Format selection ({0})"
 msgstr "Format selection ({0})"
 
@@ -1208,7 +1209,7 @@ msgid "High column cardinality may produce a very wide pivot: {parts}. Results a
 msgstr "High column cardinality may produce a very wide pivot: {parts}. Results are capped at {cap} groups."
 
 #: src/pages/sidebar/aside.tsx:186
-#: src/pages/sidebar/History.tsx:254
+#: src/pages/sidebar/History.tsx:259
 msgid "History"
 msgstr "History"
 
@@ -1278,11 +1279,11 @@ msgstr "Indent with tabs instead of spaces"
 msgid "Input"
 msgstr "Input"
 
-#: src/pages/editor/EditorToolbar.tsx:184
+#: src/pages/editor/EditorToolbar.tsx:191
 msgid "Insert @vars template"
 msgstr "Insert @vars template"
 
-#: src/pages/editor/index.tsx:473
+#: src/pages/editor/index.tsx:479
 msgid "Inserted @vars template"
 msgstr "Inserted @vars template"
 
@@ -1374,7 +1375,7 @@ msgstr "Light theme"
 msgid "LIKE"
 msgstr "LIKE"
 
-#: src/pages/editor/EditorToolbar.tsx:137
+#: src/pages/editor/EditorToolbar.tsx:144
 msgid "limit 500"
 msgstr "limit 500"
 
@@ -1595,7 +1596,7 @@ msgstr "No databases available. Click refresh to fetch."
 msgid "No matching fonts"
 msgstr "No matching fonts"
 
-#: src/pages/sidebar/History.tsx:298
+#: src/pages/sidebar/History.tsx:303
 msgid "No matching history"
 msgstr "No matching history"
 
@@ -1607,7 +1608,7 @@ msgstr "No notifications yet"
 msgid "No pivot SQL yet. Run the pivot first."
 msgstr "No pivot SQL yet. Run the pivot first."
 
-#: src/pages/sidebar/History.tsx:298
+#: src/pages/sidebar/History.tsx:303
 msgid "No query history yet"
 msgstr "No query history yet"
 
@@ -1654,7 +1655,7 @@ msgstr "No SSH profiles yet."
 msgid "No tabs in this pane"
 msgstr "No tabs in this pane"
 
-#: src/pages/editor/index.tsx:455
+#: src/pages/editor/index.tsx:461
 msgid "No template variables found"
 msgstr "No template variables found"
 
@@ -1676,7 +1677,7 @@ msgstr "Not equals"
 msgid "NOT LIKE"
 msgstr "NOT LIKE"
 
-#: src/pages/editor/EditorToolbar.tsx:137
+#: src/pages/editor/EditorToolbar.tsx:144
 msgid "not limit"
 msgstr "not limit"
 
@@ -1753,11 +1754,11 @@ msgstr "Open developer debugging page"
 msgid "Open folder"
 msgstr "Open folder"
 
-#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:92
+#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:104
 msgid "Open in editor"
 msgstr "Open in editor"
 
-#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:95
+#: src/pages/sidebar/context-menu/HistoryContextMenu.tsx:107
 msgid "Open in new editor"
 msgstr "Open in new editor"
 
@@ -1771,7 +1772,7 @@ msgid "Open in tab"
 msgstr "Open in tab"
 
 #: src/components/PageTabs.tsx:245
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:286
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:290
 msgid "Open Path"
 msgstr "Open Path"
 
@@ -1837,7 +1838,7 @@ msgstr "Path"
 msgid "PATH entry"
 msgstr "PATH entry"
 
-#: src/pages/sidebar/History.tsx:115
+#: src/pages/sidebar/History.tsx:116
 msgid "pending"
 msgstr "pending"
 
@@ -2019,7 +2020,7 @@ msgstr "Reference: <0>Shiki TextMate Grammar & Theme Playground</0>."
 #: src/pages/settings/CliMcpPanel.tsx:213
 #: src/pages/settings/DiagnosticsPanel.tsx:197
 #: src/pages/sidebar/context-menu/ConnectionContextMenu.tsx:129
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:314
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:318
 msgid "Refresh"
 msgstr "Refresh"
 
@@ -2097,7 +2098,7 @@ msgstr "Resolved command"
 msgid "Restore"
 msgstr "Restore"
 
-#: src/pages/editor/index.tsx:518
+#: src/pages/editor/index.tsx:524
 msgid "Result · {label}"
 msgstr "Result · {label}"
 
@@ -2109,7 +2110,7 @@ msgstr "Result rows"
 msgid "Result tabs"
 msgstr "Result tabs"
 
-#: src/pages/editor/index.tsx:519
+#: src/pages/editor/index.tsx:525
 msgid "Result{baseCount}"
 msgstr "Result{baseCount}"
 
@@ -2159,22 +2160,22 @@ msgid "Run"
 msgstr "Run"
 
 #. placeholder {0}: formatHotkey(getHotkey('editor.run'))
-#: src/pages/editor/EditorToolbar.tsx:106
+#: src/pages/editor/EditorToolbar.tsx:113
 msgid "Run ({0})"
 msgstr "Run ({0})"
 
 #. placeholder {0}: formatHotkey(getHotkey('editor.run'))
-#: src/pages/editor/EditorToolbar.tsx:105
+#: src/pages/editor/EditorToolbar.tsx:112
 msgid "Run CTE {runCteName} ({0})"
 msgstr "Run CTE {runCteName} ({0})"
 
 #. placeholder {0}: formatHotkey(getHotkey('editor.runNewTab'))
-#: src/pages/editor/EditorToolbar.tsx:122
+#: src/pages/editor/EditorToolbar.tsx:129
 msgid "Run CTE {runCteName} in new tab ({0})"
 msgstr "Run CTE {runCteName} in new tab ({0})"
 
 #. placeholder {0}: formatHotkey(getHotkey('editor.runNewTab'))
-#: src/pages/editor/EditorToolbar.tsx:123
+#: src/pages/editor/EditorToolbar.tsx:130
 msgid "Run in new tab ({0})"
 msgstr "Run in new tab ({0})"
 
@@ -2190,7 +2191,7 @@ msgstr "Run SQL in new tab"
 msgid "Run with variables"
 msgstr "Run with variables"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:260
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:264
 msgid "Sample 100 rows"
 msgstr "Sample 100 rows"
 
@@ -2211,7 +2212,7 @@ msgid "Save"
 msgstr "Save"
 
 #. placeholder {0}: formatHotkey(getHotkey('editor.save'))
-#: src/pages/editor/EditorToolbar.tsx:204
+#: src/pages/editor/EditorToolbar.tsx:211
 msgid "Save ({0})"
 msgstr "Save ({0})"
 
@@ -2227,14 +2228,18 @@ msgstr "Save SQL file"
 msgid "Save values as @vars comment above SQL"
 msgstr "Save values as @vars comment above SQL"
 
-#: src/pages/editor/EditorToolbar.tsx:205
-#: src/pages/editor/index.tsx:247
+#: src/pages/editor/EditorToolbar.tsx:212
+#: src/pages/editor/index.tsx:253
 msgid "Saved"
 msgstr "Saved"
 
+#: src/pages/editor/EditorToolbar.tsx:238
+msgid "Schema"
+msgstr "Schema"
+
 #: src/components/custom/search.tsx:50
 #: src/components/PageTabs.tsx:649
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:283
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:287
 msgid "Search"
 msgstr "Search"
 
@@ -2260,7 +2265,7 @@ msgstr "Search file contents"
 msgid "Search file names only"
 msgstr "Search file names only"
 
-#: src/pages/sidebar/History.tsx:275
+#: src/pages/sidebar/History.tsx:280
 msgid "Search history…"
 msgstr "Search history…"
 
@@ -2349,7 +2354,7 @@ msgstr "Select SQL formatter"
 msgid "Selection"
 msgstr "Selection"
 
-#: src/pages/editor/EditorToolbar.tsx:261
+#: src/pages/editor/EditorToolbar.tsx:325
 msgid "Session"
 msgstr "Session"
 
@@ -2386,13 +2391,13 @@ msgstr "Shortcut updated"
 msgid "Shortcuts restored to defaults"
 msgstr "Shortcuts restored to defaults"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:276
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:295
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:280
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:299
 msgid "Show *.csv"
 msgstr "Show *.csv"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:273
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:292
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:277
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:296
 msgid "Show *.parquet"
 msgstr "Show *.parquet"
 
@@ -2410,7 +2415,7 @@ msgid "Show as"
 msgstr "Show as"
 
 #: src/components/PageTabs.tsx:659
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:254
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:258
 msgid "Show columns"
 msgstr "Show columns"
 
@@ -2420,7 +2425,7 @@ msgid "Show Database"
 msgstr "Show Database"
 
 #: src/components/PageTabs.tsx:656
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:265
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:269
 msgid "Show file list"
 msgstr "Show file list"
 
@@ -2441,7 +2446,7 @@ msgstr "Show schema"
 msgid "Show SQL"
 msgstr "Show SQL"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:248
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:252
 msgid "Show table"
 msgstr "Show table"
 
@@ -2643,11 +2648,11 @@ msgstr "Standard"
 msgid "Statement run icons"
 msgstr "Statement run icons"
 
-#: src/pages/editor/EditorToolbar.tsx:149
+#: src/pages/editor/EditorToolbar.tsx:156
 msgid "Statement split: current statement"
 msgstr "Statement split: current statement"
 
-#: src/pages/editor/EditorToolbar.tsx:150
+#: src/pages/editor/EditorToolbar.tsx:157
 msgid "Statement split: entire buffer"
 msgstr "Statement split: entire buffer"
 
@@ -2744,7 +2749,7 @@ msgid "This will permanently delete temporary SQL \"{pendingDisplayName}\". This
 msgstr "This will permanently delete temporary SQL \"{pendingDisplayName}\". This action cannot be undone."
 
 #. placeholder {0}: statements.length
-#: src/pages/editor/index.tsx:664
+#: src/pages/editor/index.tsx:675
 msgid "This will run {0} queries. Continue?"
 msgstr "This will run {0} queries. Continue?"
 
@@ -2771,7 +2776,7 @@ msgid "Token"
 msgstr "Token"
 
 #. placeholder {0}: statements.length
-#: src/pages/editor/index.tsx:658
+#: src/pages/editor/index.tsx:669
 msgid "Too many combinations ({0}); limit is {limit}"
 msgstr "Too many combinations ({0}); limit is {limit}"
 
@@ -2821,11 +2826,11 @@ msgstr "Uncheck to export NDJSON (one object per line)."
 msgid "Uncompressed"
 msgstr "Uncompressed"
 
-#: src/pages/editor/EditorToolbar.tsx:240
+#: src/pages/editor/EditorToolbar.tsx:304
 msgid "unknown"
 msgstr "unknown"
 
-#: src/pages/sidebar/History.tsx:147
+#: src/pages/sidebar/History.tsx:148
 msgid "Unknown"
 msgstr "Unknown"
 
@@ -2849,7 +2854,7 @@ msgstr "Update failed: {message}"
 msgid "Update source"
 msgstr "Update source"
 
-#: src/pages/editor/index.tsx:472
+#: src/pages/editor/index.tsx:478
 msgid "Updated @vars template"
 msgstr "Updated @vars template"
 
@@ -2944,6 +2949,6 @@ msgstr "Write as JSON array"
 msgid "WV"
 msgstr "WV"
 
-#: src/pages/sidebar/context-menu/TableContextMenu.tsx:344
+#: src/pages/sidebar/context-menu/TableContextMenu.tsx:348
 msgid "Yes"
 msgstr "Yes"

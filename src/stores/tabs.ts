@@ -20,6 +20,7 @@ import {
 
 import { isQueryErrorCode } from '@/lib/capabilities';
 import { connectionRef, type DialectRef } from '@/lib/connectionRef';
+import { querySchemaForDialect } from '@/lib/editorSessionContext';
 import type { EditorViewStateSnapshot } from '@/lib/editorViewState';
 import {
   joinComputedSelectList,
@@ -75,6 +76,7 @@ export type {
 export type QueryParamType = {
   dbId: string;
   tableId: string;
+  database?: string;
   schema?: string;
   tableName?: string;
   type?: string;
@@ -127,6 +129,7 @@ export type QueryContextType = QueryParamType & {
 export type EditorContextType = {
   id: string;
   dbId: string;
+  database?: string;
   schema?: string;
   tableId?: string;
   type: string;
@@ -560,9 +563,15 @@ export async function getParams(
   };
 
   if (stmt) {
+    const database = ctx.database?.trim();
+    if (database && ctx.type != 'file') {
+      dialect = connectionRef(dbId, { database });
+    }
+    const schema = querySchemaForDialect(db?.dialect, ctx.schema);
     return {
       dialect,
       sql: stmt,
+      ...(schema ? { schema } : {}),
       ...param,
     };
   }

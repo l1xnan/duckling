@@ -1,5 +1,5 @@
+use crate::utils::{build_tree, get_file_name, Table, Title, TreeNode};
 use crate::utils::{FunctionMeta, Metadata, RawArrowData};
-use crate::utils::{Table, Title, TreeNode, build_tree, get_file_name};
 use arrow::array::RecordBatch;
 use arrow::datatypes::DataType;
 use arrow::datatypes::FieldRef;
@@ -9,7 +9,7 @@ use std::ffi::{CStr, CString};
 use std::fmt;
 use std::os::raw::c_char;
 use std::ptr;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// DuckDB opens database files with an exclusive OS lock, so opening the same
 /// file twice (even in one process) fails. All file connections go through one
@@ -82,8 +82,35 @@ pub struct DuckDbSyncConnection {
   pub cwd: Option<String>,
 }
 
+fn file_instance_pins() -> &'static Mutex<HashMap<String, DuckDbSyncConnection>> {
+  static PINS: OnceLock<Mutex<HashMap<String, DuckDbSyncConnection>>> = OnceLock::new();
+  PINS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Keep one SQL session open per file so ATTACH and USE survive across queries.
+fn pin_file_instance(path: &str, cwd: Option<String>) {
+  if path.is_empty() || path == ":memory:" {
+    return;
+  }
+  let Ok(mut pins) = file_instance_pins().lock() else {
+    return;
+  };
+  if pins.contains_key(path) {
+    return;
+  }
+  if let Ok(conn) = DuckDbSyncConnection::open_session(Some(path.to_string()), cwd) {
+    pins.insert(path.to_string(), conn);
+  }
+}
+
 impl DuckDbSyncConnection {
   pub(crate) fn new(path: Option<String>, cwd: Option<String>) -> duckdb::Result<Self> {
+    let conn = Self::open_session(path, cwd.clone())?;
+    pin_file_instance(&conn.path, cwd);
+    Ok(conn)
+  }
+
+  fn open_session(path: Option<String>, cwd: Option<String>) -> duckdb::Result<Self> {
     let path = path.unwrap_or(":memory:".to_string());
     let (inner, db) = if path.is_empty() || path == ":memory:" {
       (duckdb::Connection::open_in_memory()?, None)

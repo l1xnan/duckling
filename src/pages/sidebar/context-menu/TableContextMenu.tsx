@@ -23,6 +23,7 @@ import {
 import { formatHotkey, getHotkey } from '@/hotkeys';
 import { canDropTable, canFind, canMetadata } from '@/lib/capabilities';
 import { isBrowsablePathNode } from '@/lib/treeNode';
+import { sessionFromTablePath } from '@/lib/editorSessionContext';
 import { pgSchemaAndTable, quoteTableExpr } from '@/lib/sql/countByColumn';
 import { createScratchEditor } from '@/lib/scratchSql';
 import { buildSampleSql } from '@/lib/sql/sample';
@@ -186,8 +187,11 @@ export function TableContextMenu({
   };
 
   const openSqlInEditor = (sql: string, title: string) => {
+    const session = sessionFromTablePath(db.dialect, node.path);
     void createScratchEditor({
       dbId: db.id,
+      database: session.database,
+      schema: session.schema,
       tableId: node.path,
       displayName: title,
       content: sql,

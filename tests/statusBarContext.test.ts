@@ -138,4 +138,36 @@ describe('statusBarContext', () => {
   it('buildStatusBarLeft empty without connection', () => {
     expect(buildStatusBarLeft(undefined, undefined).segments).toEqual([]);
   });
+
+  it('editor tabs show the active database and schema', () => {
+    const left = buildStatusBarLeft(
+      {
+        id: 't1',
+        dbId: 'c1',
+        type: 'editor',
+        displayName: 'e',
+        database: 'app',
+        schema: 'sales',
+      },
+      db({
+        id: 'c1',
+        dialect: 'postgres',
+        displayName: 'prod',
+        data: {
+          name: 'pg',
+          path: 'pg',
+          type: 'root',
+          children: [
+            {
+              name: 'app',
+              path: 'app',
+              type: 'database',
+              children: [{ name: 'sales', path: 'app.sales', type: 'schema' }],
+            },
+          ],
+        },
+      }),
+    );
+    expect(left.segments).toEqual(['prod', 'postgres', 'app', 'sales']);
+  });
 });

@@ -1,5 +1,6 @@
+import { resolveEditorSession } from '@/lib/editorSessionContext';
 import type { DBType, DialectConfig, DialectType } from '@/stores/dbList';
-import type { TabContextType } from '@/stores/tabs';
+import type { EditorContextType, TabContextType } from '@/stores/tabs';
 
 const FILE_LIKE_DIALECTS = new Set<DialectType>([
   'folder',
@@ -44,6 +45,15 @@ export function resolveStatusSchema(
   tab: TabContextType | undefined,
   connection: DBType | undefined,
 ): string | undefined {
+  if (tab?.type === 'editor') {
+    const session = resolveEditorSession(tab as EditorContextType, connection);
+    if (session.schema) {
+      return session.schema;
+    }
+    if (session.database) {
+      return session.database;
+    }
+  }
   if (tab && 'schema' in tab && typeof tab.schema === 'string') {
     const s = tab.schema.trim();
     if (s) {
@@ -137,9 +147,22 @@ export function buildStatusBarLeft(
     segments.push(dialect);
   }
 
+  const editorSession =
+    tab?.type === 'editor'
+      ? resolveEditorSession(tab as EditorContextType, connection)
+      : undefined;
+  const database = editorSession?.database;
+  if (
+    database &&
+    !segments.some((s) => s.toLowerCase() === database.toLowerCase())
+  ) {
+    segments.push(database);
+  }
+
   const schema = resolveStatusSchema(tab, connection);
   if (
     schema &&
+    schema !== database &&
     !segments.some((s) => s.toLowerCase() === schema.toLowerCase())
   ) {
     segments.push(schema);
@@ -156,7 +179,8 @@ export function buildStatusBarLeft(
   const titleParts = [
     connection?.displayName,
     dialect ? `dialect: ${dialect}` : undefined,
-    schema ? `schema: ${schema}` : undefined,
+    database ? `database: ${database}` : undefined,
+    schema && schema !== database ? `schema: ${schema}` : undefined,
     pathInfo ? pathInfo.full : undefined,
   ].filter(Boolean);
 

@@ -338,11 +338,14 @@ impl PostgresConnection {
     };
 
     let mut config = format!(
-      "host={host} port={port} user={} password={}",
-      self.username, self.password
+      "host={} port={} user={} password={}",
+      quote_conn_value(&host),
+      quote_conn_value(&port),
+      quote_conn_value(&self.username),
+      quote_conn_value(&self.password)
     );
     if !db.is_empty() {
-      config.push_str(&format!(" dbname={db}"));
+      config.push_str(&format!(" dbname={}", quote_conn_value(db)));
     }
     config
   }
@@ -487,6 +490,7 @@ impl PostgresConnection {
     cancel: Option<&crate::cancel::CancelToken>,
   ) -> anyhow::Result<usize> {
     let client = self.get_client(&self.database()).await?;
+    self.apply_session_schema(&client).await?;
     let row = crate::cancel::with_cancel(cancel, async {
       client
         .query_one(sql, &[])
@@ -507,6 +511,7 @@ impl PostgresConnection {
       t.check()?;
     }
     let client = self.get_client(&self.database()).await?;
+    self.apply_session_schema(&client).await?;
     if let Some(t) = cancel {
       t.check()?;
     }
@@ -529,6 +534,23 @@ impl PostgresConnection {
     }
     let grid = decode::rows_to_grid(stmt.columns(), &rows, sql);
     crate::preview::grid_to_raw_arrow_data(grid)
+  }
+
+  async fn apply_session_schema(&self, client: &Client) -> anyhow::Result<()> {
+    let Some(session) = crate::session_ns::current_editor_session() else {
+      return Ok(());
+    };
+    let Some(schema) = session.schema.as_deref() else {
+      return Ok(());
+    };
+    let Some(sql) = crate::session_ns::session_schema_sql(self.dialect_name, schema) else {
+      return Ok(());
+    };
+    client
+      .batch_execute(&sql)
+      .await
+      .map_err(|e| anyhow!("set search_path: {e}"))?;
+    Ok(())
   }
 
   fn database(&self) -> String {
@@ -573,6 +595,10 @@ fn read_count(row: &tokio_postgres::Row) -> anyhow::Result<usize> {
     )
   };
   usize::try_from(value).map_err(|e| anyhow!("postgres count is negative: {e}"))
+}
+
+fn quote_conn_value(value: &str) -> String {
+  format!("'{}'", value.replace('\\', "\\\\").replace('\'', "\\'"))
 }
 
 async fn connect_with_ssl(s: &str, ssl_mode: SslMode) -> anyhow::Result<Client> {
@@ -993,6 +1019,23 @@ fn schema_list_target_splits_database_and_schema() {
     schema_list_target("", "postgres"),
     ("postgres".into(), None)
   );
+}
+
+#[test]
+fn conn_string_quotes_empty_password_so_dbname_is_kept() {
+  let conn = PostgresConnection::with_dialect(
+    "127.0.0.1".into(),
+    "26257".into(),
+    "root".into(),
+    String::new(),
+    Some("defaultdb".into()),
+    None,
+    SslMode::Disable,
+    "cockroachdb",
+  );
+  let s = conn.build_conn_string("sess_a", None);
+  assert!(s.contains("password=''"), "{s}");
+  assert!(s.contains("dbname='sess_a'"), "{s}");
 }
 
 #[test]

@@ -16,6 +16,8 @@ pub(crate) mod file_list;
 pub mod folder;
 #[cfg(test)]
 mod live_tests;
+#[cfg(test)]
+mod session_live_tests;
 pub mod metadata;
 pub mod mysql;
 pub mod postgres;
