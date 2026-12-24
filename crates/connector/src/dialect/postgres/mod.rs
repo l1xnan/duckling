@@ -338,11 +338,14 @@ impl PostgresConnection {
     };
 
     let mut config = format!(
-      "host={host} port={port} user={} password={}",
-      self.username, self.password
+      "host={} port={} user={} password={}",
+      quote_conn_value(&host),
+      quote_conn_value(&port),
+      quote_conn_value(&self.username),
+      quote_conn_value(&self.password)
     );
     if !db.is_empty() {
-      config.push_str(&format!(" dbname={db}"));
+      config.push_str(&format!(" dbname={}", quote_conn_value(db)));
     }
     config
   }
@@ -592,6 +595,10 @@ fn read_count(row: &tokio_postgres::Row) -> anyhow::Result<usize> {
     )
   };
   usize::try_from(value).map_err(|e| anyhow!("postgres count is negative: {e}"))
+}
+
+fn quote_conn_value(value: &str) -> String {
+  format!("'{}'", value.replace('\\', "\\\\").replace('\'', "\\'"))
 }
 
 async fn connect_with_ssl(s: &str, ssl_mode: SslMode) -> anyhow::Result<Client> {
@@ -1012,6 +1019,23 @@ fn schema_list_target_splits_database_and_schema() {
     schema_list_target("", "postgres"),
     ("postgres".into(), None)
   );
+}
+
+#[test]
+fn conn_string_quotes_empty_password_so_dbname_is_kept() {
+  let conn = PostgresConnection::with_dialect(
+    "127.0.0.1".into(),
+    "26257".into(),
+    "root".into(),
+    String::new(),
+    Some("defaultdb".into()),
+    None,
+    SslMode::Disable,
+    "cockroachdb",
+  );
+  let s = conn.build_conn_string("sess_a", None);
+  assert!(s.contains("password=''"), "{s}");
+  assert!(s.contains("dbname='sess_a'"), "{s}");
 }
 
 #[test]
