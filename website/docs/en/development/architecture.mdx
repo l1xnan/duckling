@@ -5,7 +5,7 @@ description: Repository layout, the Rust workspace, and how persistence and secr
 
 # Architecture
 
-Duckling is a **Tauri 2** desktop app: a Rust backend (`src-tauri`) with a `connector` crate for database dialects, and a React + TypeScript frontend.
+Duckling is a **Tauri 2** desktop app: a Rust backend (`src-tauri`) over the shared `duckling-core` crate, a `connector` crate for database dialects, and a React + TypeScript frontend.
 
 ## Repository layout
 
@@ -19,14 +19,16 @@ src/                  # Frontend: React components, pages, stores, lib
   hotkeys/            # Hotkey registry + bindings
   locales/            # Lingui catalogs (.po)
 src-tauri/            # Tauri commands (src/cmd), capabilities
+crates/duckling-core/ # Shared backend: query/session, secrets, files, SQL templates
 crates/connector/     # Rust DB connectors (dialect/, preview/)
 crates/cli/           # CLI/MCP implementation used by the duckling binary
 tests/                # Vitest suite
 website/              # This Rspress docs site (workspace package)
 ```
 
-- New Tauri commands: implement in `src-tauri`, register in `main.rs`, expose thin wrappers in `src/api.ts`.
+- New Tauri commands: put shared backend logic in `duckling-core` when it is not Tauri-specific, wrap it in `src-tauri`, register in `main.rs`, and expose thin wrappers in `src/api.ts`.
 - Keep IPC DTOs serializable and free of secrets unless going through `secret_store`.
+- `duckling-core` owns query/session execution (including editor `schema`), Path-based secrets and scratch files, and SQL templates. `src-tauri` keeps window, updater, `cli_path`, and command wrappers.
 - `connector` holds small, tested pure functions for dialect SQL/behavior.
 
 ## Persistence & secrets

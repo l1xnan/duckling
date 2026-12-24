@@ -13,7 +13,7 @@ Duckling is a **Tauri 2** desktop app for browsing files/databases and running S
 | State | Zustand (persist) + Jotai; dual-write durable config via `@tauri-apps/plugin-store` |
 | i18n | **Lingui** (`en` source, `zh-CN`) |
 | Editor / grid | Monaco, VisActor VTable |
-| Backend | Rust workspace: `src-tauri` (Tauri commands) + `crates/connector` (DB dialects) + `crates/cli` (shared by the `duckling` GUI/CLI/MCP binary) |
+| Backend | Rust workspace: `src-tauri` (Tauri commands) + `crates/duckling-core` (shared query/session/secrets/files) + `crates/connector` (DB dialects) + `crates/cli` (shared by the `duckling` GUI/CLI/MCP binary) |
 | Package manager | **pnpm only** (`pnpm-lock.yaml`) |
 
 ## Commands (always use these)
@@ -37,6 +37,7 @@ Rust:
 cargo check --manifest-path src-tauri/Cargo.toml
 # or from workspace root after install:
 cargo test -p connector   # when changing connector
+cargo test -p duckling-core # shared backend
 cargo test -p duckling-cli # CLI / MCP
 ```
 
@@ -139,19 +140,22 @@ src/
   lib/                # Pure helpers (sql, scratch, history, …)
   hotkeys/            # Registry + bindings
   locales/            # Lingui catalogs (.po)
-src-tauri/src/cmd/    # Tauri commands (app, db, secrets, …)
+src-tauri/src/cmd/    # Tauri commands (thin wrappers over duckling-core)
+crates/duckling-core/ # Shared backend: query/session, secrets, files, SQL templates
 crates/connector/     # Rust DB connectors
 crates/cli/           # CLI/MCP implementation used by `duckling`
 tests/                # Vitest suite
 ```
 
-- New Tauri commands: implement in `src-tauri`, register in `main.rs`, expose thin wrappers in `src/api.ts`.
+- New Tauri commands: implement shared logic in `duckling-core` when it is not Tauri-specific, wrap it in `src-tauri`, register in `main.rs`, and expose thin wrappers in `src/api.ts`.
 - Keep IPC DTOs serializable and free of secrets unless going through `secret_store`.
+- `src-tauri` keeps window, updater, `cli_path`, diagnostics, and `#[tauri::command]` wrappers. Query, session, secrets, scratch, and SQL templates live in `duckling-core`.
 
 ## Rust conventions
 
-- Workspace members: `src-tauri`, `crates/connector`, `crates/cli`.
+- Workspace members: `src-tauri`, `crates/connector`, `crates/duckling-core`, `crates/cli`.
 - Prefer small, tested pure functions in `connector` for dialect SQL/behavior.
+- `duckling-core` owns connection sessions, editor `schema` wrapping, Path-based secrets/scratch, and SQL templates.
 - Log with existing `log` macros; do not print secrets.
 - Sanitize filenames/ids before writing under app data (see scratch / vault helpers).
 

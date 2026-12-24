@@ -1,0 +1,26 @@
+[package]
+name = "duckling-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+log = "^0.4"
+sqlformat = "0.5.0"
+connector = { path = "../connector" }
+anyhow = "1.0.98"
+open = "5"
+fontdb = "0.24.0"
+keyring = "3"
+aes-gcm = "0.10"
+argon2 = "0.5"
+base64 = "0.22"
+rand = "0.8"
+minijinja = { version = "3", features = ["serde"] }
+serde_yaml = "0.9"
+sqlparser = { version = "^0.63", features = ["json_example"] }
+arrow = { version = "60", features = ["ipc"] }
+
+[features]
+duckdb-bundled = ["connector/duckdb-bundled"]

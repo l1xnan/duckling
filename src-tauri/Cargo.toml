@@ -33,18 +33,10 @@ tauri-plugin-store = "^2"
 
 log = "^0.4"
 url = "^2.5.0"
-sqlparser = { version = "^0.63", features = ["json_example"] }
-sqlformat = "0.5.0"
 connector = { path = "../crates/connector" }
+duckling-core = { path = "../crates/duckling-core" }
 duckling-cli = { path = "../crates/cli" }
-anyhow = "1.0.98"
 open = "5"
-fontdb = "0.24.0"
-keyring = "3"
-aes-gcm = "0.10"
-argon2 = "0.5"
-base64 = "0.22"
-rand = "0.8"
 
 [target."cfg(windows)".dependencies]
 webview2-com = "0.39"
@@ -62,7 +54,7 @@ reqwest = { version = "0.13", default-features = false, features = [
 # this feature is used for production builds or when `devPath` points to the filesystem
 # DO NOT REMOVE!!
 custom-protocol = ["tauri/custom-protocol"]
-duckdb-bundled = ["connector/duckdb-bundled", "duckling-cli/duckdb-bundled"]
+duckdb-bundled = ["connector/duckdb-bundled", "duckling-core/duckdb-bundled", "duckling-cli/duckdb-bundled"]
 
 [profile.dev]
 incremental = true # Compile your binary in smaller steps.

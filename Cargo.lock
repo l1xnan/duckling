@@ -1996,22 +1996,14 @@ dependencies = [
 name = "duckling"
 version = "0.0.16"
 dependencies = [
- "aes-gcm 0.10.3",
- "anyhow",
- "argon2 0.5.3",
- "base64 0.22.1",
  "connector",
  "duckling-cli",
- "fontdb",
- "keyring",
+ "duckling-core",
  "log",
  "open",
- "rand 0.8.8",
  "reqwest",
  "serde",
  "serde_json",
- "sqlformat",
- "sqlparser",
  "tauri",
  "tauri-build",
  "tauri-plugin-clipboard-manager",
@@ -2048,6 +2040,29 @@ dependencies = [
  "sqlparser",
  "tokio",
  "url",
+]
+
+[[package]]
+name = "duckling-core"
+version = "0.1.0"
+dependencies = [
+ "aes-gcm 0.10.3",
+ "anyhow",
+ "argon2 0.5.3",
+ "arrow",
+ "base64 0.22.1",
+ "connector",
+ "fontdb",
+ "keyring",
+ "log",
+ "minijinja",
+ "open",
+ "rand 0.8.8",
+ "serde",
+ "serde_json",
+ "serde_yaml",
+ "sqlformat",
+ "sqlparser",
 ]
 
 [[package]]
