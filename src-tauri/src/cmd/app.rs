@@ -1,16 +1,16 @@
-use std::io::Write;
-use std::path::Path;
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
 
-use serde::Deserialize;
-use serde::Serialize;
-use sqlformat::{FormatOptions, QueryParams};
 use tauri::{Manager, State};
 
 use connector::utils::TreeNode;
 
+pub use duckling_core::files::{ScratchSqlEntry, SqlfmtCheckResult};
+
 pub struct OpenedFiles(pub Mutex<Option<Vec<String>>>);
+
+fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+  app.path().app_data_dir().map_err(|e| e.to_string())
+}
 
 #[tauri::command]
 pub async fn opened_files(state: State<'_, OpenedFiles>) -> Result<Vec<String>, String> {
@@ -23,91 +23,14 @@ pub async fn opened_files(state: State<'_, OpenedFiles>) -> Result<Vec<String>, 
 
 #[tauri::command]
 pub async fn format_sql(sql: &str) -> Result<String, String> {
-  let params = QueryParams::default();
-  let options = FormatOptions::default();
-  Ok(sqlformat::format(sql, &params, &options))
+  Ok(duckling_core::files::format_sql(sql))
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct SqlfmtCheckResult {
-  pub available: bool,
-  pub path: String,
-  pub version: Option<String>,
-  pub error: Option<String>,
-}
-
-fn resolve_sqlfmt_bin(path: Option<&str>) -> String {
-  path
-    .map(str::trim)
-    .filter(|p| !p.is_empty())
-    .unwrap_or("sqlfmt")
-    .to_string()
-}
-
-fn configure_no_window(cmd: &mut Command) {
-  #[cfg(windows)]
-  {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    cmd.creation_flags(CREATE_NO_WINDOW);
-  }
-}
-
-/// Check whether `sqlfmt` (shandy-sqlfmt) is available on PATH or at a custom path.
 #[tauri::command]
 pub async fn check_sqlfmt(path: Option<String>) -> SqlfmtCheckResult {
-  let bin = resolve_sqlfmt_bin(path.as_deref());
-  let mut cmd = Command::new(&bin);
-  cmd.arg("--version");
-  cmd.stdout(Stdio::piped());
-  cmd.stderr(Stdio::piped());
-  configure_no_window(&mut cmd);
-
-  match cmd.output() {
-    Ok(output) if output.status.success() => {
-      let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-      let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-      let version = if !stdout.is_empty() {
-        Some(stdout)
-      } else if !stderr.is_empty() {
-        Some(stderr)
-      } else {
-        Some("ok".to_string())
-      };
-      SqlfmtCheckResult {
-        available: true,
-        path: bin,
-        version,
-        error: None,
-      }
-    }
-    Ok(output) => {
-      let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-      let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-      let detail = if !stderr.is_empty() {
-        stderr
-      } else if !stdout.is_empty() {
-        stdout
-      } else {
-        format!("exit code {}", output.status)
-      };
-      SqlfmtCheckResult {
-        available: false,
-        path: bin,
-        version: None,
-        error: Some(detail),
-      }
-    }
-    Err(err) => SqlfmtCheckResult {
-      available: false,
-      path: bin,
-      version: None,
-      error: Some(err.to_string()),
-    },
-  }
+  duckling_core::files::check_sqlfmt(path)
 }
 
-/// Format SQL via external `sqlfmt` (`echo SQL | sqlfmt -`).
 #[tauri::command]
 pub async fn format_sql_sqlfmt(
   sql: String,
@@ -115,56 +38,7 @@ pub async fn format_sql_sqlfmt(
   line_length: Option<u32>,
   dialect: Option<String>,
 ) -> Result<String, String> {
-  let bin = resolve_sqlfmt_bin(path.as_deref());
-  let mut cmd = Command::new(&bin);
-  if let Some(len) = line_length {
-    cmd.arg("--line-length").arg(len.to_string());
-  }
-  if let Some(d) = dialect
-    .as_deref()
-    .map(str::trim)
-    .filter(|d| !d.is_empty() && *d != "polyglot")
-  {
-    cmd.arg("--dialect").arg(d);
-  }
-  cmd.arg("-");
-  cmd.stdin(Stdio::piped());
-  cmd.stdout(Stdio::piped());
-  cmd.stderr(Stdio::piped());
-  configure_no_window(&mut cmd);
-
-  let mut child = cmd
-    .spawn()
-    .map_err(|e| format!("failed to start `{bin}`: {e}"))?;
-
-  {
-    let mut stdin = child
-      .stdin
-      .take()
-      .ok_or_else(|| format!("failed to open stdin for `{bin}`"))?;
-    stdin
-      .write_all(sql.as_bytes())
-      .map_err(|e| format!("failed to write SQL to `{bin}`: {e}"))?;
-  }
-
-  let output = child
-    .wait_with_output()
-    .map_err(|e| format!("failed to wait for `{bin}`: {e}"))?;
-
-  if !output.status.success() {
-    let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-    let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    let detail = if !stderr.is_empty() {
-      stderr
-    } else if !stdout.is_empty() {
-      stdout
-    } else {
-      format!("exit code {}", output.status)
-    };
-    return Err(format!("`{bin}` failed: {detail}"));
-  }
-
-  String::from_utf8(output.stdout).map_err(|e| format!("invalid utf-8 from `{bin}`: {e}"))
+  duckling_core::files::format_sql_sqlfmt(sql, path, line_length, dialect)
 }
 
 #[tauri::command]
@@ -174,100 +48,27 @@ pub async fn list_ssh_config_hosts() -> Vec<connector::ssh_config::SshConfigHost
 
 #[tauri::command]
 pub async fn list_sql_dir(path: &str) -> Result<TreeNode, String> {
-  let p = Path::new(path);
-  if !p.exists() {
-    return Err(format!("the path does not exist: {path}"));
-  }
-  connector::dialect::folder::sql_directory_tree(p)
-    .ok_or_else(|| format!("unable to list sql directory: {path}"))
-}
-
-const SQL_CONTENT_SCAN_LIMIT: u64 = 1_048_576;
-
-fn sql_file_contains(path: &str, query_lower: &str) -> bool {
-  let meta = match std::fs::metadata(path) {
-    Ok(meta) if meta.is_file() => meta,
-    _ => return false,
-  };
-  if meta.len() > SQL_CONTENT_SCAN_LIMIT {
-    return false;
-  }
-  let text = match std::fs::read_to_string(path) {
-    Ok(text) => text,
-    Err(_) => return false,
-  };
-  text.to_lowercase().contains(query_lower)
+  duckling_core::files::list_sql_dir(path)
 }
 
 #[tauri::command]
 pub async fn search_sql_contents(paths: Vec<String>, query: String) -> Result<Vec<String>, String> {
-  let query = query.trim().to_lowercase();
-  if query.is_empty() {
-    return Ok(Vec::new());
-  }
-  Ok(paths
-    .into_iter()
-    .filter(|path| sql_file_contains(path, &query))
-    .collect())
+  Ok(duckling_core::files::search_sql_contents(paths, query))
 }
 
 #[tauri::command]
 pub async fn read_text_file(path: &str) -> Result<String, String> {
-  let p = Path::new(path);
-  if !p.is_file() {
-    return Err(format!("not a file: {path}"));
-  }
-  std::fs::read_to_string(p).map_err(|e| e.to_string())
+  duckling_core::files::read_text_file(path)
 }
 
 #[tauri::command]
 pub async fn write_text_file(path: &str, contents: String) -> Result<(), String> {
-  let p = Path::new(path);
-  if let Some(parent) = p.parent() {
-    if !parent.as_os_str().is_empty() {
-      std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-  }
-  std::fs::write(p, contents).map_err(|e| e.to_string())
+  duckling_core::files::write_text_file(path, contents)
 }
 
-const SCRATCH_DIR: &str = "scratch";
-
-fn sanitize_scratch_id(id: &str) -> String {
-  id.chars()
-    .map(|c| {
-      if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
-        c
-      } else {
-        '_'
-      }
-    })
-    .collect()
-}
-
-fn scratch_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
-  let dir = app
-    .path()
-    .app_data_dir()
-    .map_err(|e| e.to_string())?
-    .join(SCRATCH_DIR);
-  std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-  Ok(dir)
-}
-
-fn scratch_file_path(app: &tauri::AppHandle, id: &str) -> Result<std::path::PathBuf, String> {
-  let safe = sanitize_scratch_id(id);
-  if safe.is_empty() {
-    return Err("invalid scratch id".into());
-  }
-  Ok(scratch_dir(app)?.join(format!("{safe}.sql")))
-}
-
-/// Absolute path of the temporary SQL (scratch) directory under app data.
 #[tauri::command]
 pub async fn get_scratch_dir(app: tauri::AppHandle) -> Result<String, String> {
-  let dir = scratch_dir(&app)?;
-  Ok(dir.to_string_lossy().replace('\\', "/"))
+  duckling_core::files::get_scratch_dir(&data_dir(&app)?)
 }
 
 #[tauri::command]
@@ -276,171 +77,42 @@ pub async fn write_scratch_sql(
   id: String,
   contents: String,
 ) -> Result<String, String> {
-  let path = scratch_file_path(&app, &id)?;
-  std::fs::write(&path, contents).map_err(|e| e.to_string())?;
-  Ok(path.to_string_lossy().replace('\\', "/"))
+  duckling_core::files::write_scratch_sql(&data_dir(&app)?, &id, contents)
 }
 
 #[tauri::command]
 pub async fn read_scratch_sql(app: tauri::AppHandle, id: String) -> Result<String, String> {
-  let path = scratch_file_path(&app, &id)?;
-  if !path.is_file() {
-    return Ok(String::new());
-  }
-  std::fs::read_to_string(&path).map_err(|e| e.to_string())
+  duckling_core::files::read_scratch_sql(&data_dir(&app)?, &id)
 }
 
 #[tauri::command]
 pub async fn delete_scratch_sql(app: tauri::AppHandle, id: String) -> Result<(), String> {
-  let path = scratch_file_path(&app, &id)?;
-  if path.is_file() {
-    std::fs::remove_file(&path).map_err(|e| e.to_string())?;
-  }
-  Ok(())
+  duckling_core::files::delete_scratch_sql(&data_dir(&app)?, &id)
 }
 
-#[derive(Debug, Clone, Serialize)]
-pub struct ScratchSqlEntry {
-  pub id: String,
-  pub path: String,
-}
-
-/// List `*.sql` files in the scratch directory (stem = id).
 #[tauri::command]
 pub async fn list_scratch_sql(app: tauri::AppHandle) -> Result<Vec<ScratchSqlEntry>, String> {
-  let dir = scratch_dir(&app)?;
-  let mut out = Vec::new();
-  let entries = std::fs::read_dir(&dir).map_err(|e| e.to_string())?;
-  for entry in entries.flatten() {
-    let path = entry.path();
-    if !path.is_file() {
-      continue;
-    }
-    let is_sql = path
-      .extension()
-      .and_then(|e| e.to_str())
-      .map(|e| e.eq_ignore_ascii_case("sql"))
-      .unwrap_or(false);
-    if !is_sql {
-      continue;
-    }
-    let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-      continue;
-    };
-    out.push(ScratchSqlEntry {
-      id: stem.to_string(),
-      path: path.to_string_lossy().replace('\\', "/"),
-    });
-  }
-  out.sort_by(|a, b| a.id.cmp(&b.id));
-  Ok(out)
+  duckling_core::files::list_scratch_sql(&data_dir(&app)?)
 }
 
 #[tauri::command]
 pub async fn open_path(path: &str) -> Result<(), String> {
-  let _path = Path::new(path);
-
-  // 确保路径存在
-  if !_path.exists() {
-    return Err(format!("the path does not exist: {}", path).into());
-  }
-
-  if _path.is_file() && _path.exists() {
-    #[cfg(target_os = "windows")]
-    {
-      let cmd = format!("/select,{}", path.replace("/", "\\"));
-      log::info!("command: {}", cmd);
-      Command::new("explorer")
-        .arg(cmd)
-        .status()
-        .expect("Failed to open file explorer");
-      return Ok(());
-    }
-  }
-
-  // 如果是文件，就取父目录；否则直接使用原路径
-  let to_open = if _path.is_file() {
-    _path
-      .parent()
-      .ok_or_else(|| format!("unable to obtain the parent directory: {}", path))
-      .expect("Failed to get parent directory")
-  } else {
-    _path
-  };
-
-  match open::that(to_open) {
-    Ok(()) => log::info!("Opened '{}' successfully.", path),
-    Err(err) => log::warn!("An error occurred when opening '{}': {}", path, err),
-  }
-  Ok(())
+  duckling_core::files::open_path(path)
 }
 
-/// Open the app data directory that holds local config files (e.g. settings.json).
 #[tauri::command]
 pub async fn open_settings_dir(app: tauri::AppHandle) -> Result<String, String> {
-  let dir = app
-    .path()
-    .app_data_dir()
-    .map_err(|e| e.to_string())?;
-
+  let dir = data_dir(&app)?;
   if !dir.exists() {
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
   }
-
   let path = dir.to_string_lossy().to_string();
   open::that(&dir).map_err(|e| format!("failed to open settings folder: {e}"))?;
   log::info!("Opened settings dir: {path}");
   Ok(path)
 }
 
-/// List unique font family names installed on the system.
 #[tauri::command]
 pub async fn list_system_fonts() -> Result<Vec<String>, String> {
-  let mut db = fontdb::Database::new();
-  db.load_system_fonts();
-
-  let mut families: Vec<String> = db
-    .faces()
-    .filter_map(|face| face.families.first().map(|(name, _)| name.clone()))
-    .collect();
-
-  families.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
-  families.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
-  Ok(families)
-}
-
-#[cfg(test)]
-mod tests {
-  use super::*;
-
-  fn block_on<F: std::future::Future>(f: F) -> F::Output {
-    use std::task::{Context, Poll, RawWaker, RawWakerVTable, Waker};
-    fn dummy(_: *const ()) {}
-    fn clone(_: *const ()) -> RawWaker {
-      RawWaker::new(std::ptr::null(), &VTABLE)
-    }
-    static VTABLE: RawWakerVTable = RawWakerVTable::new(clone, dummy, dummy, dummy);
-    let waker = unsafe { Waker::from_raw(RawWaker::new(std::ptr::null(), &VTABLE)) };
-    let mut cx = Context::from_waker(&waker);
-    let mut fut = Box::pin(f);
-    loop {
-      if let Poll::Ready(v) = fut.as_mut().poll(&mut cx) {
-        return v;
-      }
-    }
-  }
-
-  #[test]
-  fn resolve_sqlfmt_bin_defaults_and_custom() {
-    assert_eq!(resolve_sqlfmt_bin(None), "sqlfmt");
-    assert_eq!(resolve_sqlfmt_bin(Some("")), "sqlfmt");
-    assert_eq!(resolve_sqlfmt_bin(Some("  ")), "sqlfmt");
-    assert_eq!(resolve_sqlfmt_bin(Some(" /usr/bin/sqlfmt ")), "/usr/bin/sqlfmt");
-  }
-
-  #[test]
-  fn format_sql_roundtrip_smoke() {
-    let out = block_on(format_sql("select 1")).unwrap();
-    assert!(out.to_lowercase().contains("select"));
-  }
+  duckling_core::files::list_system_fonts()
 }
