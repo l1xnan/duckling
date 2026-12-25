@@ -19,6 +19,7 @@ use gpui_kit::component::toolbar::Toolbar;
 use gpui_kit::component::{
   v_flex, ActiveTheme as _, IconName, Sizable as _, WindowExt as _,
 };
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use serde_json::json;
 
@@ -32,13 +33,16 @@ use crate::runtime::Runtime;
 use crate::sql::{apply_vars_to_sql, build_explain_sql, merge_macro_values, resolve_cte_preview, sql_to_run};
 use super::helpers::*;
 use super::result_panel::ResultPanel;
-use super::{current_workspace, window_request_id, workspace_for_id};
+use super::{
+  cancel_window_requests, current_workspace, workspace_for_id,
+};
 
 pub struct SqlPanel {
   focus: FocusHandle,
   editor: Entity<EditorState>,
   runtime: Runtime,
   payload: Option<DialectPayload>,
+  session_schema: Option<String>,
   split: bool,
   formatter: String,
   sqlfmt_path: String,
@@ -62,6 +66,7 @@ impl SqlPanel {
     runtime: Runtime,
     schema: Arc<Mutex<SchemaCache>>,
     payload: Option<DialectPayload>,
+    session_schema: Option<String>,
     split: bool,
     formatter: String,
     sqlfmt_path: String,
@@ -92,6 +97,7 @@ impl SqlPanel {
       editor,
       runtime,
       payload,
+      session_schema,
       split,
       formatter,
       sqlfmt_path,
@@ -368,15 +374,17 @@ impl SqlPanel {
       .map(|ws| ws.read(cx).settings.page_size)
       .unwrap_or(100);
     let runtime = self.runtime.clone();
+    let schema = self.query_schema(cx);
     for (index, stmt) in expanded.into_iter().enumerate() {
       if !new_tab && index == 0 && !self.results.is_empty() {
         let active = self.active_result.min(self.results.len() - 1);
-        self.results[active].update(cx, |panel, cx| panel.rerun(stmt, cx));
+        self.results[active].update(cx, |panel, cx| panel.rerun(stmt, schema.clone(), cx));
       } else {
         let panel = cx.new(|cx| {
           ResultPanel::new_sql(
             stmt,
             payload.clone(),
+            schema.clone(),
             page_size,
             runtime.clone(),
             window,
@@ -436,15 +444,76 @@ impl SqlPanel {
   fn cancel(&mut self, cx: &mut Context<Self>) {
     self.request_id = self.request_id.wrapping_add(1);
     self.task = None;
-    let id = window_request_id(self.window_id, cx).or_else(|| {
-      workspace_for_id(self.window_id, cx)
-        .or_else(|| current_workspace(cx))
-        .and_then(|ws| ws.read(cx).last_request_id.clone())
-    });
-    if let Some(id) = id {
-      let _ = self.runtime.engine.cancel(id);
+    for panel in &self.results {
+      panel.update(cx, |panel, cx| panel.cancel_query(cx));
     }
+    cancel_window_requests(self.window_id, &self.runtime, cx);
     cx.notify();
+  }
+
+  fn dialect(&self) -> String {
+    self
+      .payload
+      .as_ref()
+      .map(|payload| payload.dialect.clone())
+      .unwrap_or_else(|| "duckdb".into())
+  }
+
+  fn query_schema(&self, cx: &App) -> Option<String> {
+    let dialect = self.dialect();
+    let schema = self.resolved_schema(cx);
+    crate::editor_session::query_schema_for_dialect(&dialect, schema.as_deref())
+  }
+
+  fn session_tree(&self, cx: &App) -> Option<connector::utils::TreeNode> {
+    let ws = workspace_for_id(self.window_id, cx).or_else(|| current_workspace(cx))?;
+    let workspace = ws.read(cx);
+    let conn_id = self.payload.as_ref().and_then(|payload| payload.connection_id.as_deref());
+    if conn_id.is_some() && workspace.active_id() != conn_id {
+      return None;
+    }
+    workspace.schema_tree().cloned()
+  }
+
+  fn resolved_database(&self, cx: &App) -> Option<String> {
+    self
+      .payload
+      .as_ref()
+      .and_then(|payload| payload.database.clone())
+      .map(|value| value.trim().to_string())
+      .filter(|value| !value.is_empty())
+      .or_else(|| {
+        let dialect = self.dialect();
+        if !crate::editor_session::dialect_shows_database(&dialect) {
+          return None;
+        }
+        crate::editor_session::list_editor_databases(self.session_tree(cx).as_ref(), None)
+          .into_iter()
+          .next()
+      })
+  }
+
+  fn resolved_schema(&self, cx: &App) -> Option<String> {
+    if let Some(schema) = self
+      .session_schema
+      .as_ref()
+      .map(|value| value.trim().to_string())
+      .filter(|value| !value.is_empty())
+    {
+      return Some(schema);
+    }
+    let dialect = self.dialect();
+    if !crate::editor_session::dialect_shows_schema(&dialect) {
+      return None;
+    }
+    let database = self.resolved_database(cx);
+    let tree = self.session_tree(cx);
+    let schemas = crate::editor_session::list_editor_schemas(
+      tree.as_ref(),
+      &dialect,
+      database.as_deref(),
+    );
+    crate::editor_session::default_editor_schema(&schemas)
   }
 
   fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -541,7 +610,8 @@ impl SqlPanel {
     } else {
       None
     };
-    let Some(preview) = resolve_cte_preview(&sql, range.end, selected.as_deref()) else {
+    let dialect = self.dialect();
+    let Some(preview) = resolve_cte_preview(&sql, range.end, selected.as_deref(), &dialect) else {
       window.push_notification(
         (
           NotificationType::Warning,
@@ -581,6 +651,8 @@ impl BasePanel for SqlPanel {
       "file_path": self.file_path,
       "scratch_id": self.scratch_id,
       "payload": self.payload.as_ref().map(payload_public),
+      "schema": self.session_schema,
+      "database": self.payload.as_ref().and_then(|payload| payload.database.clone()),
     }));
     state
   }
@@ -663,6 +735,26 @@ impl Render for SqlPanel {
           .and_then(|payload| payload.path.clone().or(payload.host.clone()).or(payload.database.clone()))
           .map(|value| short_label(&value))
           .unwrap_or_else(|| rust_i18n::t!("app.select_connection").to_string());
+        let dialect = self.dialect();
+        let tree = self.session_tree(cx);
+        let databases = if crate::editor_session::dialect_shows_database(&dialect) {
+          crate::editor_session::list_editor_databases(
+            tree.as_ref(),
+            self.payload.as_ref().and_then(|payload| payload.database.as_deref()),
+          )
+        } else {
+          Vec::new()
+        };
+        let selected_database = self.resolved_database(cx);
+        let schemas = crate::editor_session::list_editor_schemas(
+          tree.as_ref(),
+          &dialect,
+          selected_database.as_deref(),
+        );
+        let selected_schema = self.resolved_schema(cx);
+        let show_database = crate::editor_session::dialect_shows_database(&dialect) && !databases.is_empty();
+        let show_schema = crate::editor_session::dialect_shows_schema(&dialect)
+          && (!schemas.is_empty() || selected_schema.is_some());
         Toolbar::new("sql-toolbar")
           .child(
             Button::new("run-sql")
@@ -763,6 +855,7 @@ impl Render for SqlPanel {
                           if let (Some(panel), Some(payload)) = (view.upgrade(), payload) {
                             panel.update(cx, |this, cx| {
                               this.payload = Some(payload);
+                              this.session_schema = None;
                               cx.notify();
                             });
                           }
@@ -774,6 +867,79 @@ impl Render for SqlPanel {
                 }
               }),
           )
+          .when(show_database, |toolbar| {
+            let view = view.clone();
+            let databases = databases.clone();
+            let label = selected_database
+              .clone()
+              .unwrap_or_else(|| rust_i18n::t!("app.database").to_string());
+            toolbar.content(
+              Button::new("sql-database")
+                .ghost()
+                .label(label)
+                .dropdown_menu({
+                  let view = view.clone();
+                  move |menu, _, _| {
+                    let mut menu = menu.label(rust_i18n::t!("app.database").to_string());
+                    for name in &databases {
+                      let view = view.clone();
+                      let name = name.clone();
+                      menu = menu.item(PopupMenuItem::new(name.clone()).on_click({
+                        let view = view.clone();
+                        let name = name.clone();
+                        move |_, _, cx| {
+                          if let Some(panel) = view.upgrade() {
+                            panel.update(cx, |this, cx| {
+                              if let Some(payload) = this.payload.as_mut() {
+                                payload.database = Some(name.clone());
+                              }
+                              this.session_schema = None;
+                              cx.notify();
+                            });
+                          }
+                        }
+                      }));
+                    }
+                    menu
+                  }
+                }),
+            )
+          })
+          .when(show_schema, |toolbar| {
+            let view = view.clone();
+            let schemas = schemas.clone();
+            let label = selected_schema
+              .clone()
+              .unwrap_or_else(|| rust_i18n::t!("app.schema").to_string());
+            toolbar.content(
+              Button::new("sql-schema")
+                .ghost()
+                .label(label)
+                .dropdown_menu({
+                  let view = view.clone();
+                  move |menu, _, _| {
+                    let mut menu = menu.label(rust_i18n::t!("app.schema").to_string());
+                    for name in &schemas {
+                      let view = view.clone();
+                      let name = name.clone();
+                      menu = menu.item(PopupMenuItem::new(name.clone()).on_click({
+                        let view = view.clone();
+                        let name = name.clone();
+                        move |_, _, cx| {
+                          if let Some(panel) = view.upgrade() {
+                            panel.update(cx, |this, cx| {
+                              this.session_schema = Some(name.clone());
+                              cx.notify();
+                            });
+                          }
+                        }
+                      }));
+                    }
+                    menu
+                  }
+                }),
+            )
+          })
       })
       .child(self.render_sql_body(cx))
   }

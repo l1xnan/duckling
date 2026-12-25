@@ -156,6 +156,9 @@ app:
   database:
     en: Database
     zh-CN: 数据库
+  schema:
+    en: Schema
+    zh-CN: Schema
   username:
     en: Username
     zh-CN: 用户名

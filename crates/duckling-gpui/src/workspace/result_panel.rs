@@ -38,7 +38,9 @@ use crate::grid::{maps_to_matrix, GridDelegate};
 use crate::model::{GridData, LoadState};
 use crate::runtime::Runtime;
 use super::helpers::*;
-use super::{current_workspace, set_window_request_id, workspace_for_id};
+use super::{
+  current_workspace, register_window_request_id, unregister_window_request_id, workspace_for_id,
+};
 
 #[derive(Clone)]
 struct ChartPoint {
@@ -51,6 +53,7 @@ pub struct ResultPanel {
   pub(in crate::workspace) title: SharedString,
   table_name: Option<String>,
   payload: DialectPayload,
+  schema: Option<String>,
   runtime: Runtime,
   data: GridData,
   state: LoadState,
@@ -59,7 +62,7 @@ pub struct ResultPanel {
   where_input: Entity<InputState>,
   order_input: Entity<InputState>,
   sync_order_input: bool,
-  request_id: u64,
+  requests: crate::query_request::QueryRequestTracker,
   register_retries: u8,
   task: Option<Task<()>>,
   export_request_id: Option<String>,
@@ -146,7 +149,7 @@ impl ResultPanel {
       ..Default::default()
     };
     let table_state = cx.new(|cx| {
-      TableState::new(GridDelegate::new(data.clone()), window, cx)
+      TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -155,6 +158,7 @@ impl ResultPanel {
       focus: cx.focus_handle().tab_stop(true),
       title: table.clone().into(),
       table_name: Some(table.clone()),
+      schema: crate::editor_session::schema_from_table_path(&payload.dialect, &table),
       payload,
       runtime,
       data,
@@ -164,7 +168,7 @@ impl ResultPanel {
       where_input,
       order_input,
       sync_order_input: false,
-      request_id: 0,
+      requests: crate::query_request::QueryRequestTracker::default(),
       register_retries: 0,
       task: None,
       export_request_id: None,
@@ -183,6 +187,7 @@ impl ResultPanel {
     table_name: Option<String>,
     sql: String,
     payload: Option<DialectPayload>,
+    schema: Option<String>,
     page_size: usize,
     runtime: Runtime,
     window: &mut Window,
@@ -194,8 +199,14 @@ impl ResultPanel {
       source_sql: sql.clone(),
       ..Default::default()
     };
+    let payload = payload.unwrap_or_default();
+    let schema = schema.or_else(|| {
+      table_name
+        .as_deref()
+        .and_then(|table| crate::editor_session::schema_from_table_path(&payload.dialect, table))
+    });
     let table_state = cx.new(|cx| {
-      TableState::new(GridDelegate::new(data.clone()), window, cx)
+      TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -204,7 +215,8 @@ impl ResultPanel {
       focus: cx.focus_handle().tab_stop(true),
       title: title.into(),
       table_name,
-      payload: payload.unwrap_or_default(),
+      payload,
+      schema,
       runtime,
       data,
       state: LoadState::Idle,
@@ -213,7 +225,7 @@ impl ResultPanel {
       where_input,
       order_input,
       sync_order_input: false,
-      request_id: 0,
+      requests: crate::query_request::QueryRequestTracker::default(),
       register_retries: 0,
       task: None,
       export_request_id: None,
@@ -239,6 +251,7 @@ impl ResultPanel {
   pub(in crate::workspace) fn new_sql(
     sql: String,
     payload: DialectPayload,
+    schema: Option<String>,
     page_size: usize,
     runtime: Runtime,
     window: &mut Window,
@@ -251,7 +264,7 @@ impl ResultPanel {
       ..Default::default()
     };
     let table_state = cx.new(|cx| {
-      TableState::new(GridDelegate::new(data.clone()), window, cx)
+      TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -261,6 +274,7 @@ impl ResultPanel {
       title: sql_preview(&sql, 32).into(),
       table_name: None,
       payload,
+      schema,
       runtime,
       data,
       state: LoadState::Idle,
@@ -269,7 +283,7 @@ impl ResultPanel {
       where_input,
       order_input,
       sync_order_input: false,
-      request_id: 0,
+      requests: crate::query_request::QueryRequestTracker::default(),
       register_retries: 0,
       task: None,
       export_request_id: None,
@@ -281,12 +295,17 @@ impl ResultPanel {
     panel
   }
 
-  pub(in crate::workspace) fn rerun(&mut self, sql: String, cx: &mut Context<Self>) {
+  pub(in crate::workspace) fn rerun(&mut self, sql: String, schema: Option<String>, cx: &mut Context<Self>) {
     self.title = sql_preview(&sql, 32).into();
     self.data.sql = sql.clone();
     self.data.source_sql = sql;
+    self.schema = schema;
     self.data.page = 0;
     self.reload(cx);
+  }
+
+  fn query_schema(&self) -> Option<String> {
+    crate::editor_session::query_schema_for_dialect(&self.payload.dialect, self.schema.as_deref())
   }
 
   fn bind_table_menu(&mut self, cx: &mut Context<Self>) {
@@ -362,10 +381,11 @@ impl ResultPanel {
   }
 
   pub(in crate::workspace) fn cancel_query(&mut self, cx: &mut Context<Self>) {
-    let rid = format!("gpui-{}", self.request_id);
-    self.request_id = self.request_id.wrapping_add(1);
+    if let Some(rid) = self.requests.cancel() {
+      unregister_window_request_id(self.window_id, &rid, cx);
+      let _ = self.runtime.engine.cancel(rid);
+    }
     self.task = None;
-    let _ = self.runtime.engine.cancel(rid);
     if let Some(export_id) = self.export_request_id.take() {
       let _ = self.runtime.engine.cancel(export_id);
     }
@@ -373,13 +393,17 @@ impl ResultPanel {
   }
 
   fn reload(&mut self, cx: &mut Context<Self>) {
-    self.request_id = self.request_id.wrapping_add(1);
-    let request_id = self.request_id;
+    if let Some(prev) = self.requests.active_id().map(|id| id.to_string()) {
+      unregister_window_request_id(self.window_id, &prev, cx);
+      let _ = self.runtime.engine.cancel(prev);
+    }
+    let (request_id, rid, _) = self.requests.begin();
     self.state = LoadState::Loading;
     self.task = None;
     cx.notify();
     let runtime = self.runtime.clone();
     let payload = self.payload.clone();
+    let schema = self.query_schema();
     let table_name = self.table_name.clone();
     self.data.order_by = self.table.read(cx).delegate().data.order_by.clone();
     let source_sql = if self.data.source_sql.trim().is_empty() {
@@ -392,15 +416,16 @@ impl ResultPanel {
     let where_sql = self.data.where_sql.clone();
     let order_by = self.data.order_by.clone();
     let select_extras = crate::sql::normalize_select_extras(self.data.select_extras.as_deref());
-    let rid = format!("gpui-{request_id}");
-    set_window_request_id(self.window_id, Some(rid.clone()), cx);
+    register_window_request_id(self.window_id, rid.clone(), cx);
     let rid_for_workspace = rid.clone();
     defer_workspace(self.window_id, cx, move |this, _| {
       this.last_request_id = Some(rid_for_workspace);
     });
     self.task = Some(cx.spawn(async move |this, cx| {
       let result = cx
-        .background_spawn(async move {
+        .background_spawn({
+          let rid = rid.clone();
+          async move {
           if let Some(table) = table_name {
             runtime.block_on(runtime.engine.query_table(
               &table,
@@ -424,14 +449,17 @@ impl ResultPanel {
               page_size,
               page * page_size,
               payload,
-              None,
+              schema,
               Some(rid),
             ))
           }
+        }
         })
         .await;
       _ = this.update(cx, |this, cx| {
-        if this.request_id != request_id {
+        unregister_window_request_id(this.window_id, &rid, cx);
+        this.requests.finish(&rid);
+        if !this.requests.is_current(request_id) {
           return;
         }
         match result.and_then(|resp| {
@@ -552,7 +580,12 @@ impl ResultPanel {
         .data
         .visible_columns()
         .into_iter()
-        .map(|col| format!("CAST({} AS VARCHAR) LIKE '%{escaped}%'", crate::sql::quote_ident(&col.name)))
+        .map(|col| {
+          format!(
+            "CAST({} AS VARCHAR) LIKE '%{escaped}%'",
+            crate::sql::quote_ident_for(&col.name, &self.payload.dialect)
+          )
+        })
         .collect();
       if !clauses.is_empty() {
         self.data.where_sql = Some(clauses.join(" OR "));
@@ -666,7 +699,7 @@ impl ResultPanel {
                     }
                     if let Some(panel) = view.upgrade() {
                       panel.update(cx, |this, cx| {
-                        let extra = format!("{sql} AS {}", crate::sql::quote_ident(&alias));
+                        let extra = format!("{sql} AS {}", crate::sql::quote_ident_for(&alias, &this.payload.dialect));
                         this.data.select_extras = Some(match &this.data.select_extras {
                           Some(existing) if !existing.is_empty() => format!("{existing}, {extra}"),
                           _ => extra,
@@ -705,6 +738,7 @@ impl ResultPanel {
     });
     let sql = self.data.sql.clone();
     let payload = self.payload.clone();
+    let schema = self.query_schema();
     let runtime = self.runtime.clone();
     let default_name = format!("{}.csv", self.title);
     let view = cx.entity().downgrade();
@@ -717,6 +751,7 @@ impl ResultPanel {
       let compression = compression.clone();
       let sql = sql.clone();
       let payload = payload.clone();
+      let schema = schema.clone();
       let runtime = runtime.clone();
       let default_name = default_name.clone();
       let view = view.clone();
@@ -824,6 +859,7 @@ impl ResultPanel {
                     };
                     let sql = sql.clone();
                     let payload = payload.clone();
+                    let schema = schema.clone();
                     let runtime = runtime.clone();
                     let view = view.clone();
                     let handle = window.window_handle();
@@ -894,7 +930,7 @@ impl ResultPanel {
                                 Some(fmt),
                                 Some(options),
                                 payload,
-                                None,
+                                schema,
                                 Some(request_id),
                               ))
                             }
@@ -988,21 +1024,23 @@ impl ResultPanel {
     };
     let runtime = self.runtime.clone();
     let payload = self.payload.clone();
+    let schema = self.query_schema();
     cx.spawn_in(window, async move |this, cx| {
       let result = cx
         .background_spawn({
           let runtime = runtime.clone();
           let payload = payload.clone();
+          let schema = schema.clone();
           async move {
             let stats = runtime.block_on(runtime.engine.query(
               stats_sql,
               0,
               0,
               payload.clone(),
-              None,
+              schema.clone(),
               None,
             ))?;
-            let dist = runtime.block_on(runtime.engine.query(dist_sql, 0, 0, payload, None, None))?;
+            let dist = runtime.block_on(runtime.engine.query(dist_sql, 0, 0, payload, schema, None))?;
             if stats.code != 0 {
               return Err(stats.message);
             }
@@ -1099,6 +1137,7 @@ impl ResultPanel {
     let source_sql = self.analysis_source_sql();
     let dialect = self.payload.dialect.clone();
     let payload = self.payload.clone();
+    let schema = self.query_schema();
     let runtime = self.runtime.clone();
     let page_size = self.data.page_size;
     window.open_dialog(cx, move |dialog, _, _| {
@@ -1109,6 +1148,7 @@ impl ResultPanel {
       let source_sql = source_sql.clone();
       let dialect = dialect.clone();
       let payload = payload.clone();
+      let schema = schema.clone();
       let runtime = runtime.clone();
       let none = none.clone();
       dialog
@@ -1168,13 +1208,14 @@ impl ResultPanel {
                     let source_sql = source_sql.clone();
                     let dialect = dialect.clone();
                     let payload = payload.clone();
+                    let schema = schema.clone();
                     let runtime = runtime.clone();
                     let none = none.clone();
                     let handle = window.window_handle();
                     window.close_dialog(cx);
                     cx.spawn(async move |cx| {
                       let sql = if column.is_empty() || column == none {
-                        pivot_sql(&source_sql, &[row], &[], &measure_name, agg)
+                        pivot_sql(&source_sql, &[row], &[], &measure_name, agg, &dialect)
                       } else {
                         let distinct_sql = distinct_values_sql(
                           &source_sql,
@@ -1186,8 +1227,9 @@ impl ResultPanel {
                           .background_spawn({
                             let runtime = runtime.clone();
                             let payload = payload.clone();
+                            let schema = schema.clone();
                             async move {
-                              runtime.block_on(runtime.engine.query(distinct_sql, 0, 0, payload, None, None))
+                              runtime.block_on(runtime.engine.query(distinct_sql, 0, 0, payload, schema, None))
                             }
                           })
                           .await;
@@ -1258,7 +1300,7 @@ impl ResultPanel {
                         let _ = handle.update(cx, |_, window, cx| {
                           if let Some(ws) = workspace_for_id(window.window_handle().window_id(), cx).or_else(|| current_workspace(cx)) {
                             let panel = cx.new(|cx| {
-                              ResultPanel::new_sql(sql, payload.clone(), page_size, runtime.clone(), window, cx)
+                              ResultPanel::new_sql(sql, payload.clone(), schema.clone(), page_size, runtime.clone(), window, cx)
                             });
                             ws.update(cx, |this, cx| this.add_center_panel(panel, window, cx));
                           }
@@ -1356,6 +1398,7 @@ impl BasePanel for ResultPanel {
       "table": self.table_name,
       "sql": if self.data.source_sql.trim().is_empty() { self.data.sql.clone() } else { self.data.source_sql.clone() },
       "payload": payload_public(&self.payload),
+      "schema": self.schema,
     }));
     state
   }

@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -54,7 +54,7 @@ impl Global for SettingsWindowHandle {}
 struct WindowSlot {
   workspace: WeakEntity<Workspace>,
   tables: Mutex<HashMap<String, WeakEntity<ResultPanel>>>,
-  request_id: Option<String>,
+  request_ids: Mutex<HashSet<String>>,
 }
 
 pub struct WorkspaceWindows {
@@ -103,7 +103,7 @@ pub(crate) fn register_workspace_window(
       WindowSlot {
         workspace,
         tables: Mutex::new(HashMap::new()),
-        request_id: None,
+        request_ids: Mutex::new(HashSet::new()),
       },
     );
   });
@@ -172,22 +172,55 @@ pub(in crate::workspace) fn window_tables(
     .map(|slot| &slot.tables)
 }
 
-pub(crate) fn set_window_request_id(window_id: WindowId, request_id: Option<String>, cx: &mut App) {
+pub(crate) fn register_window_request_id(window_id: WindowId, request_id: String, cx: &mut App) {
   if cx.try_global::<WorkspaceWindows>().is_some() {
     cx.update_global::<WorkspaceWindows, _>(|registry, _| {
       if let Some(slot) = registry.slots.get_mut(&window_id) {
-        slot.request_id = request_id;
+        slot
+          .request_ids
+          .lock()
+          .unwrap_or_else(|err| err.into_inner())
+          .insert(request_id);
       }
     });
   }
 }
 
-pub(crate) fn window_request_id(window_id: WindowId, cx: &App) -> Option<String> {
-  cx.try_global::<WorkspaceWindows>()?
-    .slots
-    .get(&window_id)?
-    .request_id
-    .clone()
+pub(crate) fn unregister_window_request_id(window_id: WindowId, request_id: &str, cx: &mut App) {
+  if cx.try_global::<WorkspaceWindows>().is_some() {
+    cx.update_global::<WorkspaceWindows, _>(|registry, _| {
+      if let Some(slot) = registry.slots.get_mut(&window_id) {
+        slot
+          .request_ids
+          .lock()
+          .unwrap_or_else(|err| err.into_inner())
+          .remove(request_id);
+      }
+    });
+  }
+}
+
+pub(crate) fn window_request_ids(window_id: WindowId, cx: &App) -> Vec<String> {
+  cx.try_global::<WorkspaceWindows>()
+    .and_then(|registry| registry.slots.get(&window_id))
+    .map(|slot| {
+      slot
+        .request_ids
+        .lock()
+        .unwrap_or_else(|err| err.into_inner())
+        .iter()
+        .cloned()
+        .collect()
+    })
+    .unwrap_or_default()
+}
+
+pub(crate) fn cancel_window_requests(window_id: WindowId, runtime: &Runtime, cx: &mut App) {
+  let ids = crate::query_request::cancel_ids(window_request_ids(window_id, cx));
+  for id in ids {
+    unregister_window_request_id(window_id, &id, cx);
+    let _ = runtime.engine.cancel(id);
+  }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -341,6 +374,14 @@ impl Workspace {
 
   pub(crate) fn connections(&self) -> &[SavedConnection] {
     &self.connections
+  }
+
+  pub(crate) fn active_id(&self) -> Option<&str> {
+    self.active_id.as_deref()
+  }
+
+  pub(crate) fn schema_tree(&self) -> Option<&connector::utils::TreeNode> {
+    self.schema_tree.as_ref()
   }
 
   pub(crate) fn ssh_profiles(&self) -> &[SshProfile] {
@@ -760,6 +801,7 @@ impl Workspace {
         self.runtime.clone(),
         self.schema.clone(),
         self.active_payload(),
+        None,
         self.settings.split_statements,
         self.settings.formatter.clone(),
         self.settings.sqlfmt_path.clone(),
@@ -1592,8 +1634,9 @@ pub fn open_workspace_window(cx: &mut App, runtime: Runtime, args: Vec<String>) 
       let table = info_string(ctx.info(), "table");
       let sql = info_string(ctx.info(), "sql").unwrap_or_default();
       let payload = payload_from_info(ctx.info());
+      let schema = info_string(ctx.info(), "schema");
       panel_handle(cx.new(|cx| {
-        ResultPanel::restored(title, table, sql, payload, page_size, runtime, window, cx)
+        ResultPanel::restored(title, table, sql, payload, schema, page_size, runtime, window, cx)
       }))
     });
     register_panel(cx, "SqlPanel", |ctx, window, cx| {
@@ -1609,13 +1652,18 @@ pub fn open_workspace_window(cx: &mut App, runtime: Runtime, args: Vec<String>) 
           }
         }
       }
-      let payload = payload_from_info(ctx.info());
+      let mut payload = payload_from_info(ctx.info());
+      if let (Some(payload), Some(database)) = (payload.as_mut(), info_string(ctx.info(), "database")) {
+        payload.database = Some(database);
+      }
+      let schema = info_string(ctx.info(), "schema");
       panel_handle(cx.new(|cx| {
         SqlPanel::new(
           sql,
           runtime,
           Arc::new(Mutex::new(SchemaCache::default())),
           payload,
+          schema,
           settings.split_statements,
           settings.formatter,
           settings.sqlfmt_path,
