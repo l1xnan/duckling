@@ -144,8 +144,8 @@ fn json_rows(columns: &[String], rows: &[Vec<String>]) -> String {
   serde_json::to_string_pretty(&values).unwrap_or_else(|_| "[]".into())
 }
 
-pub fn filter_clause(column: &str, value: &str) -> String {
-  let ident = crate::sql::quote_ident(column);
+pub fn filter_clause(column: &str, value: &str, dialect: &str) -> String {
+  let ident = crate::sql::quote_ident_for(column, dialect);
   if value.is_empty() {
     format!("{ident} IS NULL")
   } else {
@@ -178,5 +178,13 @@ mod tests {
     );
     assert!(out.contains("| id | name |"));
     assert!(out.contains("| 1 | ann |"));
+  }
+
+  #[test]
+  fn filter_clause_quotes_by_dialect() {
+    assert_eq!(filter_clause("order items", "tea", "mysql"), "`order items` = 'tea'");
+    assert_eq!(filter_clause("金额", "", "mysql"), "`金额` IS NULL");
+    assert_eq!(filter_clause("order items", "tea", "postgres"), "\"order items\" = 'tea'");
+    assert_eq!(filter_clause("金额", "x", "duckdb"), "\"金额\" = 'x'");
   }
 }

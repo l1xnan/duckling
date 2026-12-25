@@ -625,6 +625,58 @@ fn merge_map<T: Clone + PartialEq>(
   out
 }
 
+fn parse_json_value(value: &Value) -> Value {
+  match value {
+    Value::String(text) => serde_json::from_str(text).unwrap_or_else(|_| value.clone()),
+    other => other.clone(),
+  }
+}
+
+fn db_list_from_value(value: &Value) -> Vec<Value> {
+  let value = parse_json_value(value);
+  if let Some(list) = value.as_array() {
+    return list.clone();
+  }
+  if let Some(list) = value.get("dbList").and_then(|v| v.as_array()) {
+    return list.clone();
+  }
+  if let Some(state) = value.get("state") {
+    let state = parse_json_value(state);
+    if let Some(list) = state.get("dbList").and_then(|v| v.as_array()) {
+      return list.clone();
+    }
+  }
+  if let Some(connections) = value.get("connections") {
+    return db_list_from_value(connections);
+  }
+  Vec::new()
+}
+
+fn merge_tauri_connection_settings(item: &Value, conn: &mut SavedConnection) {
+  let visible = item.get("visibleDatabases").cloned();
+  let refresh = item.get("schemaRefreshMinutes").cloned();
+  if visible.is_none() && refresh.is_none() {
+    return;
+  }
+  let mut cfg = conn.config.clone().unwrap_or_else(|| json!({}));
+  let Some(obj) = cfg.as_object_mut() else {
+    return;
+  };
+  if let Some(visible) = visible {
+    obj.entry("visibleDatabases").or_insert(visible);
+  }
+  if let Some(refresh) = refresh {
+    obj.entry("schemaRefreshMinutes").or_insert(refresh);
+  }
+  conn.config = Some(cfg);
+}
+
+fn saved_connection_from_tauri(item: Value) -> Option<SavedConnection> {
+  let mut conn = serde_json::from_value::<SavedConnection>(item.clone()).ok()?;
+  merge_tauri_connection_settings(&item, &mut conn);
+  Some(conn)
+}
+
 pub fn import_tauri_connections(tauri_dir: &Path) -> Vec<SavedConnection> {
   let path = tauri_dir.join("connections.json");
   let Ok(text) = fs::read_to_string(path) else {
@@ -633,16 +685,9 @@ pub fn import_tauri_connections(tauri_dir: &Path) -> Vec<SavedConnection> {
   let Ok(value) = serde_json::from_str::<Value>(&text) else {
     return Vec::new();
   };
-  let list = value
-    .get("state")
-    .and_then(|s| s.get("dbList"))
-    .or_else(|| value.get("dbList"))
-    .and_then(|v| v.as_array())
-    .cloned()
-    .unwrap_or_default();
-  list
+  db_list_from_value(&value)
     .into_iter()
-    .filter_map(|item| serde_json::from_value::<SavedConnection>(item).ok())
+    .filter_map(saved_connection_from_tauri)
     .collect()
 }
 
@@ -667,6 +712,77 @@ mod tests {
     assert_eq!(list.len(), 1);
     assert_eq!(list[0].id, "c1");
     assert_eq!(list[0].display_name, "Local");
+    let _ = fs::remove_dir_all(&dir);
+  }
+
+  #[test]
+  fn import_reads_tauri_plugin_store_connections_file() {
+    let dir = std::env::temp_dir().join(format!("duckling-gpui-import-tauri-{}", new_id()));
+    fs::create_dir_all(&dir).unwrap();
+    let json = r#"{
+      "connections": {
+        "state": {
+          "dbList": [
+            {
+              "id": "pg1",
+              "displayName": "Warehouse",
+              "dialect": "postgres",
+              "config": {"host": "db.local", "database": "app"},
+              "visibleDatabases": ["app", "analytics"],
+              "schemaRefreshMinutes": 15
+            },
+            {
+              "id": "my1",
+              "displayName": "Shop",
+              "dialect": "mysql",
+              "config": {"host": "127.0.0.1"},
+              "visibleDatabases": ["shop"],
+              "schemaRefreshMinutes": 0
+            }
+          ]
+        },
+        "version": 0
+      }
+    }"#;
+    fs::write(dir.join("connections.json"), json).unwrap();
+    let list = import_tauri_connections(&dir);
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[0].id, "pg1");
+    assert_eq!(list[0].display_name, "Warehouse");
+    assert_eq!(
+      list[0].visible_databases(),
+      Some(vec!["app".into(), "analytics".into()])
+    );
+    assert_eq!(list[0].schema_refresh_minutes(), 15);
+    assert_eq!(list[1].id, "my1");
+    assert_eq!(list[1].visible_databases(), Some(vec!["shop".into()]));
+    assert_eq!(list[1].schema_refresh_minutes(), 0);
+    let _ = fs::remove_dir_all(&dir);
+  }
+
+  #[test]
+  fn import_reads_top_level_db_list_and_keeps_config_settings() {
+    let dir = std::env::temp_dir().join(format!("duckling-gpui-import-dblist-{}", new_id()));
+    fs::create_dir_all(&dir).unwrap();
+    let json = r#"{
+      "dbList": [
+        {
+          "id": "c2",
+          "displayName": "Duck",
+          "dialect": "duckdb",
+          "config": {
+            "path": "a.duckdb",
+            "visibleDatabases": ["main"],
+            "schemaRefreshMinutes": 5
+          }
+        }
+      ]
+    }"#;
+    fs::write(dir.join("connections.json"), json).unwrap();
+    let list = import_tauri_connections(&dir);
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].visible_databases(), Some(vec!["main".into()]));
+    assert_eq!(list[0].schema_refresh_minutes(), 5);
     let _ = fs::remove_dir_all(&dir);
   }
 

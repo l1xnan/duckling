@@ -38,15 +38,17 @@ pub struct CellRange {
 
 pub struct GridDelegate {
   pub data: GridData,
+  dialect: String,
   anchor: Option<(usize, usize)>,
   focus: Option<(usize, usize)>,
   dragging: bool,
 }
 
 impl GridDelegate {
-  pub fn new(data: GridData) -> Self {
+  pub fn new(data: GridData, dialect: impl Into<String>) -> Self {
     Self {
       data,
+      dialect: dialect.into(),
       anchor: None,
       focus: None,
       dragging: false,
@@ -309,13 +311,13 @@ impl TableDelegate for GridDelegate {
     let key = col.name.clone();
     match sort {
       gpui_kit::component::table::ColumnSort::Ascending => {
-        self.data.order_by = Some(format!("{} ASC", crate::sql::quote_ident(&key)));
+        self.data.order_by = Some(format!("{} ASC", crate::sql::quote_ident_for(&key, &self.dialect)));
         self.data.rows.sort_by(|a, b| {
           cell_text(a.get(&key)).cmp(&cell_text(b.get(&key)))
         });
       }
       gpui_kit::component::table::ColumnSort::Descending => {
-        self.data.order_by = Some(format!("{} DESC", crate::sql::quote_ident(&key)));
+        self.data.order_by = Some(format!("{} DESC", crate::sql::quote_ident_for(&key, &self.dialect)));
         self.data.rows.sort_by(|a, b| {
           cell_text(b.get(&key)).cmp(&cell_text(a.get(&key)))
         });

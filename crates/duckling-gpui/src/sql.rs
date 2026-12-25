@@ -108,7 +108,7 @@ pub fn split_sql_by_semicolon(sql: &str) -> Vec<SqlStatementSlice> {
       }
       Lex::Dollar => {
         if let Some(tag) = dollar_close.as_ref() {
-          if sql[i..].starts_with(tag) {
+          if sql_starts_with_at(sql, i, tag) {
             i += tag.len();
             state = Lex::Normal;
             dollar_close = None;
@@ -209,7 +209,11 @@ pub fn quote_ident(name: &str) -> String {
 
 pub fn quote_ident_for(name: &str, dialect: &str) -> String {
   let d = dialect.to_lowercase();
-  let q = if d == "mysql" || d == "clickhouse" { '`' } else { '"' };
+  let q = if matches!(d.as_str(), "mysql" | "mariadb" | "tidb" | "clickhouse") {
+    '`'
+  } else {
+    '"'
+  };
   format!("{q}{}{q}", name.replace(q, &format!("{q}{q}")))
 }
 
@@ -437,14 +441,27 @@ pub fn wrap_sql_result(
   out
 }
 
+fn clamp_char_boundary(sql: &str, mut offset: usize) -> usize {
+  offset = offset.min(sql.len());
+  while offset > 0 && !sql.is_char_boundary(offset) {
+    offset -= 1;
+  }
+  offset
+}
+
+fn sql_starts_with_at(sql: &str, i: usize, tag: &str) -> bool {
+  sql.get(i..).is_some_and(|rest| rest.starts_with(tag))
+}
+
 pub fn prefix_at(sql: &str, offset: usize) -> (usize, String) {
-  let offset = offset.min(sql.len());
-  let bytes = sql.as_bytes();
+  let offset = clamp_char_boundary(sql, offset);
   let mut start = offset;
   while start > 0 {
-    let c = bytes[start - 1] as char;
-    if c.is_ascii_alphanumeric() || c == '_' || c == '.' {
-      start -= 1;
+    let Some(prev) = sql[..start].chars().next_back() else {
+      break;
+    };
+    if prev.is_ascii_alphanumeric() || prev == '_' || prev == '.' {
+      start -= prev.len_utf8();
     } else {
       break;
     }
@@ -651,9 +668,9 @@ fn ident_key(name: &str) -> String {
 }
 
 fn identifier_at(sql: &str, offset: usize) -> Option<String> {
-  let clamped = offset.min(sql.len());
+  let clamped = clamp_char_boundary(sql, offset);
   let try_at = |idx: usize| -> Option<String> {
-    if idx > sql.len() {
+    if idx > sql.len() || !sql.is_char_boundary(idx) {
       return None;
     }
     let mut start = idx;
@@ -672,7 +689,13 @@ fn identifier_at(sql: &str, offset: usize) -> Option<String> {
       None
     }
   };
-  try_at(clamped).or_else(|| clamped.checked_sub(1).and_then(try_at))
+  try_at(clamped).or_else(|| {
+    if clamped == 0 {
+      None
+    } else {
+      try_at(clamp_char_boundary(sql, clamped - 1))
+    }
+  })
 }
 
 fn skip_balanced_parens(sql: &str, mut i: usize) -> Option<usize> {
@@ -712,6 +735,14 @@ fn skip_balanced_parens(sql: &str, mut i: usize) -> Option<usize> {
           state = Lex::Backtick;
           i += 1;
           continue;
+        }
+        if c == '$' {
+          if let Some((tag, next_i)) = read_dollar_tag(sql, i) {
+            dollar_close = Some(tag);
+            state = Lex::Dollar;
+            i = next_i;
+            continue;
+          }
         }
         if c == '(' {
           depth += 1;
@@ -765,7 +796,7 @@ fn skip_balanced_parens(sql: &str, mut i: usize) -> Option<usize> {
       }
       Lex::Dollar => {
         if let Some(tag) = dollar_close.as_ref() {
-          if sql[i..].starts_with(tag) {
+          if sql_starts_with_at(sql, i, tag) {
             i += tag.len();
             state = Lex::Normal;
             dollar_close = None;
@@ -833,7 +864,12 @@ fn parse_with_ctes(sql: &str) -> Option<(usize, Vec<(String, usize)>)> {
   }
 }
 
-pub fn resolve_cte_preview(sql: &str, offset: usize, selected: Option<&str>) -> Option<CtePreview> {
+pub fn resolve_cte_preview(
+  sql: &str,
+  offset: usize,
+  selected: Option<&str>,
+  dialect: &str,
+) -> Option<CtePreview> {
   let (with_start, ctes) = parse_with_ctes(sql)?;
   let candidate = if let Some(sel) = selected.map(str::trim).filter(|s| !s.is_empty()) {
     if sel.contains(|c: char| c.is_whitespace() || c == ',') {
@@ -853,7 +889,7 @@ pub fn resolve_cte_preview(sql: &str, offset: usize, selected: Option<&str>) -> 
   let hit = ctes.iter().find(|(name, _)| ident_key(name) == ident_key(&candidate))?;
   let head = sql[with_start..hit.1].trim_end();
   Some(CtePreview {
-    sql: format!("{head}\nSELECT * FROM {}", quote_ident(&hit.0)),
+    sql: format!("{head}\nSELECT * FROM {}", quote_ident_for(&hit.0, dialect)),
     cte_name: hit.0.clone(),
   })
 }
@@ -920,6 +956,37 @@ mod tests {
     assert_eq!(parts[0].text, "select ';' as a");
     assert!(parts[1].text.contains("select 2"));
     assert!(!parts[1].text.contains("select ';'"));
+  }
+
+  #[test]
+  fn split_keeps_non_ascii_inside_dollar_quotes() {
+    let untagged = split_sql_by_semicolon("SELECT $$你好$$; SELECT 2;");
+    assert_eq!(untagged.len(), 2);
+    assert_eq!(untagged[0].text, "SELECT $$你好$$");
+    assert_eq!(untagged[1].text, "SELECT 2");
+
+    let tagged = split_sql_by_semicolon("SELECT $tag$中文$tag$; SELECT 2;");
+    assert_eq!(tagged.len(), 2);
+    assert_eq!(tagged[0].text, "SELECT $tag$中文$tag$");
+    assert_eq!(tagged[1].text, "SELECT 2");
+  }
+
+  #[test]
+  fn prefix_and_identifier_clamp_utf8_offsets() {
+    let sql = "select 你好";
+    let mid = sql.find('你').unwrap() + 1;
+    assert!(!sql.is_char_boundary(mid));
+    let (start, prefix) = prefix_at(sql, mid);
+    assert!(sql.is_char_boundary(start));
+    assert_eq!(prefix, "");
+    let (_, ascii_prefix) = prefix_at("select amount", 9);
+    assert_eq!(ascii_prefix, "am");
+    let mixed = "select 你好 from t";
+    let mid_cjk = mixed.find('你').unwrap() + 1;
+    assert!(!mixed.is_char_boundary(mid_cjk));
+    let _ = identifier_at(mixed, mid_cjk);
+    let ident_sql = "select item_id";
+    assert_eq!(identifier_at(ident_sql, ident_sql.len()).as_deref(), Some("item_id"));
   }
 
   #[test]
@@ -1010,8 +1077,26 @@ mod tests {
   fn resolve_cte_preview_selects_named_cte() {
     let sql = "WITH t AS (SELECT 1 AS n) SELECT * FROM t";
     let offset = sql.rfind('t').unwrap();
-    let preview = resolve_cte_preview(sql, offset, None).unwrap();
+    let preview = resolve_cte_preview(sql, offset, None, "postgres").unwrap();
     assert_eq!(preview.cte_name, "t");
-    assert_eq!(preview.sql, "WITH t AS (SELECT 1 AS n)\nSELECT * FROM t");
+    assert_eq!(preview.sql, "WITH t AS (SELECT 1 AS n)\nSELECT * FROM \"t\"");
+  }
+
+  #[test]
+  fn quote_ident_for_mysql_uses_backticks() {
+    assert_eq!(quote_ident_for("order items", "mysql"), "`order items`");
+    assert_eq!(quote_ident_for("金额", "mysql"), "`金额`");
+    assert_eq!(quote_ident_for("qty1", "mariadb"), "`qty1`");
+    assert_eq!(quote_ident_for("order items", "postgres"), "\"order items\"");
+    assert_eq!(quote_ident_for("金额", "duckdb"), "\"金额\"");
+  }
+
+  #[test]
+  fn cte_preview_survives_non_ascii_dollar_quotes() {
+    let sql = "WITH t AS (SELECT $$你好$$ AS n) SELECT * FROM t";
+    let offset = sql.rfind('t').unwrap();
+    let preview = resolve_cte_preview(sql, offset, None, "postgres").unwrap();
+    assert_eq!(preview.cte_name, "t");
+    assert!(preview.sql.contains("$$你好$$"));
   }
 }

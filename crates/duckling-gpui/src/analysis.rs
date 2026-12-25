@@ -217,18 +217,19 @@ pub fn pivot_sql(
   cols: &[String],
   measure: &str,
   agg: Agg,
+  dialect: &str,
 ) -> String {
   let mut select = Vec::new();
   for r in rows {
-    select.push(crate::sql::quote_ident(r));
+    select.push(crate::sql::quote_ident_for(r, dialect));
   }
   for c in cols {
-    select.push(crate::sql::quote_ident(c));
+    select.push(crate::sql::quote_ident_for(c, dialect));
   }
   let agg_expr = if agg == Agg::Count && measure.is_empty() {
     "count(*)".to_string()
   } else {
-    format!("{}({})", agg.as_sql(), crate::sql::quote_ident(measure))
+    format!("{}({})", agg.as_sql(), crate::sql::quote_ident_for(measure, dialect))
   };
   select.push(format!("{agg_expr} as value"));
   let mut group = rows.to_vec();
@@ -240,7 +241,7 @@ pub fn pivot_sql(
       " group by {}",
       group
         .iter()
-        .map(|c| crate::sql::quote_ident(c))
+        .map(|c| crate::sql::quote_ident_for(c, dialect))
         .collect::<Vec<_>>()
         .join(", ")
     )
@@ -284,9 +285,19 @@ mod tests {
 
   #[test]
   fn pivot_sql_groups() {
-    let sql = pivot_sql("select * from t", &["region".into()], &[], "amount", Agg::Sum);
-    assert!(sql.contains("sum(\"amount\")") || sql.contains("sum(amount)"));
-    assert!(sql.contains("group by"));
+    let sql = pivot_sql("select * from t", &["region".into()], &[], "amount", Agg::Sum, "postgres");
+    assert!(sql.contains("sum(\"amount\")"));
+    assert!(sql.contains("group by \"region\""));
+    let mysql = pivot_sql(
+      "select * from t",
+      &["region".into()],
+      &[],
+      "amount",
+      Agg::Sum,
+      "mysql",
+    );
+    assert!(mysql.contains("sum(`amount`)"));
+    assert!(mysql.contains("group by `region`"));
   }
 
   #[test]
