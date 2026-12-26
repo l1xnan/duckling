@@ -348,20 +348,20 @@ impl SqlPanel {
     let Some(payload) = self.payload.clone() else {
       return;
     };
+    let history_run_id = new_id();
     if let Some(ws) = workspace_for_id(self.window_id, cx).or_else(|| current_workspace(cx)) {
       ws.update(cx, |this, cx| {
-        this.workspace.runs.insert(
-          0,
+        crate::persist::push_pending_run(
+          &mut this.workspace.runs,
           QueryRun {
-            id: new_id(),
+            id: history_run_id.clone(),
             sql: sql.clone(),
             connection_id: this.active_id.clone(),
             at: now_ms(),
             elapsed_ms: None,
-            ok: true,
+            ok: false,
           },
         );
-        this.workspace.runs.truncate(500);
         this.persist_all();
         this.last_sql = sql.clone().into();
         this.rebuild_explorer(cx);
@@ -376,9 +376,17 @@ impl SqlPanel {
     let runtime = self.runtime.clone();
     let schema = self.query_schema(cx);
     for (index, stmt) in expanded.into_iter().enumerate() {
+      let run_id = if index == 0 {
+        Some(history_run_id.clone())
+      } else {
+        None
+      };
       if !new_tab && index == 0 && !self.results.is_empty() {
         let active = self.active_result.min(self.results.len() - 1);
-        self.results[active].update(cx, |panel, cx| panel.rerun(stmt, schema.clone(), cx));
+        self.results[active].update(cx, |panel, cx| {
+          panel.set_history_run_id(run_id.clone());
+          panel.rerun(stmt, schema.clone(), cx);
+        });
       } else {
         let panel = cx.new(|cx| {
           ResultPanel::new_sql(
@@ -387,6 +395,7 @@ impl SqlPanel {
             schema.clone(),
             page_size,
             runtime.clone(),
+            run_id,
             window,
             cx,
           )

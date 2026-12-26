@@ -757,8 +757,14 @@ app:
     en: Downloading update…
     zh-CN: 正在下载更新…
   update_downloaded:
-    en: Update downloaded. The installer is open.
-    zh-CN: 更新已下载，安装包已打开。
+    en: Update downloaded and verified. The installer is open.
+    zh-CN: 更新已下载并完成校验，安装包已打开。
+  update_downloaded_unverified:
+    en: Update downloaded, but no SHA-256 checksum was published. The download folder is open; the file was not launched.
+    zh-CN: 更新已下载，但发布中没有 SHA-256 校验值。已打开下载文件夹，未自动启动该文件。
+  update_open_release:
+    en: Open release page
+    zh-CN: 打开发布页
   update_check_failed:
     en: "Update check failed: %{error}"
     zh-CN: "检查更新失败：%{error}"
@@ -775,8 +781,8 @@ app:
     en: no
     zh-CN: 否
   update_no_gpui_build:
-    en: "Latest GitHub release is %{latest}. This native shell (%{current}) has no matching published GPUI build, so the Tauri installer was not downloaded."
-    zh-CN: "GitHub 最新发布版本是 %{latest}。当前原生外壳（%{current}）没有匹配的 GPUI 安装包，因此不会下载 Tauri 安装包。"
+    en: "Latest GitHub release is %{latest}. This native shell (%{current}) has no matching published GPUI build for this platform, so the Tauri installer was not downloaded."
+    zh-CN: "GitHub 最新发布版本是 %{latest}。当前原生外壳（%{current}）没有适用于此平台的 GPUI 安装包，因此不会下载 Tauri 安装包。"
   scratch_save_failed:
     en: "Could not save scratch SQL: %{error}"
     zh-CN: "无法保存草稿 SQL：%{error}"
