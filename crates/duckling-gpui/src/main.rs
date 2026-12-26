@@ -3,6 +3,7 @@
 mod actions;
 mod analysis;
 mod capabilities;
+mod cli_mcp;
 mod copy;
 mod editor;
 mod editor_session;
@@ -32,6 +33,16 @@ use crate::runtime::Runtime;
 use crate::workspace::open_workspace_window;
 
 fn main() {
+  if cli_mcp::should_dispatch_cli(std::env::args()) {
+    duckling_cli::app_data::set_cli_overrides(None, Some(identity::APP_ID));
+    let code = duckling_cli::run_cli();
+    std::process::exit(if code == std::process::ExitCode::SUCCESS {
+      0
+    } else {
+      1
+    });
+  }
+
   std::thread::Builder::new()
     .name("duckling-gpui".into())
     .stack_size(16 * 1024 * 1024)

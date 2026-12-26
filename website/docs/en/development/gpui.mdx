@@ -21,6 +21,14 @@ Optional file arguments open a `.duckdb`, `.sqlite`, or data file as a connectio
 cargo run -p duckling-gpui --target-dir target-gpui -- path/to/data.duckdb
 ```
 
+The same binary is also the CLI and MCP entry point. Pass a subcommand such as `query` or `mcp` to skip the GUI:
+
+```bash
+cargo run -p duckling-gpui --target-dir target-gpui -- --help
+cargo run -p duckling-gpui --target-dir target-gpui -- connections
+cargo run -p duckling-gpui --target-dir target-gpui -- mcp
+```
+
 The native shell builds into `target-gpui/` so it can run beside a Tauri debug build.
 
 The first build compiles GPUI and Tree-sitter SQL support, so it can take several minutes.
@@ -56,6 +64,14 @@ The native app uses a separate identifier and keyring service so it does not wri
 | gpui-kit experiment | `com.duckling.gpui` | `app.duckling.gpui.connections` | `%APPDATA%\com.duckling.gpui\` |
 
 Use **Settings… → Import/Export → Import from Duckling…** to copy connection profiles and secrets from the Tauri data directory into the native app's own store. Import reads the Tauri `connections.json` layout, including each connection's visible databases and catalog refresh interval. Passwords stay in the OS keyring and the vault under app data; they are never written into `connections.json`.
+
+## CLI and MCP
+
+`duckling-cli` reads saved connections and workspace history from both desktop data directories. `DUCKLING_APP_DATA` or `--app-data` selects a directory explicitly. `DUCKLING_APP_ID` or `--app-id` selects `com.duckling.gpui` or `com.duckling.dev`. When the process is `duckling-gpui`, the CLI uses the native data directory and keyring. When the process is the Tauri `duckling` binary, it uses the Tauri directory. Standalone `duckling-cli` / `dk` keep the Tauri directory when that store exists, and fall back to the GPUI directory when only the native store is present.
+
+The CLI accepts both the Tauri plugin-store `connections.json` layout and the native `{ "connections": [ ... ] }` file, including camelCase SSH and SSL fields. Query history and bookmarks are read from either workspace format.
+
+Open **Settings… → CLI / MCP** to check whether `duckling-gpui` is on `PATH`, install or remove that command, and copy an MCP server JSON block. When the command is not on `PATH`, the copied config uses the absolute program path.
 
 ## Current scope
 

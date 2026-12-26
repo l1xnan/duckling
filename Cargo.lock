@@ -2937,6 +2937,7 @@ dependencies = [
  "sqlparser",
  "tokio",
  "url",
+ "winreg",
 ]
 
 [[package]]
@@ -2968,6 +2969,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "connector",
+ "duckling-cli",
  "duckling-core",
  "gpui-kit",
  "log",

@@ -65,6 +65,8 @@ const CLI_FLAGS: &[&str] = &[
   "--allow-write",
   "--dry-run",
   "--config",
+  "--app-data",
+  "--app-id",
   "--host",
   "--port",
   "--database",
@@ -220,6 +222,7 @@ pub fn run_cli() -> ExitCode {
   };
   runtime.block_on(async {
     let cli = parse_cli();
+    crate::app_data::set_cli_overrides(cli.conn.app_data.as_deref(), cli.conn.app_id.as_deref());
     match run(cli).await {
       Ok(()) => ExitCode::SUCCESS,
       Err(err) => {
@@ -438,5 +441,19 @@ mod tests {
     assert!(should_run_cli(["duckling-cli"]));
     assert!(is_cli_only_bin("dk"));
     assert!(!is_cli_only_bin("duckling"));
+    assert!(!is_cli_only_bin("duckling-gpui"));
+    assert!(should_run_cli(["duckling-gpui", "mcp"]));
+    assert!(should_run_cli(["duckling-gpui", "--help"]));
+    assert!(should_run_cli(["duckling-gpui", "connections"]));
+    assert!(should_run_cli([
+      "/tmp/duckling-gpui",
+      "--app-data",
+      "/tmp/gpui-data",
+      "query",
+      "select 1"
+    ]));
+    assert!(!should_run_cli(["duckling-gpui"]));
+    assert!(!should_run_cli(["duckling-gpui", "/tmp/demo.duckdb"]));
+    assert!(!should_run_cli(["duckling-gpui", "demo.parquet"]));
   }
 }
