@@ -849,3 +849,69 @@ app:
   open_data_dir:
     en: Open data directory
     zh-CN: 打开数据目录
+  cli_mcp:
+    en: CLI / MCP
+    zh-CN: CLI / MCP
+  cli_mcp_hint:
+    en: Install the duckling-gpui command so terminals and MCP clients can run the CLI. Desktop installers do not change PATH by themselves.
+    zh-CN: 安装 duckling-gpui 命令后，终端和 MCP 客户端即可运行 CLI。桌面安装包不会自行修改 PATH。
+  cli_program:
+    en: Current program
+    zh-CN: 当前程序
+  cli_status:
+    en: Command status
+    zh-CN: 命令状态
+  cli_available:
+    en: duckling-gpui is available on PATH
+    zh-CN: duckling-gpui 已在 PATH 中可用
+  cli_unavailable:
+    en: duckling-gpui is not available on PATH
+    zh-CN: duckling-gpui 尚未加入 PATH
+  cli_resolved:
+    en: Resolved command
+    zh-CN: 已解析命令
+  cli_install:
+    en: Install command
+    zh-CN: 安装命令
+  cli_remove:
+    en: Remove command
+    zh-CN: 移除命令
+  cli_path_hint:
+    en: On macOS and Linux this creates a duckling-gpui link. On Windows it adds the install directory to the user PATH.
+    zh-CN: 在 macOS 和 Linux 上会创建 duckling-gpui 链接。在 Windows 上会把安装目录加入当前用户 PATH。
+  cli_installed:
+    en: CLI command installed
+    zh-CN: 已安装 CLI 命令
+  cli_install_failed:
+    en: "Failed to install CLI command: %{error}"
+    zh-CN: "安装 CLI 命令失败：%{error}"
+  cli_removed:
+    en: CLI command removed
+    zh-CN: 已移除 CLI 命令
+  cli_remove_failed:
+    en: "Failed to remove CLI command: %{error}"
+    zh-CN: "移除 CLI 命令失败：%{error}"
+  cli_status_refreshed:
+    en: CLI command status refreshed
+    zh-CN: 已刷新 CLI 命令状态
+  cli_status_failed:
+    en: "Failed to read CLI command status: %{error}"
+    zh-CN: "读取 CLI 命令状态失败：%{error}"
+  mcp_config:
+    en: MCP config
+    zh-CN: MCP 配置
+  mcp_config_hint:
+    en: MCP clients can use this JSON. When duckling-gpui is not on PATH, the command is the absolute program path.
+    zh-CN: "MCP 客户端可以使用这段 JSON。如果 duckling-gpui 还不在 PATH 中，command 会使用程序的绝对路径。"
+  copy_mcp_config:
+    en: Copy MCP config
+    zh-CN: 复制 MCP 配置
+  mcp_config_copied:
+    en: MCP config copied
+    zh-CN: 已复制 MCP 配置
+  copy_program_path:
+    en: Copy program path
+    zh-CN: 复制程序路径
+  program_path_copied:
+    en: Program path copied
+    zh-CN: 已复制程序路径

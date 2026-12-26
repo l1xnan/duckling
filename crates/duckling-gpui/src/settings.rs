@@ -8,7 +8,10 @@ use gpui_kit::component::select::{Select, SelectEvent, SelectState};
 use gpui_kit::component::setting::{
   NumberFieldOptions, RenderOptions, SettingField, SettingGroup, SettingItem, SettingPage, Settings,
 };
-use gpui_kit::component::{h_flex, v_flex, ActiveTheme as _, IndexPath, Sizable as _, TitleBar};
+use gpui_kit::component::{
+  h_flex, v_flex, ActiveTheme as _, Disableable as _, IndexPath, Sizable as _, TitleBar,
+  WindowExt as _,
+};
 use gpui_kit::*;
 
 use crate::hotkeys::{
@@ -134,6 +137,7 @@ pub struct SettingsView {
 
 impl SettingsView {
   fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    let _ = crate::cli_mcp::refresh_status();
     let settings = current_settings(cx);
     let installed = installed_fonts();
     let main_font = font_select(
@@ -225,6 +229,7 @@ impl Render for SettingsView {
               hotkeys_page(view, self, cx),
               import_export_page(),
               csv_page(),
+              cli_mcp_page(),
               about_page(),
             ]),
         ),
@@ -920,6 +925,215 @@ fn csv_page() -> SettingPage {
           )
           .description(rust_i18n::t!("app.csv_header_hint").to_string()),
         ),
+    )
+}
+
+fn cli_mcp_page() -> SettingPage {
+  SettingPage::new(rust_i18n::t!("app.cli_mcp").to_string())
+    .icon(gpui_kit::component::IconName::Settings)
+    .group(
+      SettingGroup::new()
+        .title(rust_i18n::t!("app.cli_mcp").to_string())
+        .item(
+          SettingItem::new(
+            rust_i18n::t!("app.cli_program").to_string(),
+            SettingField::render(|_, _, cx| {
+              let text = crate::cli_mcp::cached_status()
+                .map(|status| status.exe_path)
+                .unwrap_or_else(|| "—".into());
+              div()
+                .text_sm()
+                .text_color(cx.theme().muted_foreground)
+                .child(text)
+            }),
+          )
+          .description(rust_i18n::t!("app.cli_mcp_hint").to_string()),
+        )
+        .item(SettingItem::new(
+          rust_i18n::t!("app.cli_status").to_string(),
+          SettingField::render(|_, _, cx| {
+            let available = crate::cli_mcp::cached_status()
+              .map(|status| status.available)
+              .unwrap_or(false);
+            let text = if available {
+              rust_i18n::t!("app.cli_available").to_string()
+            } else {
+              rust_i18n::t!("app.cli_unavailable").to_string()
+            };
+            div()
+              .text_sm()
+              .text_color(cx.theme().muted_foreground)
+              .child(text)
+          }),
+        ))
+        .item(SettingItem::new(
+          rust_i18n::t!("app.cli_resolved").to_string(),
+          SettingField::render(|_, _, cx| {
+            let text = crate::cli_mcp::cached_status()
+              .and_then(|status| status.resolved_path)
+              .unwrap_or_else(|| "—".into());
+            div()
+              .text_sm()
+              .text_color(cx.theme().muted_foreground)
+              .child(text)
+          }),
+        ))
+        .item(
+          SettingItem::new(
+            rust_i18n::t!("app.cli_install").to_string(),
+            SettingField::render(|options, _, _| {
+              let available = crate::cli_mcp::cached_status()
+                .map(|status| status.available)
+                .unwrap_or(false);
+              Button::new("cli-install")
+                .outline()
+                .label(rust_i18n::t!("app.cli_install").to_string())
+                .with_size(options.size())
+                .disabled(available)
+                .on_click(|_, window, cx| match crate::cli_mcp::install() {
+                  Ok(_) => {
+                    cx.refresh_windows();
+                    window.push_notification(
+                      (
+                        gpui_kit::component::notification::NotificationType::Success,
+                        rust_i18n::t!("app.cli_installed").to_string(),
+                      ),
+                      cx,
+                    );
+                  }
+                  Err(err) => window.push_notification(
+                    (
+                      gpui_kit::component::notification::NotificationType::Error,
+                      rust_i18n::t!("app.cli_install_failed", error = err).to_string(),
+                    ),
+                    cx,
+                  ),
+                })
+            }),
+          )
+          .description(rust_i18n::t!("app.cli_path_hint").to_string()),
+        )
+        .item(SettingItem::new(
+          rust_i18n::t!("app.cli_remove").to_string(),
+          SettingField::render(|options, _, _| {
+            let status = crate::cli_mcp::cached_status();
+            let disabled = status
+              .as_ref()
+              .map(|item| !item.managed || item.system_managed)
+              .unwrap_or(true);
+            Button::new("cli-remove")
+              .outline()
+              .label(rust_i18n::t!("app.cli_remove").to_string())
+              .with_size(options.size())
+              .disabled(disabled)
+              .on_click(|_, window, cx| match crate::cli_mcp::uninstall() {
+                Ok(_) => {
+                  cx.refresh_windows();
+                  window.push_notification(
+                    (
+                      gpui_kit::component::notification::NotificationType::Success,
+                      rust_i18n::t!("app.cli_removed").to_string(),
+                    ),
+                    cx,
+                  );
+                }
+                Err(err) => window.push_notification(
+                  (
+                    gpui_kit::component::notification::NotificationType::Error,
+                    rust_i18n::t!("app.cli_remove_failed", error = err).to_string(),
+                  ),
+                  cx,
+                ),
+              })
+          }),
+        ))
+        .item(SettingItem::new(
+          rust_i18n::t!("app.refresh").to_string(),
+          SettingField::render(|options, _, _| {
+            Button::new("cli-refresh")
+              .outline()
+              .label(rust_i18n::t!("app.refresh").to_string())
+              .with_size(options.size())
+              .on_click(|_, window, cx| match crate::cli_mcp::refresh_status() {
+                Ok(_) => {
+                  cx.refresh_windows();
+                  window.push_notification(
+                    (
+                      gpui_kit::component::notification::NotificationType::Info,
+                      rust_i18n::t!("app.cli_status_refreshed").to_string(),
+                    ),
+                    cx,
+                  );
+                }
+                Err(err) => window.push_notification(
+                  (
+                    gpui_kit::component::notification::NotificationType::Error,
+                    rust_i18n::t!("app.cli_status_failed", error = err).to_string(),
+                  ),
+                  cx,
+                ),
+              })
+          }),
+        )),
+    )
+    .group(
+      SettingGroup::new()
+        .title(rust_i18n::t!("app.mcp_config").to_string())
+        .item(
+          SettingItem::new(
+            rust_i18n::t!("app.mcp_config").to_string(),
+            SettingField::render(|_, _, cx| {
+              let config = crate::cli_mcp::mcp_config(crate::cli_mcp::cached_status().as_ref());
+              div()
+                .text_sm()
+                .text_color(cx.theme().muted_foreground)
+                .child(config)
+            }),
+          )
+          .description(rust_i18n::t!("app.mcp_config_hint").to_string()),
+        )
+        .item(SettingItem::new(
+          rust_i18n::t!("app.copy_mcp_config").to_string(),
+          SettingField::render(|options, _, _| {
+            Button::new("copy-mcp")
+              .outline()
+              .label(rust_i18n::t!("app.copy_mcp_config").to_string())
+              .with_size(options.size())
+              .on_click(|_, window, cx| {
+                let config = crate::cli_mcp::mcp_config(crate::cli_mcp::cached_status().as_ref());
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(config));
+                window.push_notification(
+                  (
+                    gpui_kit::component::notification::NotificationType::Success,
+                    rust_i18n::t!("app.mcp_config_copied").to_string(),
+                  ),
+                  cx,
+                );
+              })
+          }),
+        ))
+        .item(SettingItem::new(
+          rust_i18n::t!("app.copy_program_path").to_string(),
+          SettingField::render(|options, _, _| {
+            Button::new("copy-cli-path")
+              .outline()
+              .label(rust_i18n::t!("app.copy_program_path").to_string())
+              .with_size(options.size())
+              .on_click(|_, window, cx| {
+                let path = crate::cli_mcp::cached_status()
+                  .map(|status| status.exe_path)
+                  .unwrap_or_default();
+                cx.write_to_clipboard(gpui_kit::ClipboardItem::new_string(path));
+                window.push_notification(
+                  (
+                    gpui_kit::component::notification::NotificationType::Success,
+                    rust_i18n::t!("app.program_path_copied").to_string(),
+                  ),
+                  cx,
+                );
+              })
+          }),
+        )),
     )
 }
 

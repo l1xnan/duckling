@@ -39,12 +39,11 @@ pub fn default_config_path() -> PathBuf {
       .join("duckling")
       .join("cli-connections.json");
   }
-  if let Ok(appdata) = env::var("APPDATA")
-    && !appdata.trim().is_empty()
+  if env::var("APPDATA")
+    .ok()
+    .is_some_and(|appdata| !appdata.trim().is_empty())
   {
-    return PathBuf::from(appdata)
-      .join("com.duckling.dev")
-      .join("cli-connections.json");
+    return crate::app_data::app_data_dir().join("cli-connections.json");
   }
   let home = env::var("HOME").unwrap_or_else(|_| ".".into());
   PathBuf::from(home)

@@ -1,15 +1,14 @@
 use std::collections::BTreeMap;
-use std::env;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::app_data::{candidate_dirs, keyring_service_for_dir};
 use crate::conn::ConnFlags;
 
-const APP_IDENTIFIER: &str = "com.duckling.dev";
-const KEYRING_SERVICE: &str = "app.duckling.connections";
+pub use crate::app_data::app_data_dir;
 
 #[derive(Debug, Clone)]
 pub struct SavedConnection {
@@ -47,50 +46,17 @@ struct SshProfile {
   host_key_policy: Option<String>,
 }
 
-pub fn app_data_dir() -> PathBuf {
-  if let Ok(path) = env::var("DUCKLING_APP_DATA")
-    && !path.trim().is_empty()
-  {
-    return PathBuf::from(path);
-  }
-  #[cfg(windows)]
-  {
-    if let Ok(appdata) = env::var("APPDATA")
-      && !appdata.trim().is_empty()
-    {
-      return PathBuf::from(appdata).join(APP_IDENTIFIER);
-    }
-    let home = env::var("USERPROFILE").unwrap_or_else(|_| ".".into());
-    PathBuf::from(home)
-      .join("AppData")
-      .join("Roaming")
-      .join(APP_IDENTIFIER)
-  }
-  #[cfg(target_os = "macos")]
-  {
-    let home = env::var("HOME").unwrap_or_else(|_| ".".into());
-    return PathBuf::from(home)
-      .join("Library")
-      .join("Application Support")
-      .join(APP_IDENTIFIER);
-  }
-  #[cfg(not(any(windows, target_os = "macos")))]
-  {
-    if let Ok(xdg) = env::var("XDG_DATA_HOME")
-      && !xdg.trim().is_empty()
-    {
-      return PathBuf::from(xdg).join(APP_IDENTIFIER);
-    }
-    let home = env::var("HOME").unwrap_or_else(|_| ".".into());
-    PathBuf::from(home)
-      .join(".local")
-      .join("share")
-      .join(APP_IDENTIFIER)
-  }
-}
-
 pub fn list_app_connections() -> anyhow::Result<Vec<SavedConnection>> {
-  list_app_connections_in(&app_data_dir())
+  let mut out = Vec::new();
+  let mut seen = std::collections::BTreeSet::new();
+  for resolved in candidate_dirs() {
+    for saved in list_app_connections_in(&resolved.dir)? {
+      if seen.insert(saved.id.clone()) {
+        out.push(saved);
+      }
+    }
+  }
+  Ok(out)
 }
 
 pub fn list_app_connections_in(dir: &Path) -> anyhow::Result<Vec<SavedConnection>> {
@@ -111,15 +77,21 @@ pub fn list_app_connections_in(dir: &Path) -> anyhow::Result<Vec<SavedConnection
 }
 
 pub fn find_app_connection(name: &str) -> anyhow::Result<Option<SavedConnection>> {
-  find_app_connection_in(&app_data_dir(), name)
+  find_saved_connection(&list_app_connections()?, name)
 }
 
 pub fn find_app_connection_in(dir: &Path, name: &str) -> anyhow::Result<Option<SavedConnection>> {
+  find_saved_connection(&list_app_connections_in(dir)?, name)
+}
+
+fn find_saved_connection(
+  all: &[SavedConnection],
+  name: &str,
+) -> anyhow::Result<Option<SavedConnection>> {
   let name = name.trim();
   if name.is_empty() {
     return Ok(None);
   }
-  let all = list_app_connections_in(dir)?;
   if let Some(found) = all.iter().find(|c| c.id == name) {
     return Ok(Some(found.clone()));
   }
@@ -132,8 +104,9 @@ pub fn find_app_connection_in(dir: &Path, name: &str) -> anyhow::Result<Option<S
   }
   let lower = name.to_ascii_lowercase();
   let ci: Vec<_> = all
-    .into_iter()
+    .iter()
     .filter(|c| c.name.to_ascii_lowercase() == lower)
+    .cloned()
     .collect();
   if ci.len() == 1 {
     return Ok(ci.into_iter().next());
@@ -157,8 +130,23 @@ pub fn public_saved_connection(saved: &SavedConnection) -> Value {
 
 fn parse_db_list(raw: &str) -> anyhow::Result<Vec<Value>> {
   let value: Value = serde_json::from_str(raw)?;
+  if let Some(items) = value.as_array() {
+    return Ok(items.clone());
+  }
+  if let Some(items) = value.get("connections").and_then(|v| v.as_array()) {
+    return Ok(items.clone());
+  }
+  if let Some(items) = value.get("dbList").and_then(|v| v.as_array()) {
+    return Ok(items.clone());
+  }
   let payload = unwrap_store_value(&value, "connections");
+  if let Some(items) = payload.as_array() {
+    return Ok(items.clone());
+  }
   let state = payload.get("state").cloned().unwrap_or(payload);
+  if let Some(items) = state.as_array() {
+    return Ok(items.clone());
+  }
   Ok(
     state
       .get("dbList")
@@ -187,12 +175,17 @@ fn load_ssh_profiles(dir: &Path) -> BTreeMap<String, SshProfile> {
   };
   let payload = unwrap_store_value(&value, "sshProfiles");
   let state = payload.get("state").cloned().unwrap_or(payload);
+  let items = state
+    .get("profiles")
+    .and_then(|v| v.as_array())
+    .cloned()
+    .or_else(|| value.get("profiles").and_then(|v| v.as_array()).cloned())
+    .or_else(|| state.as_array().cloned())
+    .unwrap_or_default();
   let mut map = BTreeMap::new();
-  if let Some(items) = state.get("profiles").and_then(|v| v.as_array()) {
-    for item in items {
-      if let Ok(profile) = serde_json::from_value::<SshProfile>(item.clone()) {
-        map.insert(profile.id.clone(), profile);
-      }
+  for item in items {
+    if let Ok(profile) = serde_json::from_value::<SshProfile>(item) {
+      map.insert(profile.id.clone(), profile);
     }
   }
   map
@@ -235,12 +228,16 @@ fn saved_from_db_item(
     cwd: json_str(&config, "cwd"),
     uri: json_str(&config, "uri"),
     glob: json_str(&config, "glob"),
-    disable_ssl: config.get("disable_ssl").and_then(|v| v.as_bool()),
-    ssl_mode: json_str(&config, "ssl_mode"),
+    disable_ssl: config
+      .get("disable_ssl")
+      .or_else(|| config.get("disableSsl"))
+      .and_then(|v| v.as_bool()),
+    ssl_mode: json_str(&config, "ssl_mode").or_else(|| json_str(&config, "sslMode")),
     ..Default::default()
   };
 
   apply_ssh_tunnel(&mut flags, &config, ssh_profiles);
+  apply_gpui_ssh(&mut flags, &config);
   apply_legacy_ssh(&mut flags, &config);
   apply_secrets(&mut flags, &load_secrets(dir, &id));
   if let Some(profile_id) = ssh_profile_id(&config) {
@@ -296,6 +293,33 @@ fn apply_ssh_tunnel(
   flags.ssh_passphrase = json_str(tunnel, "passphrase");
 }
 
+fn apply_gpui_ssh(flags: &mut ConnFlags, config: &Value) {
+  if flags.ssh_host.is_some() {
+    return;
+  }
+  let enabled = config
+    .get("sshEnabled")
+    .or_else(|| config.get("ssh_enabled"))
+    .and_then(|v| v.as_bool());
+  if enabled == Some(false) {
+    return;
+  }
+  let host = json_str(config, "sshHost").or_else(|| json_str(config, "ssh_host"));
+  if enabled != Some(true) && host.is_none() {
+    return;
+  }
+  flags.ssh_host = host;
+  flags.ssh_port = json_str(config, "sshPort")
+    .or_else(|| json_str(config, "ssh_port"))
+    .or(Some("22".into()));
+  flags.ssh_username = json_str(config, "sshUsername").or_else(|| json_str(config, "ssh_username"));
+  flags.ssh_private_key_path =
+    json_str(config, "sshPrivateKeyPath").or_else(|| json_str(config, "ssh_private_key_path"));
+  flags.ssh_host_key_policy = json_str(config, "sshHostKeyPolicy")
+    .or_else(|| json_str(config, "ssh_host_key_policy"))
+    .or(Some("insecure".into()));
+}
+
 fn apply_legacy_ssh(flags: &mut ConnFlags, config: &Value) {
   if flags.ssh_host.is_some() {
     return;
@@ -339,14 +363,14 @@ fn apply_secrets(flags: &mut ConnFlags, secrets: &ConnectionSecrets) {
 }
 
 fn load_secrets(dir: &Path, connection_id: &str) -> ConnectionSecrets {
-  if let Some(secrets) = read_keyring(connection_id) {
+  if let Some(secrets) = read_keyring(dir, connection_id) {
     return secrets;
   }
   read_vault(dir, connection_id).unwrap_or_default()
 }
 
-fn read_keyring(connection_id: &str) -> Option<ConnectionSecrets> {
-  let entry = keyring::Entry::new(KEYRING_SERVICE, connection_id).ok()?;
+fn read_keyring(dir: &Path, connection_id: &str) -> Option<ConnectionSecrets> {
+  let entry = keyring::Entry::new(keyring_service_for_dir(dir), connection_id).ok()?;
   let payload = entry.get_password().ok()?;
   serde_json::from_str(&payload).ok()
 }
@@ -373,12 +397,22 @@ fn sanitize_connection_id(connection_id: &str) -> String {
 }
 
 fn json_str(value: &Value, key: &str) -> Option<String> {
-  value
-    .get(key)
-    .and_then(|v| v.as_str())
-    .map(str::trim)
-    .filter(|s| !s.is_empty())
-    .map(ToOwned::to_owned)
+  value.get(key).and_then(|v| {
+    if let Some(s) = v.as_str() {
+      let trimmed = s.trim();
+      if trimmed.is_empty() {
+        None
+      } else {
+        Some(trimmed.to_string())
+      }
+    } else if let Some(n) = v.as_i64() {
+      Some(n.to_string())
+    } else if let Some(n) = v.as_u64() {
+      Some(n.to_string())
+    } else {
+      None
+    }
+  })
 }
 
 fn nonempty(value: Option<String>) -> Option<String> {
@@ -391,6 +425,8 @@ fn nonempty(value: Option<String>) -> Option<String> {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use std::env;
+  use std::path::PathBuf;
   use std::time::{SystemTime, UNIX_EPOCH};
 
   fn temp_dir() -> PathBuf {
@@ -441,6 +477,67 @@ mod tests {
 
     let by_name = find_app_connection_in(&dir, "Demo DB").unwrap().unwrap();
     assert_eq!(by_name.id, "conn_1");
+    let _ = fs::remove_dir_all(dir);
+  }
+
+  #[test]
+  fn parses_gpui_connections_ssh_profiles_and_camel_case_config() {
+    let dir = temp_dir();
+    let db = dir.join("gpui.db");
+    fs::write(&db, b"").unwrap();
+    let store = serde_json::json!({
+      "connections": [{
+        "id": "gpui_1",
+        "displayName": "GPUI DB",
+        "dialect": "postgres",
+        "config": {
+          "host": "db.local",
+          "port": 5432,
+          "database": "app",
+          "username": "alice",
+          "sslMode": "require",
+          "sshEnabled": true,
+          "sshHost": "bastion.local",
+          "sshPort": 2222,
+          "sshUsername": "jump",
+          "sshPrivateKeyPath": "/tmp/id_ed25519",
+          "sshHostKeyPolicy": "strict"
+        }
+      }]
+    });
+    fs::write(dir.join("connections.json"), store.to_string()).unwrap();
+    fs::write(
+      dir.join("ssh-profiles.json"),
+      serde_json::json!({
+        "profiles": [{
+          "id": "ssh_1",
+          "name": "Jump",
+          "host": "ignored.example",
+          "port": "22",
+          "username": "ignored"
+        }]
+      })
+      .to_string(),
+    )
+    .unwrap();
+    fs::create_dir_all(dir.join("connection-secrets")).unwrap();
+    fs::write(
+      dir.join("connection-secrets").join("gpui_1.json"),
+      r#"{"password":"gpui-secret"}"#,
+    )
+    .unwrap();
+
+    let list = list_app_connections_in(&dir).unwrap();
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].id, "gpui_1");
+    assert_eq!(list[0].name, "GPUI DB");
+    assert_eq!(list[0].flags.dialect.as_deref(), Some("postgres"));
+    assert_eq!(list[0].flags.host.as_deref(), Some("db.local"));
+    assert_eq!(list[0].flags.port.as_deref(), Some("5432"));
+    assert_eq!(list[0].flags.ssl_mode.as_deref(), Some("require"));
+    assert_eq!(list[0].flags.ssh_host.as_deref(), Some("bastion.local"));
+    assert_eq!(list[0].flags.ssh_port.as_deref(), Some("2222"));
+    assert_eq!(list[0].flags.password.as_deref(), Some("gpui-secret"));
     let _ = fs::remove_dir_all(dir);
   }
 }

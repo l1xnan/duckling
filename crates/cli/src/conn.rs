@@ -111,6 +111,16 @@ pub struct ConnFlags {
   #[arg(long, global = true, env = "DUCKLING_CLI_CONFIG")]
   #[serde(skip)]
   pub config: Option<String>,
+
+  /// Desktop app data directory. Overrides auto-detection.
+  #[arg(long, global = true, env = "DUCKLING_APP_DATA")]
+  #[serde(skip)]
+  pub app_data: Option<String>,
+
+  /// Desktop app identifier (`com.duckling.dev` or `com.duckling.gpui`).
+  #[arg(long, global = true, env = "DUCKLING_APP_ID")]
+  #[serde(skip)]
+  pub app_id: Option<String>,
 }
 
 impl ConnFlags {

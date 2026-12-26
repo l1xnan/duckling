@@ -1,5 +1,7 @@
 pub mod app_connections;
+pub mod app_data;
 pub mod args;
+pub mod cli_path;
 pub mod conn;
 pub mod mcp;
 pub mod ops;

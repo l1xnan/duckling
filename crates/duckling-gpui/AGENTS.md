@@ -18,6 +18,7 @@ This crate is the experimental gpui-kit desktop shell (`duckling-gpui`). It is a
 ```bash
 cargo run -p duckling-gpui --target-dir target-gpui
 cargo run -p duckling-gpui --target-dir target-gpui -- path/to/data.duckdb
+cargo run -p duckling-gpui --target-dir target-gpui -- mcp
 cargo check -p duckling-gpui --target-dir target-gpui
 cargo test -p duckling-gpui --target-dir target-gpui
 ```

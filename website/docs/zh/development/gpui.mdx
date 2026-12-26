@@ -21,6 +21,14 @@ cargo run -p duckling-gpui --target-dir target-gpui
 cargo run -p duckling-gpui --target-dir target-gpui -- path/to/data.duckdb
 ```
 
+同一个二进制也是 CLI 和 MCP 入口。传入 `query`、`mcp` 等子命令时不会打开图形界面：
+
+```bash
+cargo run -p duckling-gpui --target-dir target-gpui -- --help
+cargo run -p duckling-gpui --target-dir target-gpui -- connections
+cargo run -p duckling-gpui --target-dir target-gpui -- mcp
+```
+
 原生外壳构建到 `target-gpui/`，因此可以和 Tauri 调试构建同时运行。
 
 首次构建会编译 GPUI 与 Tree-sitter SQL 支持，可能需要几分钟。
@@ -56,6 +64,14 @@ GPUI_KIT_DRIVER=stdin cargo run -p duckling-gpui --features driver --target-dir 
 | gpui-kit 实验版 | `com.duckling.gpui` | `app.duckling.gpui.connections` | `%APPDATA%\com.duckling.gpui\` |
 
 可通过 **设置… → 导入/导出 → 从 Duckling 导入…** 把 Tauri 数据目录中的连接配置和密钥复制到原生应用自己的存储中。导入会读取 Tauri 的 `connections.json` 结构，包括每条连接的可见数据库和目录刷新间隔。密码仍保存在操作系统密钥环和应用数据目录下的 vault 中，不会写入 `connections.json`。
+
+## CLI 与 MCP
+
+`duckling-cli` 会同时读取两套桌面数据目录中的已保存连接和工作区历史。`DUCKLING_APP_DATA` 或 `--app-data` 可显式指定目录。`DUCKLING_APP_ID` 或 `--app-id` 可选择 `com.duckling.gpui` 或 `com.duckling.dev`。当进程是 `duckling-gpui` 时，CLI 使用原生数据目录和密钥环。当进程是 Tauri 的 `duckling` 二进制时，使用 Tauri 目录。独立运行的 `duckling-cli` / `dk` 在 Tauri 存储存在时仍使用 Tauri 目录；只有原生存储存在时才回退到 GPUI 目录。
+
+CLI 同时接受 Tauri plugin-store 的 `connections.json` 结构和原生的 `{ "connections": [ ... ] }` 文件，包括驼峰命名的 SSH 与 SSL 字段。查询历史和书签也可从两种工作区格式中读取。
+
+打开 **设置… → CLI / MCP** 可以查看 `duckling-gpui` 是否已在 `PATH` 中，安装或移除该命令，并复制 MCP 服务 JSON。如果命令还不在 `PATH` 中，复制出的配置会使用程序的绝对路径。
 
 ## 当前范围
 

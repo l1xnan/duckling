@@ -33,6 +33,9 @@ url = "2"
 keyring = "3"
 rmcp = { version = "3", default-features = false, features = ["server", "transport-io", "macros"] }
 
+[target."cfg(windows)".dependencies]
+winreg = "0.56"
+
 [features]
 duckdb-bundled = ["connector/duckdb-bundled", "duckling-core/duckdb-bundled"]
 
