@@ -54,6 +54,7 @@ pub struct ResultPanel {
   focus: FocusHandle,
   pub(in crate::workspace) title: SharedString,
   table_name: Option<String>,
+  row_count: Option<usize>,
   payload: DialectPayload,
   schema: Option<String>,
   runtime: Runtime,
@@ -167,6 +168,7 @@ impl ResultPanel {
       focus: cx.focus_handle().tab_stop(true),
       title: table.clone().into(),
       table_name: Some(table.clone()),
+      row_count: None,
       schema: crate::editor_session::schema_from_table_path(&payload.dialect, &table),
       payload,
       runtime,
@@ -228,6 +230,7 @@ impl ResultPanel {
       focus: cx.focus_handle().tab_stop(true),
       title: title.into(),
       table_name,
+      row_count: None,
       payload,
       schema,
       runtime,
@@ -291,6 +294,7 @@ impl ResultPanel {
       focus: cx.focus_handle().tab_stop(true),
       title: sql_preview(&sql, 32).into(),
       table_name: None,
+      row_count: None,
       payload,
       schema,
       runtime,
@@ -530,6 +534,26 @@ impl ResultPanel {
     cx.notify();
   }
 
+  fn refresh_row_count(&mut self, cx: &mut Context<Self>) {
+    let Some(table) = self.browse_table_name(cx) else {
+      self.row_count = None;
+      return;
+    };
+    let runtime = self.runtime.clone();
+    let payload = self.payload.clone();
+    let condition = self.data.where_sql.clone().unwrap_or_default();
+    cx.spawn(async move |this, cx| {
+      let result = cx
+        .background_spawn(async move { runtime.block_on(runtime.engine.table_row_count(&table, &condition, payload)) })
+        .await;
+      _ = this.update(cx, |this, cx| {
+        this.row_count = result.ok();
+        cx.notify();
+      });
+    })
+    .detach();
+  }
+
   fn reload(&mut self, cx: &mut Context<Self>) {
     self.pull_grid_layout(cx);
     if let Some(prev) = self.requests.active_id().map(|id| id.to_string()) {
@@ -619,6 +643,7 @@ impl ResultPanel {
             this.state = LoadState::Loaded;
             this.register_retries = 0;
             this.sync_table(cx);
+            this.refresh_row_count(cx);
             let rows = this.data.total.max(this.data.rows.len());
             let elapsed = this.data.elapsed_ms;
             this.finish_history_run(true, elapsed, cx);
@@ -1819,7 +1844,19 @@ impl Render for ResultPanel {
           .map(|ms| format!("{ms} ms"))
           .unwrap_or_else(|| "—".into());
         let pid = cx.entity_id();
+        let row_count = self.row_count;
         Toolbar::new(("result-toolbar", pid))
+          .when(self.table_name.is_some(), |toolbar| {
+            toolbar.content(
+              div()
+                .text_sm()
+                .text_color(cx.theme().muted_foreground)
+                .child(match row_count {
+                  Some(count) => format!("{}: {count}", rust_i18n::t!("app.row_count")),
+                  None => rust_i18n::t!("app.row_count").to_string(),
+                }),
+            )
+          })
           .child(
             Pagination::new(("result-pages", pid))
               .compact()

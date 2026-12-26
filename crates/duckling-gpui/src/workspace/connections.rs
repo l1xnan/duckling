@@ -1024,6 +1024,9 @@ pub(in crate::workspace) fn save_connection(
       ws.connections.push(saved);
     }
     ws.active_id = Some(id.clone());
+    crate::schema_cache::invalidate_connection(&mut ws.schema_cache, &id);
+    ws.schema_trees.remove(&id);
+    let _ = crate::schema_cache::save_schema_cache(&ws.data_dir(), &ws.schema_cache);
     let mut secrets = secrets;
     if let Ok(Some(stored)) = ws.runtime.engine.load_secrets(&id) {
       if secrets.password.as_ref().map(|s| s.is_empty()).unwrap_or(true) {
@@ -1164,7 +1167,11 @@ pub(in crate::workspace) fn delete_connection(ws: &mut Workspace, id: String, cx
       ws.active_id = ws.connections.first().map(|c| c.id.clone());
       ws.schema_tree = None;
       ws.schema_trees.remove(&id);
+    } else {
+      ws.schema_trees.remove(&id);
     }
+    crate::schema_cache::invalidate_connection(&mut ws.schema_cache, &id);
+    let _ = crate::schema_cache::save_schema_cache(&ws.data_dir(), &ws.schema_cache);
     let runtime = ws.runtime.clone();
     let data_dir = ws.data_dir();
     let id_clone = id.clone();

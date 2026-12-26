@@ -136,6 +136,14 @@ impl Engine {
     query::find(&self.registry, &self.sessions, value, path, dialect).await
   }
 
+  pub async fn list_files(
+    &self,
+    path: &str,
+    dialect: DialectPayload,
+  ) -> Result<ArrowResponse, String> {
+    query::list_files(&self.registry, &self.sessions, path, dialect).await
+  }
+
   pub fn set_session_idle_ttl(&self, secs: u64) -> u64 {
     self.sessions.set_idle_ttl_secs(secs);
     self.sessions.idle_ttl_secs()

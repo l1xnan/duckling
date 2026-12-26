@@ -957,4 +957,37 @@ app:
   program_path_copied:
     en: Program path copied
     zh-CN: 已复制程序路径
+  show_file_list:
+    en: Show file list
+    zh-CN: 显示文件列表
+  query_all_parquet:
+    en: Query all *.parquet
+    zh-CN: 查询全部 *.parquet
+  query_all_csv:
+    en: Query all *.csv
+    zh-CN: 查询全部 *.csv
+  open_path:
+    en: Open path
+    zh-CN: 打开路径
+  reveal_current_tab:
+    en: Reveal current tab
+    zh-CN: 在侧栏中定位当前标签
+  reveal_unavailable:
+    en: The current tab cannot be located in the explorer.
+    zh-CN: 当前标签无法在资源管理器中定位。
+  reveal_failed:
+    en: Failed to reveal this tab in the database explorer.
+    zh-CN: 无法在数据库资源管理器中定位此标签。
+  count_rows:
+    en: Count rows
+    zh-CN: 统计行数
+  row_count:
+    en: Row count
+    zh-CN: 行数
+  find_unsupported:
+    en: Search is not supported for this connection.
+    zh-CN: 当前连接不支持搜索。
+  list_files_unsupported:
+    en: File listing is not supported for this connection.
+    zh-CN: 当前连接不支持列出文件。
 

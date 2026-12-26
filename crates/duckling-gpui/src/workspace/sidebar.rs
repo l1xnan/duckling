@@ -14,11 +14,13 @@ use gpui_kit::*;
 
 use crate::actions::*;
 use super::helpers::*;
+use super::metadata_panel::MetadataKind;
 use super::{SidebarPanel, Workspace};
 
 fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>, cx: &App) -> PopupMenu {
-  if id.starts_with("conn:") {
-    return menu
+  if let Some(conn_id) = id.strip_prefix("conn:") {
+    let dialect = view.read(cx).explorer_dialect(conn_id);
+    let mut menu = menu
       .menu(rust_i18n::t!("app.refresh").to_string(), Box::new(RefreshExplorer))
       .menu(rust_i18n::t!("app.add_connection").to_string(), Box::new(AddConnection))
       .menu(rust_i18n::t!("app.properties").to_string(), Box::new(EditConnection))
@@ -26,6 +28,28 @@ fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>, cx: 
       .menu(rust_i18n::t!("app.move_up").to_string(), Box::new(MoveConnectionUp))
       .menu(rust_i18n::t!("app.move_down").to_string(), Box::new(MoveConnectionDown))
       .menu(rust_i18n::t!("app.delete").to_string(), Box::new(DeleteConnection));
+    if dialect == "folder" || dialect == "quack" {
+      if let Some(path) = view.read(cx).payload_for(conn_id).and_then(|payload| payload.path.or(payload.uri)) {
+        menu = schema_folder_actions(menu, conn_id.to_string(), path, view.clone(), cx);
+      }
+    } else if crate::capabilities::can_metadata(&dialect) {
+      let show_view = view.clone();
+      let show_conn = conn_id.to_string();
+      menu = menu.item(PopupMenuItem::new(rust_i18n::t!("app.show_schema").to_string()).on_click(move |_, window, cx| {
+        show_view.update(cx, |this, cx| {
+          this.open_metadata(
+            MetadataKind::Schema,
+            rust_i18n::t!("app.show_schema").to_string(),
+            String::new(),
+            String::new(),
+            &show_conn,
+            window,
+            cx,
+          );
+        });
+      }));
+    }
+    return menu;
   }
   if let Some(rest) = id.strip_prefix("table:") {
     if let Some((conn_id, table)) = rest.split_once(':') {
@@ -34,7 +58,7 @@ fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>, cx: 
   }
   if let Some(rest) = id.strip_prefix("node:") {
     if let Some((conn_id, path)) = rest.split_once(':') {
-      return schema_node_menu(menu, conn_id.to_string(), path.to_string(), view);
+      return schema_node_menu(menu, conn_id.to_string(), path.to_string(), view, cx);
     }
   }
   menu
@@ -64,11 +88,26 @@ fn table_node_menu(menu: PopupMenu, conn_id: String, table: String, view: Entity
     }))
     .item(PopupMenuItem::new(rust_i18n::t!("app.show_columns").to_string()).on_click(move |_, window, cx| {
       columns_view.update(cx, |this, cx| {
-        this.activate_explorer_connection(&columns_conn, cx);
-        let dialect = this.explorer_dialect(&columns_conn);
-        let table = this.browse_table_expr(&columns_conn, &columns_table);
-        this.open_sql_and_run(crate::sql::show_columns_sql(&table, &dialect), window, cx);
+        this.open_metadata(
+          MetadataKind::Columns,
+          format!("{} · {}", rust_i18n::t!("app.show_columns"), columns_table),
+          columns_table.clone(),
+          String::new(),
+          &columns_conn,
+          window,
+          cx,
+        );
       });
+    }))
+    .item(PopupMenuItem::new(rust_i18n::t!("app.count_rows").to_string()).on_click({
+      let count_view = view.clone();
+      let count_conn = conn_id.clone();
+      let count_table = table.clone();
+      move |_, window, cx| {
+        count_view.update(cx, |this, cx| {
+          this.count_table_rows(&count_conn, &count_table, window, cx);
+        });
+      }
     }))
     .item(PopupMenuItem::new(rust_i18n::t!("app.describe_table").to_string()).on_click(move |_, window, cx| {
       describe_view.update(cx, |this, cx| {
@@ -89,6 +128,13 @@ fn table_node_menu(menu: PopupMenu, conn_id: String, table: String, view: Entity
     .item(PopupMenuItem::new(rust_i18n::t!("app.copy_path").to_string()).on_click(move |_, _, cx| {
       cx.write_to_clipboard(ClipboardItem::new_string(copy_table.clone()));
     }))
+    .when(crate::capabilities::can_open_path(&view.read(cx).explorer_dialect(&conn_id)), |menu| {
+      let open_path_view = view.clone();
+      let open_path = table.clone();
+      menu.item(PopupMenuItem::new(rust_i18n::t!("app.open_path").to_string()).on_click(move |_, window, cx| {
+        open_path_view.update(cx, |this, cx| this.open_path_in_file_manager(&open_path, window, cx));
+      }))
+    })
     .when(crate::capabilities::can_drop_table(&view.read(cx).explorer_dialect(&conn_id)), |menu| {
       let dialect = view.read(cx).explorer_dialect(&conn_id);
       menu.separator().item(
@@ -145,20 +191,91 @@ fn sql_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>) -> PopupM
   menu
 }
 
-fn schema_node_menu(menu: PopupMenu, conn_id: String, path: String, view: Entity<Workspace>) -> PopupMenu {
+fn schema_folder_actions(menu: PopupMenu, conn_id: String, path: String, view: Entity<Workspace>, cx: &App) -> PopupMenu {
+  schema_node_menu(menu, conn_id, path, view, cx)
+}
+
+fn schema_node_menu(menu: PopupMenu, conn_id: String, path: String, view: Entity<Workspace>, cx: &App) -> PopupMenu {
+  let dialect = view.read(cx).explorer_dialect(&conn_id);
+  let browsable = crate::capabilities::is_browsable_path_node("path", &path, &dialect)
+    || (dialect == "folder" && view.read(cx).payload_for(&conn_id).and_then(|payload| payload.path).as_deref() == Some(path.as_str()));
   let show_view = view.clone();
   let show_conn = conn_id.clone();
   let show_path = path.clone();
   let copy_path = path.clone();
   let refresh_view = view.clone();
-  menu
-    .item(PopupMenuItem::new(rust_i18n::t!("app.show_schema").to_string()).on_click(move |_, window, cx| {
-      show_view.update(cx, |this, cx| {
-        this.activate_explorer_connection(&show_conn, cx);
-        let dialect = this.explorer_dialect(&show_conn);
-        this.open_sql_and_run(crate::sql::show_schema_sql(&show_path, &dialect), window, cx);
+  let mut menu = menu;
+  if browsable {
+    let files_view = view.clone();
+    let files_conn = conn_id.clone();
+    let files_path = path.clone();
+    menu = menu.item(PopupMenuItem::new(rust_i18n::t!("app.show_file_list").to_string()).on_click(move |_, window, cx| {
+      files_view.update(cx, |this, cx| {
+        this.open_metadata(
+          MetadataKind::Files,
+          format!("{} · {}", rust_i18n::t!("app.show_file_list"), files_path),
+          files_path.clone(),
+          String::new(),
+          &files_conn,
+          window,
+          cx,
+        );
       });
-    }))
+    }));
+    if crate::capabilities::can_union_query(&dialect) {
+      let parquet_view = view.clone();
+      let parquet_conn = conn_id.clone();
+      let parquet_path = path.clone();
+      let csv_view = view.clone();
+      let csv_conn = conn_id.clone();
+      let csv_path = path.clone();
+      menu = menu
+        .item(PopupMenuItem::new(rust_i18n::t!("app.query_all_parquet").to_string()).on_click(move |_, window, cx| {
+          parquet_view.update(cx, |this, cx| {
+            this.activate_explorer_connection(&parquet_conn, cx);
+            this.open_table(crate::folder_ops::union_parquet_expr(&parquet_path), window, cx);
+          });
+        }))
+        .item(PopupMenuItem::new(rust_i18n::t!("app.query_all_csv").to_string()).on_click(move |_, window, cx| {
+          csv_view.update(cx, |this, cx| {
+            this.activate_explorer_connection(&csv_conn, cx);
+            this.open_table(crate::folder_ops::union_csv_expr(&csv_path), window, cx);
+          });
+        }));
+    }
+    if crate::capabilities::can_find(&dialect) {
+      let search_view = view.clone();
+      let search_conn = conn_id.clone();
+      let search_path = path.clone();
+      menu = menu.item(PopupMenuItem::new(rust_i18n::t!("app.search").to_string()).on_click(move |_, window, cx| {
+        search_view.update(cx, |this, cx| {
+          this.open_folder_search(search_conn.clone(), search_path.clone(), window, cx);
+        });
+      }));
+    }
+    if crate::capabilities::can_open_path(&dialect) {
+      let open_view = view.clone();
+      let open_path = path.clone();
+      menu = menu.item(PopupMenuItem::new(rust_i18n::t!("app.open_path").to_string()).on_click(move |_, window, cx| {
+        open_view.update(cx, |this, cx| this.open_path_in_file_manager(&open_path, window, cx));
+      }));
+    }
+  } else {
+    menu = menu.item(PopupMenuItem::new(rust_i18n::t!("app.show_schema").to_string()).on_click(move |_, window, cx| {
+      show_view.update(cx, |this, cx| {
+        this.open_metadata(
+          MetadataKind::Schema,
+          format!("{} · {}", rust_i18n::t!("app.show_schema"), show_path),
+          crate::sql::selected_schema_name(&show_path),
+          String::new(),
+          &show_conn,
+          window,
+          cx,
+        );
+      });
+    }));
+  }
+  menu
     .item(PopupMenuItem::new(rust_i18n::t!("app.copy_path").to_string()).on_click(move |_, _, cx| {
       cx.write_to_clipboard(ClipboardItem::new_string(copy_path.clone()));
     }))
@@ -255,6 +372,13 @@ pub(in crate::workspace) fn render_sidebar_header(_ws: &Workspace, panel: Sideba
                   .on_click(cx.listener(|this, _, _, cx| this.refresh_schema(cx))),
               )
               .child(
+                Button::new("sidebar-reveal")
+                  .ghost()
+                  .icon(IconName::Inspector)
+                  .tooltip(rust_i18n::t!("app.reveal_current_tab").to_string())
+                  .on_click(cx.listener(|this, _, window, cx| this.reveal_current_tab(window, cx))),
+              )
+              .child(
                 Button::new("sidebar-fav")
                   .ghost()
                   .icon(IconName::Star)
@@ -299,6 +423,38 @@ pub(in crate::workspace) fn render_sidebar_body(
         .min_h_0()
         .size_full()
         .overflow_hidden()
+        .track_focus(&ws.explorer_focus)
+        .key_context("ExplorerTree")
+        .on_action({
+          let view = view.clone();
+          move |_: &TreeRename, window, cx| {
+            view.update(cx, |this, cx| this.handle_tree_hotkey(super::TreeHotkey::Rename, window, cx));
+          }
+        })
+        .on_action({
+          let view = view.clone();
+          move |_: &TreeProperties, window, cx| {
+            view.update(cx, |this, cx| this.handle_tree_hotkey(super::TreeHotkey::Properties, window, cx));
+          }
+        })
+        .on_action({
+          let view = view.clone();
+          move |_: &TreeEditor, window, cx| {
+            view.update(cx, |this, cx| this.handle_tree_hotkey(super::TreeHotkey::Editor, window, cx));
+          }
+        })
+        .on_action({
+          let view = view.clone();
+          move |_: &TreeRefresh, window, cx| {
+            view.update(cx, |this, cx| this.handle_tree_hotkey(super::TreeHotkey::Refresh, window, cx));
+          }
+        })
+        .on_action({
+          let view = view.clone();
+          move |_: &TreeDelete, window, cx| {
+            view.update(cx, |this, cx| this.handle_tree_hotkey(super::TreeHotkey::Delete, window, cx));
+          }
+        })
         .context_menu(|menu, _, _| {
           menu
             .menu(rust_i18n::t!("app.refresh").to_string(), Box::new(RefreshExplorer))
@@ -318,6 +474,7 @@ pub(in crate::workspace) fn render_sidebar_body(
               let id = id.clone();
               move |_, window, cx| {
                 view.update(cx, |this, cx| {
+                  this.explorer_focus.focus(window, cx);
                   this.explorer_tree.update(cx, |state, cx| {
                     state.set_selected_index(Some(ix), cx);
                   });
