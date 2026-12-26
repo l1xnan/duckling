@@ -1,17 +1,23 @@
-use gpui_kit::component::menu::PopupMenu;
-use gpui_kit::component::table::{Column, TableDelegate, TableState};
+use std::collections::HashMap;
+
+use gpui_kit::component::menu::{ContextMenuExt, PopupMenu};
+use gpui_kit::component::table::{Column, ColumnFixed, TableDelegate, TableState};
 use gpui_kit::component::{ActiveTheme as _, Size};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use crate::actions::{
-  CopyCsv, CopyHtml, CopyJson, CopyMarkdown, CopyText, CopyTsv, CopyWhere, ExportResult,
-  FilterByValue, OpenPivot, OpenValueViewer, ProfileColumn, ToggleTranspose,
+  ClearPinned, CopyCsv, CopyHtml, CopyJson, CopyMarkdown, CopyText, CopyTsv, CopyWhere, ExportResult,
+  FilterByValue, OpenPivot, OpenValueViewer, PinColumnLeft, PinColumnRight, ProfileColumn,
+  ToggleTranspose, UnpinColumn,
 };
-
-pub const ROW_NUMBER_COL: &str = "#";
 use crate::copy::cell_text;
+use crate::grid_layout::{
+  clamp_col_width, estimate_column_width, format_grid_cell, is_numeric_type, ordered_columns,
+  pin_side_of, resolved_column_width, selection_stats, transpose_projection, LayoutColumn, PinSide,
+  FIELD_COL, MAX_COL_WIDTH, MAX_ROW_NUMBER_WIDTH, MIN_COL_WIDTH, MIN_ROW_NUMBER_WIDTH, ROW_NUMBER_COL,
+};
 use crate::model::GridData;
 
 fn table_font(cx: &App) -> (SharedString, f32) {
@@ -24,6 +30,12 @@ fn table_font(cx: &App) -> (SharedString, f32) {
       )
     })
     .unwrap_or_else(|| ("Consolas".into(), 12.0))
+}
+
+fn table_precision(cx: &App) -> u8 {
+  crate::workspace::current_workspace(cx)
+    .map(|ws| crate::grid_layout::clamp_precision(ws.read(cx).settings.precision))
+    .unwrap_or(crate::grid_layout::DEFAULT_PRECISION)
 }
 
 fn table_cell_padding() -> Edges<Pixels> {
@@ -44,6 +56,7 @@ pub struct GridDelegate {
   anchor: Option<(usize, usize)>,
   focus: Option<(usize, usize)>,
   dragging: bool,
+  header_menu_col: Option<usize>,
 }
 
 impl GridDelegate {
@@ -54,6 +67,7 @@ impl GridDelegate {
       anchor: None,
       focus: None,
       dragging: false,
+      header_menu_col: None,
     }
   }
 
@@ -80,21 +94,52 @@ impl GridDelegate {
     })
   }
 
+  pub fn layout_columns(&self) -> Vec<LayoutColumn> {
+    self
+      .data
+      .visible_columns()
+      .into_iter()
+      .map(|c| LayoutColumn {
+        name: c.name,
+        r#type: c.r#type,
+      })
+      .collect()
+  }
+
+  pub fn ordered_data_columns(&self) -> Vec<crate::grid_layout::OrderedColumn> {
+    ordered_columns(
+      &self.layout_columns(),
+      &self.data.pinned_left,
+      &self.data.pinned_right,
+    )
+  }
+
+  fn type_map(&self) -> HashMap<String, String> {
+    self
+      .data
+      .columns
+      .iter()
+      .map(|c| (c.name.clone(), c.r#type.clone()))
+      .collect()
+  }
+
+  fn display_text(&self, value: Option<&Value>, type_name: &str, precision: u8) -> String {
+    format_grid_cell(value, type_name, self.data.beautify, precision)
+  }
+
   pub fn selected_copy(&self) -> Option<(Vec<String>, Vec<Vec<String>>)> {
     let range = self.selection()?;
-    let columns = self.display_columns();
-    let rows = self.display_rows();
+    if self.data.transposed {
+      return self.selected_copy_transposed(range);
+    }
+    let columns = self.ordered_data_columns();
+    let rows = self.data.filtered_rows();
     let col_ixs: Vec<usize> = (range.c0..=range.c1)
-      .filter(|col_ix| {
-        columns
-          .get(*col_ix)
-          .map(|col| col.name.as_ref() != ROW_NUMBER_COL)
-          .unwrap_or(false)
-      })
+      .filter(|col_ix| *col_ix > 0)
       .collect();
     let cols = col_ixs
       .iter()
-      .filter_map(|col_ix| columns.get(*col_ix).map(|col| col.name.to_string()))
+      .filter_map(|col_ix| columns.get(col_ix - 1).map(|col| col.name.clone()))
       .collect::<Vec<_>>();
     if cols.is_empty() {
       return None;
@@ -102,9 +147,9 @@ impl GridDelegate {
     let matrix = (range.r0..=range.r1)
       .filter_map(|row_ix| {
         rows.get(row_ix).map(|row| {
-          col_ixs
+          cols
             .iter()
-            .map(|col_ix| row.get(*col_ix).cloned().unwrap_or_default())
+            .map(|name| cell_text(row.get(name)))
             .collect::<Vec<_>>()
         })
       })
@@ -112,23 +157,50 @@ impl GridDelegate {
     Some((cols, matrix))
   }
 
+  fn selected_copy_transposed(&self, range: CellRange) -> Option<(Vec<String>, Vec<Vec<String>>)> {
+    let fields = self.ordered_data_columns();
+    let rows = self.data.filtered_rows();
+    let mut headers = Vec::new();
+    let mut matrix = Vec::new();
+    for col_ix in range.c0..=range.c1 {
+      if col_ix == 0 {
+        headers.push(FIELD_COL.to_string());
+      } else if let Some(record_ix) = col_ix.checked_sub(1) {
+        if record_ix < rows.len() {
+          headers.push((record_ix + 1).to_string());
+        }
+      }
+    }
+    if headers.is_empty() {
+      return None;
+    }
+    for row_ix in range.r0..=range.r1 {
+      let Some(field) = fields.get(row_ix) else {
+        continue;
+      };
+      let mut line = Vec::new();
+      for col_ix in range.c0..=range.c1 {
+        if col_ix == 0 {
+          line.push(field.name.clone());
+        } else if let Some(record) = col_ix.checked_sub(1).and_then(|ix| rows.get(ix)) {
+          line.push(cell_text(record.get(&field.name)));
+        }
+      }
+      matrix.push(line);
+    }
+    Some((headers, matrix))
+  }
+
   fn row_number_offset(&self) -> usize {
     self.data.page.saturating_mul(self.data.page_size.max(1))
   }
 
-  fn display_rows(&self) -> Vec<Vec<String>> {
-    let cols = self.data.visible_columns();
+  fn display_rows(&self, precision: u8) -> Vec<Vec<String>> {
+    let cols = self.ordered_data_columns();
     let rows = self.data.filtered_rows();
     if self.data.transposed {
-      let mut out = Vec::new();
-      for col in &cols {
-        let mut line = vec![col.name.clone()];
-        for row in &rows {
-          line.push(cell_text(row.get(&col.name)));
-        }
-        out.push(line);
-      }
-      return out;
+      let names: Vec<String> = cols.iter().map(|c| c.name.clone()).collect();
+      return transpose_projection(&names, &rows, self.data.beautify, precision, &self.type_map()).1;
     }
     let offset = self.row_number_offset();
     rows
@@ -136,62 +208,90 @@ impl GridDelegate {
       .enumerate()
       .map(|(ix, row)| {
         let mut line = vec![(offset + ix + 1).to_string()];
-        line.extend(cols.iter().map(|c| cell_text(row.get(&c.name))));
+        line.extend(cols.iter().map(|c| self.display_text(row.get(&c.name), &c.r#type, precision)));
         line
       })
       .collect()
   }
 
-  fn display_columns(&self) -> Vec<Column> {
+  fn sample_texts(&self, name: &str, type_name: &str, precision: u8) -> Vec<String> {
+    self
+      .data
+      .filtered_rows()
+      .into_iter()
+      .take(40)
+      .map(|row| self.display_text(row.get(name), type_name, precision))
+      .collect()
+  }
+
+  fn display_columns(&self, precision: u8) -> Vec<Column> {
     if self.data.transposed {
       let rows = self.data.filtered_rows();
-      let mut cols = vec![Column::new("field", "Field")
-        .width(140.)
-        .fixed(gpui_kit::component::table::ColumnFixed::Left)
+      let field_width = resolved_column_width(
+        FIELD_COL,
+        "Field",
+        &self
+          .ordered_data_columns()
+          .iter()
+          .map(|c| c.name.clone())
+          .collect::<Vec<_>>(),
+        &self.data.column_widths,
+      );
+      let mut cols = vec![Column::new(FIELD_COL, "Field")
+        .width(field_width)
+        .min_width(MIN_COL_WIDTH)
+        .max_width(MAX_COL_WIDTH)
+        .fixed(ColumnFixed::Left)
+        .movable(false)
         .p_0()];
       for (i, _) in rows.iter().enumerate() {
-        cols.push(Column::new(format!("r{i}"), format!("{}", i + 1)).width(120.).p_0());
+        let key = format!("r{i}");
+        let width = resolved_column_width(&key, &format!("{}", i + 1), &[], &self.data.column_widths);
+        cols.push(
+          Column::new(key, format!("{}", i + 1))
+            .width(width)
+            .min_width(MIN_COL_WIDTH)
+            .max_width(MAX_COL_WIDTH)
+            .movable(false)
+            .p_0(),
+        );
       }
       return cols;
     }
-    let rows = self.data.filtered_rows();
+    let row_width = resolved_column_width(ROW_NUMBER_COL, ROW_NUMBER_COL, &[], &self.data.column_widths);
     let mut cols = vec![Column::new(ROW_NUMBER_COL, ROW_NUMBER_COL)
-      .width(56.)
-      .min_width(48.)
-      .fixed(gpui_kit::component::table::ColumnFixed::Left)
+      .width(row_width)
+      .min_width(MIN_ROW_NUMBER_WIDTH)
+      .max_width(MAX_ROW_NUMBER_WIDTH)
+      .fixed(ColumnFixed::Left)
       .text_right()
+      .resizable(true)
+      .movable(false)
       .p_0()];
-    cols.extend(self
-      .data
-      .visible_columns()
-      .into_iter()
-      .map(|c| {
-        let numeric = matches!(
-          c.r#type.to_lowercase().as_str(),
-          "int" | "integer" | "bigint" | "float" | "double" | "decimal" | "number" | "real"
-        ) || c.r#type.to_lowercase().contains("int")
-          || c.r#type.to_lowercase().contains("float")
-          || c.r#type.to_lowercase().contains("decimal");
-        let mut width_chars = c.name.chars().count();
-        for row in rows.iter().take(40) {
-          width_chars = width_chars.max(cell_text(row.get(&c.name)).chars().count().min(42));
-        }
-        let width = ((width_chars as f32) * 8.0 + 36.0).clamp(112.0, 360.0);
-        let mut col = Column::new(c.name.clone(), c.name.clone())
-          .width(width)
-          .min_width(96.)
-          .sortable()
-          .p_0();
-        if numeric {
-          col = col.text_right();
-        }
-        col
-      })
-      .collect::<Vec<_>>());
-    if let Some(last) = cols.last_mut() {
-      let stretched = last.width.max(px(360.));
-      *last = last.clone().width(stretched).p_0();
-    }
+    cols.extend(self.ordered_data_columns().into_iter().map(|c| {
+      let samples = self.sample_texts(&c.name, &c.r#type, precision);
+      let width = if self.data.column_widths.contains_key(&c.name) {
+        resolved_column_width(&c.name, &c.name, &samples, &self.data.column_widths)
+      } else {
+        estimate_column_width(&c.name, &samples)
+      };
+      let mut col = Column::new(c.name.clone(), c.name.clone())
+        .width(width)
+        .min_width(MIN_COL_WIDTH)
+        .max_width(MAX_COL_WIDTH)
+        .sortable()
+        .movable(false)
+        .p_0();
+      if is_numeric_type(&c.r#type) {
+        col = col.text_right();
+      }
+      match c.pin {
+        Some(PinSide::Left) => col = col.fixed_left(),
+        Some(PinSide::Right) => col = col.fixed_right(),
+        None => {}
+      }
+      col
+    }));
     cols
   }
 
@@ -202,12 +302,38 @@ impl GridDelegate {
     col_ix.checked_sub(1)
   }
 
-  pub fn cell_value(&self, row_ix: usize, col_ix: usize) -> Option<(String, Value)> {
+  pub fn column_name_at(&self, col_ix: usize) -> Option<String> {
     if self.data.transposed {
+      if col_ix == 0 {
+        return Some(FIELD_COL.to_string());
+      }
       return None;
     }
+    if col_ix == 0 {
+      return Some(ROW_NUMBER_COL.to_string());
+    }
+    self
+      .ordered_data_columns()
+      .get(col_ix - 1)
+      .map(|c| c.name.clone())
+  }
+
+  pub fn cell_value(&self, row_ix: usize, col_ix: usize) -> Option<(String, Value)> {
+    if self.data.transposed {
+      let fields = self.ordered_data_columns();
+      let rows = self.data.filtered_rows();
+      let field = fields.get(row_ix)?;
+      if col_ix == 0 {
+        return Some((field.name.clone(), Value::String(field.name.clone())));
+      }
+      let record = rows.get(col_ix - 1)?;
+      return Some((
+        field.name.clone(),
+        record.get(&field.name).cloned().unwrap_or(Value::Null),
+      ));
+    }
     let data_ix = self.data_col_ix(col_ix)?;
-    let cols = self.data.visible_columns();
+    let cols = self.ordered_data_columns();
     let rows = self.data.filtered_rows();
     let col = cols.get(data_ix)?;
     let row = rows.get(row_ix)?;
@@ -216,23 +342,155 @@ impl GridDelegate {
       row.get(&col.name).cloned().unwrap_or(Value::Null),
     ))
   }
+
+  pub fn selected_record(&self) -> Option<(Map<String, Value>, Vec<String>)> {
+    let columns: Vec<String> = self
+      .data
+      .visible_columns()
+      .into_iter()
+      .map(|c| c.name)
+      .collect();
+    if self.data.transposed {
+      let (_, col_ix) = self.focus.or(self.anchor)?;
+      let record_ix = col_ix.checked_sub(1)?;
+      let row = (*self.data.filtered_rows().get(record_ix)?).clone();
+      return Some((row, columns));
+    }
+    let (row_ix, _) = self.focus.or(self.anchor)?;
+    let row = (*self.data.filtered_rows().get(row_ix)?).clone();
+    Some((row, columns))
+  }
+
+  pub fn selection_values(&self) -> Vec<Value> {
+    let Some(range) = self.selection() else {
+      return Vec::new();
+    };
+    let mut values = Vec::new();
+    for row_ix in range.r0..=range.r1 {
+      for col_ix in range.c0..=range.c1 {
+        if !self.data.transposed && col_ix == 0 {
+          continue;
+        }
+        if self.data.transposed && col_ix == 0 {
+          continue;
+        }
+        if let Some((_, value)) = self.cell_value(row_ix, col_ix) {
+          values.push(value);
+        }
+      }
+    }
+    values
+  }
+
+  pub fn current_selection_stats(&self) -> crate::grid_layout::SelectionStats {
+    let values = self.selection_values();
+    let refs: Vec<Option<&Value>> = values.iter().map(Some).collect();
+    selection_stats(&refs)
+  }
+
+  pub fn apply_widths(&mut self, widths: &[Pixels], precision: u8) {
+    let columns = self.display_columns(precision);
+    for (ix, width) in widths.iter().enumerate() {
+      let Some(col) = columns.get(ix) else {
+        continue;
+      };
+      let px = f32::from(*width);
+      self
+        .data
+        .column_widths
+        .insert(col.key.to_string(), clamp_col_width(px, col.key.as_ref() == ROW_NUMBER_COL));
+    }
+  }
+
+  pub fn pin_named(&mut self, name: &str, side: PinSide) {
+    crate::grid_layout::pin_column(
+      &mut self.data.pinned_left,
+      &mut self.data.pinned_right,
+      name,
+      side,
+    );
+  }
+
+  pub fn unpin_named(&mut self, name: &str) {
+    crate::grid_layout::unpin_column(&mut self.data.pinned_left, &mut self.data.pinned_right, name);
+  }
+
+  pub fn clear_pins(&mut self) {
+    crate::grid_layout::clear_pinned(&mut self.data.pinned_left, &mut self.data.pinned_right);
+  }
+
+  fn menu_column_name(&self) -> Option<String> {
+    if let Some(col_ix) = self.header_menu_col {
+      return self.column_name_at(col_ix).filter(|name| name != ROW_NUMBER_COL && name != FIELD_COL);
+    }
+    let (_, col_ix) = self.focus.or(self.anchor)?;
+    self
+      .column_name_at(col_ix)
+      .filter(|name| name != ROW_NUMBER_COL && name != FIELD_COL)
+  }
 }
 
 impl TableDelegate for GridDelegate {
-  fn columns_count(&self, _: &App) -> usize {
-    self.display_columns().len()
+  fn columns_count(&self, cx: &App) -> usize {
+    self.display_columns(table_precision(cx)).len()
   }
 
-  fn rows_count(&self, _: &App) -> usize {
-    self.display_rows().len()
+  fn rows_count(&self, cx: &App) -> usize {
+    self.display_rows(table_precision(cx)).len()
   }
 
-  fn column(&self, col_ix: usize, _: &App) -> Column {
+  fn column(&self, col_ix: usize, cx: &App) -> Column {
     self
-      .display_columns()
+      .display_columns(table_precision(cx))
       .get(col_ix)
       .cloned()
       .unwrap_or_else(|| Column::new("x", ""))
+  }
+
+  fn fit_column(
+    &mut self,
+    col_ix: usize,
+    _: &mut Window,
+    cx: &mut Context<TableState<Self>>,
+  ) -> Option<Pixels> {
+    let precision = table_precision(cx);
+    let (_, size) = table_font(cx);
+    let columns = self.display_columns(precision);
+    let col = columns.get(col_ix)?;
+    if self.data.transposed {
+      let rows = self.display_rows(precision);
+      let mut longest = col.name.chars().count();
+      for row in rows.iter().take(80) {
+        if let Some(text) = row.get(col_ix) {
+          longest = longest.max(text.chars().count());
+        }
+      }
+      return Some(px((longest as f32) * size * 0.62 + 16.0));
+    }
+    if col_ix == 0 {
+      let rows = self.display_rows(precision);
+      let longest = rows
+        .iter()
+        .filter_map(|row| row.first())
+        .map(|text| text.chars().count())
+        .max()
+        .unwrap_or(1)
+        .max(1);
+      return Some(px((longest as f32) * size * 0.62 + 16.0));
+    }
+    let name = col.key.to_string();
+    let type_name = self
+      .ordered_data_columns()
+      .iter()
+      .find(|c| c.name == name)
+      .map(|c| c.r#type.clone())
+      .unwrap_or_default();
+    let samples = self.sample_texts(&name, &type_name, precision);
+    let mut longest = name.chars().count();
+    for sample in samples {
+      longest = longest.max(sample.chars().count());
+    }
+    Some(px((longest as f32) * size * 0.62 + 16.0))
   }
 
   fn render_td(
@@ -242,7 +500,8 @@ impl TableDelegate for GridDelegate {
     _: &mut Window,
     cx: &mut Context<TableState<Self>>,
   ) -> impl IntoElement {
-    let rows = self.display_rows();
+    let precision = table_precision(cx);
+    let rows = self.display_rows(precision);
     let text = rows
       .get(row_ix)
       .and_then(|r| r.get(col_ix))
@@ -276,6 +535,14 @@ impl TableDelegate for GridDelegate {
           delegate.anchor = Some((row_ix, col_ix));
           delegate.focus = Some((row_ix, col_ix));
           delegate.dragging = true;
+          delegate.header_menu_col = None;
+          cx.notify();
+        }),
+      )
+      .on_mouse_down(
+        MouseButton::Right,
+        cx.listener(move |this, _, _, cx| {
+          this.delegate_mut().header_menu_col = None;
           cx.notify();
         }),
       )
@@ -313,16 +580,53 @@ impl TableDelegate for GridDelegate {
   ) -> impl IntoElement {
     let (family, size) = table_font(cx);
     let pad = table_cell_padding();
-    div()
+    let name = self.column(col_ix, cx).name;
+    let pin = self
+      .column_name_at(col_ix)
+      .and_then(|col| pin_side_of(&self.data.pinned_left, &self.data.pinned_right, &col));
+    let marker = match pin {
+      Some(PinSide::Left) => "⇤ ",
+      Some(PinSide::Right) => "⇥ ",
+      None => "",
+    };
+    let can_pin = self
+      .column_name_at(col_ix)
+      .is_some_and(|col| col != ROW_NUMBER_COL && col != FIELD_COL)
+      && !self.data.transposed;
+    let header = div()
+      .id(("grid-header", col_ix))
       .w_full()
       .h_full()
       .pl(pad.left)
       .pr(pad.right)
       .flex()
       .items_center()
+      .gap_1()
       .font_family(family)
       .text_size(px(size))
-      .child(self.column(col_ix, cx).name)
+      .when(pin.is_some(), |this| this.text_color(cx.theme().accent_foreground))
+      .on_mouse_down(
+        MouseButton::Right,
+        cx.listener(move |this, _, _, cx| {
+          this.delegate_mut().header_menu_col = Some(col_ix);
+          cx.notify();
+        }),
+      )
+      .child(format!("{marker}{name}"));
+    if can_pin {
+      header
+        .context_menu(move |menu, _, _| {
+          menu
+            .menu(rust_i18n::t!("app.pin_left").to_string(), Box::new(PinColumnLeft))
+            .menu(rust_i18n::t!("app.pin_right").to_string(), Box::new(PinColumnRight))
+            .menu(rust_i18n::t!("app.unpin_column").to_string(), Box::new(UnpinColumn))
+            .separator()
+            .menu(rust_i18n::t!("app.clear_pinned").to_string(), Box::new(ClearPinned))
+        })
+        .into_any_element()
+    } else {
+      header.into_any_element()
+    }
   }
 
   fn perform_sort(
@@ -338,7 +642,7 @@ impl TableDelegate for GridDelegate {
     let Some(data_ix) = self.data_col_ix(col_ix) else {
       return;
     };
-    let cols = self.data.visible_columns();
+    let cols = self.ordered_data_columns();
     let Some(col) = cols.get(data_ix) else {
       return;
     };
@@ -380,6 +684,11 @@ impl TableDelegate for GridDelegate {
       .menu(rust_i18n::t!("app.copy_json").to_string(), Box::new(CopyJson))
       .menu(rust_i18n::t!("app.copy_html").to_string(), Box::new(CopyHtml))
       .separator()
+      .menu(rust_i18n::t!("app.pin_left").to_string(), Box::new(PinColumnLeft))
+      .menu(rust_i18n::t!("app.pin_right").to_string(), Box::new(PinColumnRight))
+      .menu(rust_i18n::t!("app.unpin_column").to_string(), Box::new(UnpinColumn))
+      .menu(rust_i18n::t!("app.clear_pinned").to_string(), Box::new(ClearPinned))
+      .separator()
       .menu(rust_i18n::t!("app.transpose").to_string(), Box::new(ToggleTranspose))
       .menu(rust_i18n::t!("app.profile").to_string(), Box::new(ProfileColumn))
       .menu(rust_i18n::t!("app.pivot").to_string(), Box::new(OpenPivot))
@@ -393,4 +702,8 @@ pub fn maps_to_matrix(columns: &[String], rows: &[Map<String, Value>]) -> Vec<Ve
     .iter()
     .map(|row| columns.iter().map(|c| cell_text(row.get(c))).collect())
     .collect()
+}
+
+pub fn menu_column_name(delegate: &GridDelegate) -> Option<String> {
+  delegate.menu_column_name()
 }

@@ -227,6 +227,8 @@ pub struct AppSettings {
   pub sqlfmt_path: String,
   pub hotkey_overrides: HashMap<String, String>,
   pub csv: crate::file_read::CsvReadParams,
+  pub precision: u8,
+  pub default_beautify: bool,
 }
 
 impl Default for AppSettings {
@@ -247,6 +249,8 @@ impl Default for AppSettings {
       sqlfmt_path: String::new(),
       hotkey_overrides: HashMap::new(),
       csv: crate::file_read::CsvReadParams::default(),
+      precision: crate::grid_layout::DEFAULT_PRECISION,
+      default_beautify: true,
     }
   }
 }
@@ -595,6 +599,8 @@ fn merge_settings(base: &AppSettings, local: &AppSettings, disk: &AppSettings) -
     sqlfmt_path: pick_changed_clone(&base.sqlfmt_path, &local.sqlfmt_path, &disk.sqlfmt_path),
     hotkey_overrides: merge_map(&base.hotkey_overrides, &local.hotkey_overrides, &disk.hotkey_overrides),
     csv: pick_changed_clone(&base.csv, &local.csv, &disk.csv),
+    precision: pick_changed(base.precision, local.precision, disk.precision),
+    default_beautify: pick_changed(base.default_beautify, local.default_beautify, disk.default_beautify),
   }
 }
 
