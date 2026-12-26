@@ -532,7 +532,7 @@ fn open_connection_form(
                 .child(Select::new(&ssh_policy)),
             );
         }
-        if dialect_s == "postgres" {
+        if ssl_mode_dialect(&dialect_s) {
           form = form.child(
             field()
               .label(rust_i18n::t!("app.ssl").to_string())
@@ -946,7 +946,7 @@ fn apply_form_extras(
       payload.glob = nonempty(glob);
       payload.disable_ssl = Some(disable_ssl);
     }
-    "postgres" => payload.ssl_mode = Some(ssl_mode),
+    "postgres" | "cockroachdb" => payload.ssl_mode = Some(ssl_mode),
     _ => {}
   }
 }
@@ -1163,6 +1163,7 @@ pub(in crate::workspace) fn delete_connection(ws: &mut Workspace, id: String, cx
     if ws.active_id.as_deref() == Some(id.as_str()) {
       ws.active_id = ws.connections.first().map(|c| c.id.clone());
       ws.schema_tree = None;
+      ws.schema_trees.remove(&id);
     }
     let runtime = ws.runtime.clone();
     let data_dir = ws.data_dir();

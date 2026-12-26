@@ -243,6 +243,11 @@ enum CommandTarget {
   Run(String),
   SqlFile(String),
   Scratch(String),
+  SchemaObject {
+    conn_id: String,
+    path: String,
+    open_table: bool,
+  },
 }
 
 pub struct Workspace {
@@ -256,6 +261,7 @@ pub struct Workspace {
   active_id: Option<String>,
   schema: Arc<Mutex<SchemaCache>>,
   schema_tree: Option<connector::utils::TreeNode>,
+  schema_trees: HashMap<String, connector::utils::TreeNode>,
   explorer_tree: Entity<TreeState>,
   sql_tree: Entity<TreeState>,
   explorer_query: Entity<InputState>,
@@ -315,6 +321,7 @@ impl Workspace {
       active_id: None,
       schema: Arc::new(Mutex::new(SchemaCache::default())),
       schema_tree: None,
+      schema_trees: HashMap::new(),
       explorer_tree,
       sql_tree,
       explorer_query,
@@ -709,6 +716,9 @@ impl Workspace {
       _ = this.update(cx, |this, cx| {
         match tree {
           Ok(node) => {
+            if let Some(id) = this.active_id.clone() {
+              this.schema_trees.insert(id, node.clone());
+            }
             this.schema_tree = Some(node);
           }
           Err(err) => {
@@ -868,6 +878,19 @@ impl Workspace {
     for conn in &self.connections {
       targets.push(CommandTarget::Connection(conn.id.clone()));
     }
+    let mut schema_objects = Vec::new();
+    for conn in &self.connections {
+      if let Some(tree) = self.schema_trees.get(&conn.id) {
+        schema_objects.extend(crate::schema_objects::collect_schema_objects(&conn.id, tree));
+      }
+    }
+    for object in &schema_objects {
+      targets.push(CommandTarget::SchemaObject {
+        conn_id: object.conn_id.clone(),
+        path: object.path.clone(),
+        open_table: object.kind.opens_table(),
+      });
+    }
     for fav in &self.workspace.favorites {
       targets.push(CommandTarget::Favorite(fav.id.clone()));
     }
@@ -891,6 +914,7 @@ impl Workspace {
     let state = self.command_state.clone();
     let view = cx.entity().downgrade();
     let connections = self.connections.clone();
+    let schema_objects = schema_objects.clone();
     let favorites = self.workspace.favorites.clone();
     let bookmarks = self.workspace.bookmarks.clone();
     let runs = self.workspace.runs.clone();
@@ -922,6 +946,13 @@ impl Workspace {
             .keywords([conn.dialect.clone()]),
         );
       }
+      for object in &schema_objects {
+        items.push(
+          CommandItem::new()
+            .label(format!("{} · {}", object.name, object.path))
+            .keywords([object.kind.as_str().to_string(), object.path.clone()]),
+        );
+      }
       for fav in &favorites {
         items.push(CommandItem::new().label(format!("{}: {}", rust_i18n::t!("app.favorites"), fav.title)));
       }
@@ -935,7 +966,7 @@ impl Workspace {
       for run in runs.iter().take(20) {
         items.push(CommandItem::new().label(sql_preview(&run.sql, 60)));
       }
-      for target in targets.iter().skip(3 + connections.len() + favorites.len() + bookmarks.len() + runs.iter().take(20).count()) {
+      for target in targets.iter().skip(3 + connections.len() + schema_objects.len() + favorites.len() + bookmarks.len() + runs.iter().take(20).count()) {
         match target {
           CommandTarget::SqlFile(path) => {
             items.push(CommandItem::new().label(short_label(path)));
@@ -1001,6 +1032,14 @@ impl Workspace {
       CommandTarget::Run(id) => self.on_tree_activate(&format!("run:{id}"), window, cx),
       CommandTarget::SqlFile(path) => self.on_tree_activate(&path, window, cx),
       CommandTarget::Scratch(id) => self.on_tree_activate(&format!("scratch:{id}"), window, cx),
+      CommandTarget::SchemaObject { conn_id, path, open_table } => {
+        self.activate_explorer_connection(&conn_id, cx);
+        if open_table {
+          self.open_table(path, window, cx);
+        } else {
+          self.refresh_schema(cx);
+        }
+      }
     }
   }
 
@@ -1116,6 +1155,10 @@ impl Workspace {
       .unwrap_or_else(|| "sqlite".into())
   }
 
+  pub(in crate::workspace) fn browse_table_expr(&self, conn_id: &str, table: &str) -> String {
+    crate::file_read::rewrite_table_expr(table, &self.explorer_dialect(conn_id), &self.settings.csv)
+  }
+
   pub(in crate::workspace) fn confirm_drop_table(
     &mut self,
     conn_id: String,
@@ -1123,14 +1166,27 @@ impl Workspace {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) {
+    let dialect = self.explorer_dialect(&conn_id);
+    if !crate::capabilities::can_drop_table(&dialect) {
+      return;
+    }
+    let folder = dialect == "folder";
     let view = cx.entity().downgrade();
     window.open_alert_dialog(cx, move |alert, _, _| {
       let view = view.clone();
       let conn_id = conn_id.clone();
       let table = table.clone();
       alert
-        .title(rust_i18n::t!("app.drop_table").to_string())
-        .description(rust_i18n::t!("app.drop_table_hint").to_string())
+        .title(if folder {
+          rust_i18n::t!("app.delete_file").to_string()
+        } else {
+          rust_i18n::t!("app.drop_table").to_string()
+        })
+        .description(if folder {
+          rust_i18n::t!("app.delete_file_hint").to_string()
+        } else {
+          rust_i18n::t!("app.drop_table_hint").to_string()
+        })
         .confirm()
         .on_ok(move |_, _, cx| {
           if let Some(ws) = view.upgrade() {
@@ -1146,24 +1202,58 @@ impl Workspace {
     let Some(payload) = self.active_payload() else {
       return;
     };
-    let sql = crate::sql::drop_table_sql(&table, &payload.dialect);
+    if !crate::capabilities::can_drop_table(&payload.dialect) {
+      return;
+    }
+    if payload.dialect == "folder" {
+      let root = payload.path.clone().unwrap_or_default();
+      match crate::folder_drop::delete_folder_table(&root, &table) {
+        Ok(()) => self.refresh_schema(cx),
+        Err(err) => self.status = err.into(),
+      }
+      cx.notify();
+      return;
+    }
+    let schema = crate::editor_session::schema_from_table_path(&payload.dialect, &table);
     let runtime = self.runtime.clone();
     cx.spawn(async move |this, cx| {
       let result = cx
         .background_spawn(async move {
-          runtime.block_on(runtime.engine.query(sql, 0, 0, payload, None, None))
+          runtime.block_on(runtime.engine.drop_table(schema.as_deref(), &table, payload))
         })
         .await;
       _ = this.update(cx, |this, cx| {
         match result {
-          Ok(resp) if resp.code == 0 => this.refresh_schema(cx),
-          Ok(resp) => this.status = resp.message.into(),
+          Ok(_) => this.refresh_schema(cx),
           Err(err) => this.status = err.into(),
         }
         cx.notify();
       });
     })
     .detach();
+  }
+
+  fn close_active_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let focus = {
+      let area = self.dock_area.read(cx);
+      let Some(tree) = area.layout(DockPlacement::Center) else {
+        return;
+      };
+      let mut found = None;
+      tree.root().walk(&mut |node| {
+        if found.is_some() {
+          return;
+        }
+        if let gpui_kit::component::dock::PaneRef::Tabs { panels, active_ix } = node.kind() {
+          found = panels.get(active_ix).copied();
+        }
+      });
+      found.and_then(|panel_id| area.panel(panel_id).map(|view| view.focus_handle(cx)))
+    };
+    if let Some(focus) = focus {
+      focus.focus(window, cx);
+    }
+    window.dispatch_action(Box::new(gpui_kit::component::dock::ClosePanel), cx);
   }
 
   fn on_tree_activate(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -1461,6 +1551,9 @@ impl Render for Workspace {
       .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| {
         this.sidebar_visible = !this.sidebar_visible;
         cx.notify();
+      }))
+      .on_action(cx.listener(|this, _: &CloseTab, window, cx| {
+        this.close_active_tab(window, cx);
       }))
       .child(TitleBar::new().child(self.app_menu_bar.clone()))
       .child(

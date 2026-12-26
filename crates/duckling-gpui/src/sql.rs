@@ -171,17 +171,25 @@ pub fn sql_to_run(sql: &str, selected: Option<&str>, offset: usize, split: bool)
   sql.trim().to_string()
 }
 
+pub fn is_mysql_family(dialect: &str) -> bool {
+  matches!(dialect.to_ascii_lowercase().as_str(), "mysql" | "mariadb" | "tidb")
+}
+
+pub fn is_postgres_family(dialect: &str) -> bool {
+  matches!(dialect.to_ascii_lowercase().as_str(), "postgres" | "cockroachdb")
+}
+
 pub fn build_explain_sql(source_sql: &str, dialect: &str, analyze: bool) -> String {
   let inner = source_sql.trim().trim_end_matches(';').trim();
   let d = dialect.to_lowercase();
-  if d == "mysql" {
+  if is_mysql_family(&d) {
     return if analyze {
       format!("EXPLAIN ANALYZE {inner}")
     } else {
       format!("EXPLAIN {inner}")
     };
   }
-  if d == "postgres" || d == "duckdb" {
+  if is_postgres_family(&d) || d == "duckdb" {
     return if analyze {
       format!("EXPLAIN (ANALYZE, BUFFERS) {inner}")
     } else {
@@ -235,7 +243,7 @@ pub fn quote_table_expr(table_expr: &str, dialect: &str) -> String {
     return t.to_string();
   }
   let parts: Vec<&str> = t.split('.').filter(|part| !part.is_empty()).collect();
-  let relation = if dialect.eq_ignore_ascii_case("postgres") && parts.len() >= 3 {
+  let relation = if is_postgres_family(dialect) && parts.len() >= 3 {
     &parts[1..]
   } else {
     parts.as_slice()
@@ -271,13 +279,13 @@ pub fn pg_schema_and_table(qualified: &str) -> (String, String) {
 pub fn sample_sql(table_expr: &str, dialect: &str, limit: usize) -> String {
   let dialect = dialect.to_lowercase();
   let from = quote_table_expr(table_expr, &dialect);
-  if dialect == "postgres" {
-    format!("SELECT * FROM {from} ORDER BY RANDOM() LIMIT {limit}")
+  if is_postgres_family(&dialect) {
+    format!("SELECT * FROM {from} TABLESAMPLE SYSTEM (1) LIMIT {limit}")
   } else if dialect == "duckdb" {
     format!("SELECT * FROM {from} USING SAMPLE {limit} ROWS")
   } else if dialect == "clickhouse" {
     format!("SELECT * FROM {from} SAMPLE 0.01 LIMIT {limit}")
-  } else if dialect == "mysql" {
+  } else if is_mysql_family(&dialect) {
     format!("SELECT * FROM {from} ORDER BY RAND() LIMIT {limit}")
   } else {
     format!("SELECT * FROM {from} ORDER BY RANDOM() LIMIT {limit}")
@@ -287,9 +295,9 @@ pub fn sample_sql(table_expr: &str, dialect: &str, limit: usize) -> String {
 pub fn describe_sql(table_expr: &str, dialect: &str) -> String {
   let d = dialect.to_lowercase();
   let t = quote_table_expr(table_expr, &d);
-  if d == "mysql" {
+  if is_mysql_family(&d) {
     format!("DESCRIBE {t}")
-  } else if d == "postgres" {
+  } else if is_postgres_family(&d) {
     let (schema, table) = pg_schema_and_table(table_expr);
     format!(
       "SELECT column_name, data_type, is_nullable, column_default FROM information_schema.columns WHERE table_schema = '{}' AND table_name = '{}' ORDER BY ordinal_position",
@@ -345,7 +353,7 @@ pub fn show_schema_sql(schema: &str, dialect: &str) -> String {
         quote_ident_for(&selected, "sqlite")
       )
     }
-  } else if d == "mysql" {
+  } else if is_mysql_family(&d) {
     if selected.is_empty() {
       "SHOW FULL TABLES".into()
     } else {
@@ -354,7 +362,7 @@ pub fn show_schema_sql(schema: &str, dialect: &str) -> String {
         sql_literal(&selected)
       )
     }
-  } else if d == "postgres" {
+  } else if is_postgres_family(&d) {
     let schema = if selected.is_empty() {
       "public".to_string()
     } else if let Some((_, schema)) = selected.split_once('.') {
@@ -395,6 +403,7 @@ pub fn show_schema_sql(schema: &str, dialect: &str) -> String {
   }
 }
 
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn drop_table_sql(table_expr: &str, dialect: &str) -> String {
   format!("DROP TABLE {}", quote_table_expr(table_expr, dialect))
 }
@@ -1017,7 +1026,19 @@ mod tests {
     );
     assert_eq!(
       sample_sql("items", "postgres", 100),
-      "SELECT * FROM \"items\" ORDER BY RANDOM() LIMIT 100"
+      "SELECT * FROM \"items\" TABLESAMPLE SYSTEM (1) LIMIT 100"
+    );
+    assert_eq!(
+      sample_sql("items", "cockroachdb", 100),
+      "SELECT * FROM \"items\" TABLESAMPLE SYSTEM (1) LIMIT 100"
+    );
+    assert_eq!(
+      sample_sql("items", "mariadb", 100),
+      "SELECT * FROM `items` ORDER BY RAND() LIMIT 100"
+    );
+    assert_eq!(
+      sample_sql("items", "tidb", 100),
+      "SELECT * FROM `items` ORDER BY RAND() LIMIT 100"
     );
     assert_eq!(describe_sql("items", "sqlite"), "PRAGMA table_info(\"items\")");
     assert_eq!(drop_table_sql("main.items", "sqlite"), "DROP TABLE \"main\".\"items\"");
@@ -1087,8 +1108,27 @@ mod tests {
     assert_eq!(quote_ident_for("order items", "mysql"), "`order items`");
     assert_eq!(quote_ident_for("金额", "mysql"), "`金额`");
     assert_eq!(quote_ident_for("qty1", "mariadb"), "`qty1`");
+    assert_eq!(quote_ident_for("qty1", "tidb"), "`qty1`");
     assert_eq!(quote_ident_for("order items", "postgres"), "\"order items\"");
+    assert_eq!(quote_ident_for("order items", "cockroachdb"), "\"order items\"");
     assert_eq!(quote_ident_for("金额", "duckdb"), "\"金额\"");
+  }
+
+  #[test]
+  fn dialect_family_explain_describe_and_schema() {
+    assert_eq!(build_explain_sql("select 1", "mariadb", true), "EXPLAIN ANALYZE select 1");
+    assert_eq!(build_explain_sql("select 1", "tidb", false), "EXPLAIN select 1");
+    assert_eq!(
+      build_explain_sql("select 1", "cockroachdb", true),
+      "EXPLAIN (ANALYZE, BUFFERS) select 1"
+    );
+    assert_eq!(describe_sql("items", "mariadb"), "DESCRIBE `items`");
+    assert_eq!(describe_sql("items", "tidb"), "DESCRIBE `items`");
+    assert!(describe_sql("public.items", "cockroachdb").contains("table_schema = 'public'"));
+    assert!(show_schema_sql("analytics", "mariadb").contains("table_schema = 'analytics'"));
+    assert!(show_schema_sql("analytics", "tidb").contains("table_schema = 'analytics'"));
+    assert!(show_schema_sql("app.sales", "cockroachdb").contains("table_schema = 'sales'"));
+    assert_eq!(quote_table_expr("app.sales.orders", "cockroachdb"), "\"sales\".\"orders\"");
   }
 
   #[test]

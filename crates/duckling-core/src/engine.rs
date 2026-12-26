@@ -191,6 +191,22 @@ impl Engine {
     query::cancel_query(&self.inflight, request_id)
   }
 
+  pub async fn drop_table(
+    &self,
+    schema: Option<&str>,
+    table: &str,
+    dialect: DialectPayload,
+  ) -> Result<String, String> {
+    query::drop_table(&self.registry, &self.sessions, schema, table, dialect).await
+  }
+
+  pub async fn capabilities(
+    &self,
+    dialect: DialectPayload,
+  ) -> Result<query::CapabilitiesResponse, String> {
+    query::connection_capabilities(&self.registry, &self.sessions, dialect).await
+  }
+
   pub async fn register(
     &self,
     request: crate::connection_registry::RegisterConnectionRequest,

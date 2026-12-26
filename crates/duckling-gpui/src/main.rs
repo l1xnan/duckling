@@ -2,9 +2,12 @@
 
 mod actions;
 mod analysis;
+mod capabilities;
 mod copy;
 mod editor;
 mod editor_session;
+mod file_read;
+mod folder_drop;
 mod grid;
 mod hotkeys;
 mod identity;
@@ -12,6 +15,7 @@ mod model;
 mod persist;
 mod query_request;
 mod runtime;
+mod schema_objects;
 mod settings;
 mod sql;
 mod update;

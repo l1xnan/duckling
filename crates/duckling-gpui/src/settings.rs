@@ -224,6 +224,7 @@ impl Render for SettingsView {
               ssh_page(),
               hotkeys_page(view, self, cx),
               import_export_page(),
+              csv_page(),
               about_page(),
             ]),
         ),
@@ -488,6 +489,8 @@ fn editor_page(view: &SettingsView) -> SettingPage {
                 ("100".into(), "100".into()),
                 ("200".into(), "200".into()),
                 ("500".into(), "500".into()),
+                ("1000".into(), "1000".into()),
+                ("5000".into(), "5000".into()),
               ],
               |cx: &App| {
                 current_workspace(cx)
@@ -844,6 +847,82 @@ fn import_export_page() -> SettingPage {
     )
 }
 
+fn csv_text_field(
+  label_key: &'static str,
+  hint_key: &'static str,
+  get: fn(&crate::file_read::CsvReadParams) -> String,
+  set: fn(&mut crate::file_read::CsvReadParams, String),
+) -> SettingItem {
+  SettingItem::new(
+    rust_i18n::t!(label_key).to_string(),
+    SettingField::input(
+      move |cx: &App| get(&current_settings(cx).csv).into(),
+      move |val: SharedString, cx: &mut App| {
+        with_workspace(cx, |this, cx| {
+          set(&mut this.settings.csv, val.to_string());
+          this.persist_all();
+          cx.notify();
+        });
+      },
+    ),
+  )
+  .description(rust_i18n::t!(hint_key).to_string())
+}
+
+fn csv_page() -> SettingPage {
+  SettingPage::new(rust_i18n::t!("app.csv").to_string())
+    .icon(gpui_kit::component::IconName::FileText)
+    .group(
+      SettingGroup::new()
+        .title(rust_i18n::t!("app.csv").to_string())
+        .item(csv_text_field(
+          "app.csv_delim",
+          "app.csv_delim_hint",
+          |csv| csv.delim.clone(),
+          |csv, value| csv.delim = value,
+        ))
+        .item(csv_text_field(
+          "app.csv_quote",
+          "app.csv_quote_hint",
+          |csv| csv.quote.clone(),
+          |csv, value| csv.quote = value,
+        ))
+        .item(csv_text_field(
+          "app.csv_escape",
+          "app.csv_escape_hint",
+          |csv| csv.escape.clone(),
+          |csv, value| csv.escape = value,
+        ))
+        .item(csv_text_field(
+          "app.csv_new_line",
+          "app.csv_new_line_hint",
+          |csv| csv.new_line.clone(),
+          |csv, value| csv.new_line = value,
+        ))
+        .item(
+          SettingItem::new(
+            rust_i18n::t!("app.csv_header").to_string(),
+            SettingField::dropdown(
+              vec![
+                ("".into(), rust_i18n::t!("app.csv_header_auto").to_string().into()),
+                ("true".into(), rust_i18n::t!("app.csv_header_true").to_string().into()),
+                ("false".into(), rust_i18n::t!("app.csv_header_false").to_string().into()),
+              ],
+              |cx: &App| current_settings(cx).csv.header.clone().into(),
+              |val: SharedString, cx: &mut App| {
+                with_workspace(cx, |this, cx| {
+                  this.settings.csv.header = val.to_string();
+                  this.persist_all();
+                  cx.notify();
+                });
+              },
+            ),
+          )
+          .description(rust_i18n::t!("app.csv_header_hint").to_string()),
+        ),
+    )
+}
+
 fn about_page() -> SettingPage {
   SettingPage::new(rust_i18n::t!("app.about").to_string())
     .icon(gpui_kit::component::IconName::Info)
@@ -870,6 +949,24 @@ fn about_page() -> SettingPage {
           )
           .description(rust_i18n::t!("app.data_dir_hint").to_string()),
         )
+        .item(SettingItem::new(
+          rust_i18n::t!("app.open_data_dir").to_string(),
+          SettingField::render(|options, _, _| {
+            Button::new("open-data-dir")
+              .outline()
+              .label(rust_i18n::t!("app.open_data_dir").to_string())
+              .with_size(options.size())
+              .on_click(|_, _, cx| {
+                let dir = current_workspace(cx)
+                  .map(|ws| ws.read(cx).data_dir())
+                  .unwrap_or_else(crate::identity::data_dir);
+                let _ = std::fs::create_dir_all(&dir);
+                if let Err(err) = open::that(&dir) {
+                  log::warn!("open data directory: {err}");
+                }
+              })
+          }),
+        ))
         .item(SettingItem::new(
           rust_i18n::t!("app.check_updates").to_string(),
           SettingField::render(|options, _, _| {

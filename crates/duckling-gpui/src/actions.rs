@@ -45,5 +45,8 @@ actions!(
     EditConnection,
     MoveConnectionUp,
     MoveConnectionDown,
+    CloseTab,
+    FilterByValue,
+    CopyWhere,
   ]
 );

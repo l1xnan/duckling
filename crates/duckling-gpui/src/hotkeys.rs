@@ -71,6 +71,13 @@ pub const HOTKEYS: &[HotkeyDef] = &[
     context: None,
     make_action: || Box::new(ToggleSidebar),
   },
+  HotkeyDef {
+    id: "close_tab",
+    label_key: "app.close_tab",
+    default_keys: &["ctrl-w", "cmd-w"],
+    context: None,
+    make_action: || Box::new(CloseTab),
+  },
 ];
 
 #[derive(Clone)]
