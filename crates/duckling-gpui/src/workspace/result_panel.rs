@@ -22,7 +22,8 @@ use gpui_kit::component::select::{Select, SelectState};
 use gpui_kit::component::table::{DataTable, TableEvent, TableState};
 use gpui_kit::component::toolbar::Toolbar;
 use gpui_kit::component::{
-  h_flex, v_flex, ActiveTheme as _, IconName, IndexPath, Placement, Sizable as _, WindowExt as _,
+  h_flex, v_flex, ActiveTheme as _, IconName, IndexPath, Placement, Selectable as _, Sizable as _,
+  WindowExt as _,
 };
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
@@ -34,7 +35,8 @@ use crate::analysis::{
   profile_from_table, Agg, ColumnProfile, COLUMN_CARDINALITY_WARN,
 };
 use crate::copy::{format_rows, CopyFormat};
-use crate::grid::{maps_to_matrix, GridDelegate};
+use crate::grid::{maps_to_matrix, menu_column_name, GridDelegate};
+use crate::grid_layout::{format_record_json, format_selection_stats, PinSide};
 use crate::model::{GridData, LoadState};
 use crate::runtime::Runtime;
 use super::helpers::*;
@@ -146,16 +148,17 @@ impl ResultPanel {
       "select * from {}",
       crate::sql::quote_table_expr(&table, &payload.dialect)
     );
-    let data = GridData {
-      page_size,
-      sql: sql.clone(),
-      source_sql: sql,
-      ..Default::default()
-    };
+    let beautify = workspace_for_id(window.window_handle().window_id(), cx)
+      .or_else(|| current_workspace(cx))
+      .map(|ws| ws.read(cx).settings.default_beautify)
+      .unwrap_or(true);
+    let data = GridData::with_defaults(page_size, sql.clone(), beautify);
     let table_state = cx.new(|cx| {
       TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
         .cell_selectable(true)
         .row_header(false)
+        .col_movable(false)
+        .col_resizable(true)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -200,12 +203,11 @@ impl ResultPanel {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
-    let data = GridData {
-      page_size,
-      sql: sql.clone(),
-      source_sql: sql.clone(),
-      ..Default::default()
-    };
+    let beautify = workspace_for_id(window.window_handle().window_id(), cx)
+      .or_else(|| current_workspace(cx))
+      .map(|ws| ws.read(cx).settings.default_beautify)
+      .unwrap_or(true);
+    let data = GridData::with_defaults(page_size, sql.clone(), beautify);
     let payload = payload.unwrap_or_default();
     let schema = schema.or_else(|| {
       table_name
@@ -216,6 +218,8 @@ impl ResultPanel {
       TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
         .cell_selectable(true)
         .row_header(false)
+        .col_movable(false)
+        .col_resizable(true)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -268,16 +272,17 @@ impl ResultPanel {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
-    let data = GridData {
-      page_size,
-      sql: sql.clone(),
-      source_sql: sql.clone(),
-      ..Default::default()
-    };
+    let beautify = workspace_for_id(window.window_handle().window_id(), cx)
+      .or_else(|| current_workspace(cx))
+      .map(|ws| ws.read(cx).settings.default_beautify)
+      .unwrap_or(true);
+    let data = GridData::with_defaults(page_size, sql.clone(), beautify);
     let table_state = cx.new(|cx| {
       TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
         .cell_selectable(true)
         .row_header(false)
+        .col_movable(false)
+        .col_resizable(true)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -356,8 +361,28 @@ impl ResultPanel {
     crate::capabilities::can_export(&self.payload.dialect)
   }
 
+  fn pull_grid_layout(&mut self, cx: &App) {
+    let data = &self.table.read(cx).delegate().data;
+    self.data.column_widths = data.column_widths.clone();
+    self.data.pinned_left = data.pinned_left.clone();
+    self.data.pinned_right = data.pinned_right.clone();
+    self.data.transposed = data.transposed;
+    self.data.beautify = data.beautify;
+  }
+
+  fn publish_selection_stats(&self, cx: &mut Context<Self>) {
+    let stats = self.table.read(cx).delegate().current_selection_stats();
+    let label = format_selection_stats(&stats);
+    defer_workspace(self.window_id, cx, move |ws, cx| {
+      if ws.selection_stats.as_ref() != label {
+        ws.selection_stats = label.into();
+        cx.notify();
+      }
+    });
+  }
+
   fn bind_table_menu(&mut self, cx: &mut Context<Self>) {
-    self._subscriptions.push(cx.subscribe(&self.table, |_, table, event: &TableEvent, cx| {
+    self._subscriptions.push(cx.subscribe(&self.table, |this, table, event: &TableEvent, cx| {
       if let TableEvent::RightClickedCell(row, _) = event {
         let row = *row;
         let table = table.clone();
@@ -365,15 +390,28 @@ impl ResultPanel {
           table.update(cx, |table, cx| table.set_right_clicked_row(Some(row), cx));
         });
       }
+      if let TableEvent::ColumnWidthsChanged(widths) = event {
+        let precision = workspace_for_id(this.window_id, cx)
+          .or_else(|| current_workspace(cx))
+          .map(|ws| crate::grid_layout::clamp_precision(ws.read(cx).settings.precision))
+          .unwrap_or(crate::grid_layout::DEFAULT_PRECISION);
+        table.update(cx, |table, _| {
+          table.delegate_mut().apply_widths(widths, precision);
+        });
+        this.pull_grid_layout(cx);
+      }
     }));
     self._subscriptions.push(cx.observe(&self.table, |this, table, cx| {
       let order_by = table.read(cx).delegate().data.order_by.clone();
       if order_by != this.data.order_by && matches!(this.state, LoadState::Loaded) {
+        this.pull_grid_layout(cx);
         this.data.order_by = order_by;
         this.sync_order_input = this.table_name.is_some();
         this.data.page = 0;
         this.reload(cx);
+        return;
       }
+      this.publish_selection_stats(cx);
     }));
   }
 
@@ -493,6 +531,7 @@ impl ResultPanel {
   }
 
   fn reload(&mut self, cx: &mut Context<Self>) {
+    self.pull_grid_layout(cx);
     if let Some(prev) = self.requests.active_id().map(|id| id.to_string()) {
       unregister_window_request_id(self.window_id, &prev, cx);
       let _ = self.runtime.engine.cancel(prev);
@@ -624,12 +663,45 @@ impl ResultPanel {
   }
 
   fn sync_table(&mut self, cx: &mut Context<Self>) {
+    self.pull_grid_layout(cx);
     self.table.update(cx, |table, cx| {
       table.delegate_mut().data = self.data.clone();
       table.delegate_mut().clear_selection();
       table.refresh(cx);
       cx.notify();
     });
+    self.publish_selection_stats(cx);
+  }
+
+  fn refresh_table_layout(&mut self, cx: &mut Context<Self>) {
+    self.pull_grid_layout(cx);
+    self.table.update(cx, |table, cx| {
+      table.delegate_mut().data.pinned_left = self.data.pinned_left.clone();
+      table.delegate_mut().data.pinned_right = self.data.pinned_right.clone();
+      table.delegate_mut().data.column_widths = self.data.column_widths.clone();
+      table.delegate_mut().data.transposed = self.data.transposed;
+      table.delegate_mut().data.beautify = self.data.beautify;
+      table.refresh(cx);
+      cx.notify();
+    });
+  }
+
+  fn pin_menu_column(&mut self, side: Option<PinSide>, cx: &mut Context<Self>) {
+    let Some(name) = menu_column_name(self.table.read(cx).delegate()) else {
+      return;
+    };
+    self.table.update(cx, |table, _| match side {
+      Some(side) => table.delegate_mut().pin_named(&name, side),
+      None => table.delegate_mut().unpin_named(&name),
+    });
+    self.refresh_table_layout(cx);
+    cx.notify();
+  }
+
+  fn clear_pinned_columns(&mut self, cx: &mut Context<Self>) {
+    self.table.update(cx, |table, _| table.delegate_mut().clear_pins());
+    self.refresh_table_layout(cx);
+    cx.notify();
   }
 
   fn copy(&self, format: CopyFormat, cx: &App) {
@@ -1472,7 +1544,15 @@ impl ResultPanel {
       })
       .collect();
     let (min, max, mean, n) = numeric_stats(&values);
+    let record_json = self
+      .table
+      .read(cx)
+      .delegate()
+      .selected_record()
+      .map(|(record, columns)| format_record_json(&record, &columns))
+      .unwrap_or_default();
     window.open_sheet_at(Placement::Right, cx, move |sheet, _, cx| {
+      let record_json = record_json.clone();
       sheet
         .title(rust_i18n::t!("app.value_viewer").to_string())
         .size(px(420.))
@@ -1485,6 +1565,25 @@ impl ResultPanel {
                 .columns(1)
                 .item(rust_i18n::t!("app.raw").to_string(), raw.clone(), 1)
                 .item(rust_i18n::t!("app.json").to_string(), pretty.clone(), 1),
+            )
+            .child(
+              DescriptionList::vertical()
+                .columns(1)
+                .item(rust_i18n::t!("app.record").to_string(), record_json.clone(), 1),
+            )
+            .child(
+              Button::new("copy-record-json")
+                .outline()
+                .small()
+                .label(rust_i18n::t!("app.copy_record_json").to_string())
+                .on_click({
+                  let record_json = record_json.clone();
+                  move |_, _, cx| {
+                    if !record_json.is_empty() {
+                      cx.write_to_clipboard(ClipboardItem::new_string(record_json.clone()));
+                    }
+                  }
+                }),
             )
             .child(
               DescriptionList::horizontal()
@@ -1585,6 +1684,20 @@ impl Render for ResultPanel {
         this.sync_table(cx);
         cx.notify();
       }))
+      .on_action(cx.listener(|this, _: &ToggleCross, _, cx| {
+        this.data.transposed = !this.data.transposed;
+        this.sync_table(cx);
+        cx.notify();
+      }))
+      .on_action(cx.listener(|this, _: &ToggleBeautify, _, cx| {
+        this.data.beautify = !this.data.beautify;
+        this.refresh_table_layout(cx);
+        cx.notify();
+      }))
+      .on_action(cx.listener(|this, _: &PinColumnLeft, _, cx| this.pin_menu_column(Some(PinSide::Left), cx)))
+      .on_action(cx.listener(|this, _: &PinColumnRight, _, cx| this.pin_menu_column(Some(PinSide::Right), cx)))
+      .on_action(cx.listener(|this, _: &UnpinColumn, _, cx| this.pin_menu_column(None, cx)))
+      .on_action(cx.listener(|this, _: &ClearPinned, _, cx| this.clear_pinned_columns(cx)))
       .on_action(cx.listener(|this, _: &NextPage, _, cx| {
         this.data.page += 1;
         this.reload(cx);
@@ -1785,6 +1898,65 @@ impl Render for ResultPanel {
               .tooltip(rust_i18n::t!("app.refresh").to_string())
               .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
           )
+          .content(
+            Button::new(("float-precision", pid))
+              .ghost()
+              .small()
+              .selected(self.data.beautify)
+              .label(rust_i18n::t!("app.float_precision").to_string())
+              .tooltip(rust_i18n::t!("app.float_precision").to_string())
+              .dropdown_menu({
+                let view = view.clone();
+                let window_id = self.window_id;
+                let precision = workspace_for_id(self.window_id, cx)
+                  .or_else(|| current_workspace(cx))
+                  .map(|ws| ws.read(cx).settings.precision)
+                  .unwrap_or(crate::grid_layout::DEFAULT_PRECISION);
+                move |menu, _, _| {
+                  let mut menu = menu.label(rust_i18n::t!("app.float_precision").to_string());
+                  let view_toggle = view.clone();
+                  menu = menu.item(PopupMenuItem::new(rust_i18n::t!("app.toggle_beautify").to_string()).on_click({
+                    let view = view_toggle.clone();
+                    move |_, _, cx| {
+                      if let Some(panel) = view.upgrade() {
+                        panel.update(cx, |this, cx| {
+                          this.data.beautify = !this.data.beautify;
+                          this.refresh_table_layout(cx);
+                          cx.notify();
+                        });
+                      }
+                    }
+                  }));
+                  for digits in 0u8..=8 {
+                    let view = view.clone();
+                    let label = if digits == precision {
+                      format!("✓ {digits}")
+                    } else {
+                      digits.to_string()
+                    };
+                    menu = menu.item(PopupMenuItem::new(label).on_click({
+                      let view = view.clone();
+                      move |_, _, cx| {
+                        if let Some(panel) = view.upgrade() {
+                          panel.update(cx, |this, cx| {
+                            this.data.beautify = true;
+                            this.refresh_table_layout(cx);
+                            cx.notify();
+                          });
+                        }
+                        defer_workspace(window_id, cx, move |ws, cx| {
+                          ws.settings.precision = digits;
+                          ws.persist_all();
+                          cx.refresh_windows();
+                          cx.notify();
+                        });
+                      }
+                    }));
+                  }
+                  menu
+                }
+              }),
+          )
           .content(div().flex_1())
           .child(
             Button::new(("copy-result", pid))
@@ -1808,8 +1980,21 @@ impl Render for ResultPanel {
               .on_click(cx.listener(|this, _, window, cx| this.open_computed_dialog(window, cx))),
           )
           .child(
+            Button::new(("cross-layout", pid))
+              .ghost()
+              .selected(self.data.transposed)
+              .icon(IconName::LayoutDashboard)
+              .tooltip(rust_i18n::t!("app.cross").to_string())
+              .on_click(cx.listener(|this, _, _, cx| {
+                this.data.transposed = !this.data.transposed;
+                this.sync_table(cx);
+                cx.notify();
+              })),
+          )
+          .child(
             Button::new(("transpose", pid))
               .ghost()
+              .selected(self.data.transposed)
               .icon(IconName::Replace)
               .tooltip(rust_i18n::t!("app.transpose").to_string())
               .on_click(cx.listener(|this, _, _, cx| {
@@ -1906,6 +2091,12 @@ impl Render for ResultPanel {
               .menu(rust_i18n::t!("app.copy_json").to_string(), Box::new(CopyJson))
               .menu(rust_i18n::t!("app.copy_html").to_string(), Box::new(CopyHtml))
               .separator()
+              .menu(rust_i18n::t!("app.pin_left").to_string(), Box::new(PinColumnLeft))
+              .menu(rust_i18n::t!("app.pin_right").to_string(), Box::new(PinColumnRight))
+              .menu(rust_i18n::t!("app.unpin_column").to_string(), Box::new(UnpinColumn))
+              .menu(rust_i18n::t!("app.clear_pinned").to_string(), Box::new(ClearPinned))
+              .separator()
+              .menu(rust_i18n::t!("app.cross").to_string(), Box::new(ToggleCross))
               .menu(rust_i18n::t!("app.transpose").to_string(), Box::new(ToggleTranspose))
               .menu(rust_i18n::t!("app.profile").to_string(), Box::new(ProfileColumn))
               .menu(rust_i18n::t!("app.pivot").to_string(), Box::new(OpenPivot))

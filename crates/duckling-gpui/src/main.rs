@@ -10,6 +10,7 @@ mod editor_session;
 mod file_read;
 mod folder_drop;
 mod grid;
+mod grid_layout;
 mod hotkeys;
 mod identity;
 mod model;
