@@ -37,7 +37,10 @@ impl SavedConnection {
       payload.uri = str_field(cfg, "uri");
       payload.glob = str_field(cfg, "glob");
       payload.ssl_mode = str_field(cfg, "sslMode").or_else(|| str_field(cfg, "ssl_mode"));
-      payload.disable_ssl = cfg.get("disableSsl").and_then(|v| v.as_bool());
+      payload.disable_ssl = cfg
+        .get("disableSsl")
+        .or_else(|| cfg.get("disable_ssl"))
+        .and_then(|v| v.as_bool());
       payload.ssh_enabled = cfg
         .get("ssh_tunnel")
         .and_then(|v| v.get("enabled"))
@@ -134,7 +137,7 @@ pub fn overlay_connection_form(mut base: DialectPayload, form: DialectPayload) -
   base.ssh_host_key_policy = form.ssh_host_key_policy.or(base.ssh_host_key_policy);
   match base.dialect.as_str() {
     "duckdb" => base.cwd = form.cwd,
-    "postgres" => base.ssl_mode = form.ssl_mode.or(base.ssl_mode),
+    "postgres" | "cockroachdb" => base.ssl_mode = form.ssl_mode.or(base.ssl_mode),
     "quack" => {
       base.glob = form.glob.or(base.glob);
       base.disable_ssl = form.disable_ssl.or(base.disable_ssl);
@@ -223,6 +226,7 @@ pub struct AppSettings {
   pub formatter: String,
   pub sqlfmt_path: String,
   pub hotkey_overrides: HashMap<String, String>,
+  pub csv: crate::file_read::CsvReadParams,
 }
 
 impl Default for AppSettings {
@@ -242,6 +246,7 @@ impl Default for AppSettings {
       formatter: "sqlformat".into(),
       sqlfmt_path: String::new(),
       hotkey_overrides: HashMap::new(),
+      csv: crate::file_read::CsvReadParams::default(),
     }
   }
 }
@@ -589,6 +594,7 @@ fn merge_settings(base: &AppSettings, local: &AppSettings, disk: &AppSettings) -
     formatter: pick_changed_clone(&base.formatter, &local.formatter, &disk.formatter),
     sqlfmt_path: pick_changed_clone(&base.sqlfmt_path, &local.sqlfmt_path, &disk.sqlfmt_path),
     hotkey_overrides: merge_map(&base.hotkey_overrides, &local.hotkey_overrides, &disk.hotkey_overrides),
+    csv: pick_changed_clone(&base.csv, &local.csv, &disk.csv),
   }
 }
 

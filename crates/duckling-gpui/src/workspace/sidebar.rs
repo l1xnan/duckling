@@ -16,7 +16,7 @@ use crate::actions::*;
 use super::helpers::*;
 use super::{SidebarPanel, Workspace};
 
-fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>) -> PopupMenu {
+fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>, cx: &App) -> PopupMenu {
   if id.starts_with("conn:") {
     return menu
       .menu(rust_i18n::t!("app.refresh").to_string(), Box::new(RefreshExplorer))
@@ -29,7 +29,7 @@ fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>) -> P
   }
   if let Some(rest) = id.strip_prefix("table:") {
     if let Some((conn_id, table)) = rest.split_once(':') {
-      return table_node_menu(menu, conn_id.to_string(), table.to_string(), view);
+      return table_node_menu(menu, conn_id.to_string(), table.to_string(), view, cx);
     }
   }
   if let Some(rest) = id.strip_prefix("node:") {
@@ -40,7 +40,7 @@ fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>) -> P
   menu
 }
 
-fn table_node_menu(menu: PopupMenu, conn_id: String, table: String, view: Entity<Workspace>) -> PopupMenu {
+fn table_node_menu(menu: PopupMenu, conn_id: String, table: String, view: Entity<Workspace>, cx: &App) -> PopupMenu {
   let open_view = view.clone();
   let open_conn = conn_id.clone();
   let open_table = table.clone();
@@ -66,36 +66,45 @@ fn table_node_menu(menu: PopupMenu, conn_id: String, table: String, view: Entity
       columns_view.update(cx, |this, cx| {
         this.activate_explorer_connection(&columns_conn, cx);
         let dialect = this.explorer_dialect(&columns_conn);
-        this.open_sql_and_run(crate::sql::show_columns_sql(&columns_table, &dialect), window, cx);
+        let table = this.browse_table_expr(&columns_conn, &columns_table);
+        this.open_sql_and_run(crate::sql::show_columns_sql(&table, &dialect), window, cx);
       });
     }))
     .item(PopupMenuItem::new(rust_i18n::t!("app.describe_table").to_string()).on_click(move |_, window, cx| {
       describe_view.update(cx, |this, cx| {
         this.activate_explorer_connection(&describe_conn, cx);
         let dialect = this.explorer_dialect(&describe_conn);
-        this.open_sql_and_run(crate::sql::describe_sql(&describe_table, &dialect), window, cx);
+        let table = this.browse_table_expr(&describe_conn, &describe_table);
+        this.open_sql_and_run(crate::sql::describe_sql(&table, &dialect), window, cx);
       });
     }))
     .item(PopupMenuItem::new(rust_i18n::t!("app.sample_100").to_string()).on_click(move |_, window, cx| {
       sample_view.update(cx, |this, cx| {
         this.activate_explorer_connection(&sample_conn, cx);
         let dialect = this.explorer_dialect(&sample_conn);
-        this.open_sql_and_run(crate::sql::sample_sql(&sample_table, &dialect, 100), window, cx);
+        let table = this.browse_table_expr(&sample_conn, &sample_table);
+        this.open_sql_and_run(crate::sql::sample_sql(&table, &dialect, 100), window, cx);
       });
     }))
     .item(PopupMenuItem::new(rust_i18n::t!("app.copy_path").to_string()).on_click(move |_, _, cx| {
       cx.write_to_clipboard(ClipboardItem::new_string(copy_table.clone()));
     }))
-    .separator()
-    .item(
-      PopupMenuItem::new(rust_i18n::t!("app.drop_table").to_string())
+    .when(crate::capabilities::can_drop_table(&view.read(cx).explorer_dialect(&conn_id)), |menu| {
+      let dialect = view.read(cx).explorer_dialect(&conn_id);
+      menu.separator().item(
+        PopupMenuItem::new(if dialect == "folder" {
+          rust_i18n::t!("app.delete_file").to_string()
+        } else {
+          rust_i18n::t!("app.drop_table").to_string()
+        })
         .danger()
         .on_click(move |_, window, cx| {
           drop_view.update(cx, |this, cx| {
             this.confirm_drop_table(conn_id.clone(), table.clone(), window, cx);
           });
         }),
-    )
+      )
+    })
 }
 
 fn sql_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>) -> PopupMenu {
@@ -320,7 +329,7 @@ pub(in crate::workspace) fn render_sidebar_body(
         })
         .context_menu({
           let view = view.clone();
-          move |_, entry, menu, _, _| explorer_node_menu(menu, entry.item().id.to_string(), view.clone())
+          move |_, entry, menu, _, cx| explorer_node_menu(menu, entry.item().id.to_string(), view.clone(), cx)
         })
         .size_full())
         .when(ws.connections.is_empty(), |el| {

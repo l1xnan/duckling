@@ -142,7 +142,10 @@ impl ResultPanel {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
-    let sql = format!("select * from {table}");
+    let sql = format!(
+      "select * from {}",
+      crate::sql::quote_table_expr(&table, &payload.dialect)
+    );
     let data = GridData {
       page_size,
       sql: sql.clone(),
@@ -151,6 +154,8 @@ impl ResultPanel {
     };
     let table_state = cx.new(|cx| {
       TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
+        .cell_selectable(true)
+        .row_header(false)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -209,6 +214,8 @@ impl ResultPanel {
     });
     let table_state = cx.new(|cx| {
       TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
+        .cell_selectable(true)
+        .row_header(false)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -269,6 +276,8 @@ impl ResultPanel {
     };
     let table_state = cx.new(|cx| {
       TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
+        .cell_selectable(true)
+        .row_header(false)
     });
     let filter_input = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.filter")));
     let where_input = cx.new(|cx| InputState::new(window, cx).placeholder("id > 1"));
@@ -330,6 +339,23 @@ impl ResultPanel {
     crate::editor_session::query_schema_for_dialect(&self.payload.dialect, self.schema.as_deref())
   }
 
+  fn csv_params(&self, cx: &App) -> crate::file_read::CsvReadParams {
+    workspace_for_id(self.window_id, cx)
+      .or_else(|| current_workspace(cx))
+      .map(|ws| ws.read(cx).settings.csv.clone())
+      .unwrap_or_default()
+  }
+
+  fn browse_table_name(&self, cx: &App) -> Option<String> {
+    self.table_name.as_ref().map(|table| {
+      crate::file_read::rewrite_table_expr(table, &self.payload.dialect, &self.csv_params(cx))
+    })
+  }
+
+  fn can_export(&self) -> bool {
+    crate::capabilities::can_export(&self.payload.dialect)
+  }
+
   fn bind_table_menu(&mut self, cx: &mut Context<Self>) {
     self._subscriptions.push(cx.subscribe(&self.table, |_, table, event: &TableEvent, cx| {
       if let TableEvent::RightClickedCell(row, _) = event {
@@ -365,6 +391,57 @@ impl ResultPanel {
         this.apply_table_clauses(cx);
       }
     }));
+  }
+
+  fn set_page_size(&mut self, size: usize, cx: &mut Context<Self>) {
+    let size = size.max(1);
+    if self.data.page_size == size {
+      return;
+    }
+    self.data.page_size = size;
+    self.data.page = 0;
+    defer_workspace(self.window_id, cx, move |ws, cx| {
+      ws.settings.page_size = size;
+      ws.persist_all();
+      cx.notify();
+    });
+    self.reload(cx);
+  }
+
+  fn right_clicked_clause(&self, cx: &App) -> Option<String> {
+    let table = self.table.read(cx);
+    let (row, col) = table
+      .right_clicked_cell()
+      .or_else(|| table.selected_cell())?;
+    let (name, value) = table.delegate().cell_value(row, col)?;
+    Some(crate::copy::filter_clause_value(
+      &name,
+      &value,
+      &self.payload.dialect,
+    ))
+  }
+
+  fn copy_cell_where(&mut self, cx: &mut Context<Self>) {
+    if let Some(clause) = self.right_clicked_clause(cx) {
+      cx.write_to_clipboard(ClipboardItem::new_string(clause));
+    }
+  }
+
+  fn filter_by_cell(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(clause) = self.right_clicked_clause(cx) else {
+      return;
+    };
+    let merged = crate::copy::merge_where(self.data.where_sql.as_deref(), &clause);
+    if self.table_name.is_some() {
+      self.where_input.update(cx, |state, cx| {
+        state.set_value(merged.clone(), window, cx);
+      });
+      self.apply_table_clauses(cx);
+    } else {
+      self.data.where_sql = Some(merged);
+      self.data.page = 0;
+      self.reload(cx);
+    }
   }
 
   fn apply_table_clauses(&mut self, cx: &mut Context<Self>) {
@@ -427,7 +504,7 @@ impl ResultPanel {
     let runtime = self.runtime.clone();
     let payload = self.payload.clone();
     let schema = self.query_schema();
-    let table_name = self.table_name.clone();
+    let table_name = self.browse_table_name(cx);
     self.data.order_by = self.table.read(cx).delegate().data.order_by.clone();
     let source_sql = if self.data.source_sql.trim().is_empty() {
       self.data.sql.clone()
@@ -751,6 +828,16 @@ impl ResultPanel {
   }
 
   fn export_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    if !self.can_export() {
+      window.push_notification(
+        (
+          gpui_kit::component::notification::NotificationType::Warning,
+          rust_i18n::t!("app.export_unsupported").to_string(),
+        ),
+        cx,
+      );
+      return;
+    }
     let format = cx.new(|cx| {
       SelectState::new(
         SearchableVec::new(vec!["csv", "tsv", "json", "parquet", "xlsx"]),
@@ -771,6 +858,7 @@ impl ResultPanel {
         cx,
       )
     });
+    let compression_level = cx.new(|cx| InputState::new(window, cx).default_value("3"));
     let sql = self.data.sql.clone();
     let payload = self.payload.clone();
     let schema = self.query_schema();
@@ -784,6 +872,7 @@ impl ResultPanel {
       let delimiter = delimiter.clone();
       let quote = quote.clone();
       let compression = compression.clone();
+      let compression_level = compression_level.clone();
       let sql = sql.clone();
       let payload = payload.clone();
       let schema = schema.clone();
@@ -844,6 +933,11 @@ impl ResultPanel {
               field()
                 .label(rust_i18n::t!("app.compression").to_string())
                 .child(Select::new(&compression)),
+            )
+            .child(
+              field()
+                .label(rust_i18n::t!("app.compression_level").to_string())
+                .child(Input::new(&compression_level)),
             ),
         )
         .footer(
@@ -864,6 +958,7 @@ impl ResultPanel {
                   let delimiter = delimiter.clone();
                   let quote = quote.clone();
                   let compression = compression.clone();
+                  let compression_level = compression_level.clone();
                   let view = view.clone();
                   move |_, window, cx| {
                     let fmt = format
@@ -882,6 +977,12 @@ impl ResultPanel {
                       .copied()
                       .unwrap_or("zstd")
                       .to_string();
+                    let compression_level_value = compression_level
+                      .read(cx)
+                      .value()
+                      .trim()
+                      .parse::<i32>()
+                      .ok();
                     let file_name = default_name.replace(".csv", &format!(".{fmt}"));
                     let forced_path = std::env::var("GPUI_EXPORT_PATH").ok().filter(|s| !s.is_empty());
                     let rx = if forced_path.is_none() {
@@ -920,8 +1021,8 @@ impl ResultPanel {
                             delimiter_value
                           }),
                           quote: Some(if quote_value.is_empty() { "\"".into() } else { quote_value }),
-                          compression: Some(compression_value),
-                          compression_level: None,
+                          compression: Some(compression_value.clone()),
+                          compression_level: parquet_compression_level(&fmt, &compression_value, compression_level_value),
                           json_array: Some(json_array_on),
                         };
                         let _ = cx.update(|cx| {
@@ -1035,9 +1136,9 @@ impl ResultPanel {
     }
     let dialect = self.payload.dialect.clone();
     let extras = crate::sql::normalize_select_extras(self.data.select_extras.as_deref());
-    let (stats_sql, dist_sql) = if let Some(table) = &self.table_name {
+    let (stats_sql, dist_sql) = if let Some(table) = self.browse_table_name(cx) {
       profile_from_table(
-        table,
+        &table,
         &col_name,
         &dialect,
         self.data.where_sql.as_deref(),
@@ -1105,18 +1206,19 @@ impl ResultPanel {
     .detach();
   }
 
-  fn analysis_source_sql(&self) -> String {
+  fn analysis_source_sql(&self, csv: &crate::file_read::CsvReadParams) -> String {
     let extras = crate::sql::normalize_select_extras(self.data.select_extras.as_deref());
     if let Some(table) = &self.table_name {
+      let table_expr = crate::file_read::rewrite_table_expr(table, &self.payload.dialect, csv);
       let table_sql = if let Some(extras) = extras.as_deref() {
         format!(
           "SELECT *{extras} FROM {}",
-          crate::sql::quote_table_expr(table, &self.payload.dialect)
+          crate::sql::quote_table_expr(&table_expr, &self.payload.dialect)
         )
       } else {
         format!(
           "SELECT * FROM {}",
-          crate::sql::quote_table_expr(table, &self.payload.dialect)
+          crate::sql::quote_table_expr(&table_expr, &self.payload.dialect)
         )
       };
       if let Some(where_sql) = self.data.where_sql.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
@@ -1169,7 +1271,7 @@ impl ResultPanel {
         cx,
       )
     });
-    let source_sql = self.analysis_source_sql();
+    let source_sql = self.analysis_source_sql(&self.csv_params(cx));
     let dialect = self.payload.dialect.clone();
     let payload = self.payload.clone();
     let schema = self.query_schema();
@@ -1494,6 +1596,8 @@ impl Render for ResultPanel {
         }
       }))
       .on_action(cx.listener(|this, _: &ExportResult, window, cx| this.export_dialog(window, cx)))
+      .on_action(cx.listener(|this, _: &FilterByValue, window, cx| this.filter_by_cell(window, cx)))
+      .on_action(cx.listener(|this, _: &CopyWhere, _, cx| this.copy_cell_where(cx)))
       .on_action(cx.listener(|this, _: &ProfileColumn, window, cx| this.open_profile(window, cx)))
       .on_action(cx.listener(|this, _: &OpenPivot, window, cx| this.open_pivot(window, cx)))
       .on_action(cx.listener(|this, _: &OpenValueViewer, window, cx| this.open_value_viewer(window, cx)))
@@ -1621,6 +1725,33 @@ impl Render for ResultPanel {
                 }
               }),
           )
+          .content({
+            let view = view.clone();
+            let current = self.data.page_size.to_string();
+            Button::new(("page-size", pid))
+              .ghost()
+              .small()
+              .label(current)
+              .tooltip(rust_i18n::t!("app.page_size").to_string())
+              .dropdown_menu({
+                let view = view.clone();
+                move |menu, _, _| {
+                  let mut menu = menu.label(rust_i18n::t!("app.page_size").to_string());
+                  for size in [100usize, 500, 1000, 5000] {
+                    let view = view.clone();
+                    menu = menu.item(PopupMenuItem::new(size.to_string()).on_click({
+                      let view = view.clone();
+                      move |_, _, cx| {
+                        if let Some(panel) = view.upgrade() {
+                          panel.update(cx, |this, cx| this.set_page_size(size, cx));
+                        }
+                      }
+                    }));
+                  }
+                  menu
+                }
+              })
+          })
           .content(
             div()
               .text_sm()
@@ -1715,13 +1846,15 @@ impl Render for ResultPanel {
               .tooltip(rust_i18n::t!("app.value_viewer").to_string())
               .on_click(cx.listener(|this, _, window, cx| this.open_value_viewer(window, cx))),
           )
-          .child(
-            Button::new(("export", pid))
-              .ghost()
-              .icon(IconName::File)
-              .tooltip(rust_i18n::t!("app.export").to_string())
-              .on_click(cx.listener(|this, _, window, cx| this.export_dialog(window, cx))),
-          )
+          .when(self.can_export(), |toolbar| {
+            toolbar.child(
+              Button::new(("export", pid))
+                .ghost()
+                .icon(IconName::File)
+                .tooltip(rust_i18n::t!("app.export").to_string())
+                .on_click(cx.listener(|this, _, window, cx| this.export_dialog(window, cx))),
+            )
+          })
       })
       .child(match &self.state {
         LoadState::Loading => div()
@@ -1763,6 +1896,9 @@ impl Render for ResultPanel {
           .min_w_0()
           .context_menu(|menu, _, _| {
             menu
+              .menu(rust_i18n::t!("app.filter_by_value").to_string(), Box::new(FilterByValue))
+              .menu(rust_i18n::t!("app.copy_where").to_string(), Box::new(CopyWhere))
+              .separator()
               .menu(rust_i18n::t!("app.copy").to_string(), Box::new(CopyText))
               .menu(rust_i18n::t!("app.copy_csv").to_string(), Box::new(CopyCsv))
               .menu(rust_i18n::t!("app.copy_tsv").to_string(), Box::new(CopyTsv))
@@ -1779,5 +1915,34 @@ impl Render for ResultPanel {
           .child(DataTable::new(&self.table).small().stripe(true).bordered(false))
           .into_any_element(),
       })
+  }
+}
+
+fn parquet_compression_level(format: &str, compression: &str, level: Option<i32>) -> Option<i32> {
+  if format != "parquet" {
+    return None;
+  }
+  if !matches!(compression, "zstd" | "gzip" | "brotli") {
+    return None;
+  }
+  let level = level.unwrap_or(3);
+  let (min, max) = match compression {
+    "zstd" => (1, 22),
+    "gzip" => (0, 9),
+    _ => (0, 11),
+  };
+  Some(level.clamp(min, max))
+}
+
+#[cfg(test)]
+mod export_tests {
+  use super::parquet_compression_level;
+
+  #[test]
+  fn parquet_level_is_passed_for_supported_codecs() {
+    assert_eq!(parquet_compression_level("parquet", "zstd", Some(7)), Some(7));
+    assert_eq!(parquet_compression_level("parquet", "gzip", Some(99)), Some(9));
+    assert_eq!(parquet_compression_level("parquet", "snappy", Some(3)), None);
+    assert_eq!(parquet_compression_level("csv", "zstd", Some(3)), None);
   }
 }

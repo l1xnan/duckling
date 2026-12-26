@@ -786,3 +786,66 @@ app:
   scratch_save_failed:
     en: "Could not save scratch SQL: %{error}"
     zh-CN: "无法保存草稿 SQL：%{error}"
+  csv:
+    en: CSV
+    zh-CN: CSV
+  csv_delim:
+    en: Delimiter
+    zh-CN: 分隔符
+  csv_delim_hint:
+    en: String that separates columns in each CSV row. Leave empty to auto-detect.
+    zh-CN: 分隔 CSV 各列的字符串。留空则自动检测。
+  csv_quote:
+    en: Quote
+    zh-CN: 引号
+  csv_quote_hint:
+    en: Quoting string used when a CSV value is quoted.
+    zh-CN: CSV 值被引用时使用的引号字符串。
+  csv_escape:
+    en: Escape
+    zh-CN: 转义
+  csv_escape_hint:
+    en: Character that escapes the quote sequence in a CSV value.
+    zh-CN: 在 CSV 值中转义引号序列的字符。
+  csv_new_line:
+    en: New line
+    zh-CN: 换行
+  csv_new_line_hint:
+    en: Newline characters in the file, such as \n or \r\n.
+    zh-CN: 文件中的换行符，例如 \n 或 \r\n。
+  csv_header:
+    en: Header
+    zh-CN: 表头
+  csv_header_hint:
+    en: Whether the first CSV row is a header. Auto lets DuckDB detect it.
+    zh-CN: 第一行是否为表头。自动则由 DuckDB 检测。
+  csv_header_auto:
+    en: Auto
+    zh-CN: 自动
+  csv_header_true:
+    en: Yes
+    zh-CN: 是
+  csv_header_false:
+    en: No
+    zh-CN: 否
+  compression_level:
+    en: Compression level
+    zh-CN: 压缩级别
+  filter_by_value:
+    en: Filter by value
+    zh-CN: 按此值筛选
+  copy_where:
+    en: Copy WHERE clause
+    zh-CN: 复制 WHERE 子句
+  export_unsupported:
+    en: Export is not supported for this connection.
+    zh-CN: 当前连接不支持导出。
+  delete_file:
+    en: Delete file
+    zh-CN: 删除文件
+  delete_file_hint:
+    en: This deletes the file from the folder connection.
+    zh-CN: 这会从文件夹连接中删除该文件。
+  open_data_dir:
+    en: Open data directory
+    zh-CN: 打开数据目录

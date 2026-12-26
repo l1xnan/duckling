@@ -1,5 +1,5 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 use walkdir::WalkDir;
 
 use arrow::array::{Array, StringArray};
@@ -123,11 +123,11 @@ impl Connection for FolderConnection {
   }
 
   async fn drop_table(&self, _schema: Option<&str>, table: &str) -> anyhow::Result<String> {
-    let path = Path::new(table);
+    let path = resolve_folder_drop_path(&self.path, table)?;
     if path.is_dir() {
-      fs::remove_dir_all(path)?;
+      fs::remove_dir_all(&path)?;
     } else {
-      fs::remove_file(path)?;
+      fs::remove_file(&path)?;
     }
     Ok(String::new())
   }
@@ -415,6 +415,50 @@ pub fn directory_tree<P: AsRef<Path>>(path: P) -> Option<TreeNode> {
   })
 }
 
+fn normalize_lexically(path: &Path) -> PathBuf {
+  let mut out = PathBuf::new();
+  for component in path.components() {
+    match component {
+      Component::CurDir => {}
+      Component::ParentDir => {
+        let _ = out.pop();
+      }
+      other => out.push(other.as_os_str()),
+    }
+  }
+  out
+}
+
+pub fn resolve_folder_drop_path(root: &str, table: &str) -> anyhow::Result<PathBuf> {
+  let root = root.trim();
+  let table = table.trim();
+  if root.is_empty() {
+    anyhow::bail!("folder connection has no path");
+  }
+  if table.is_empty() {
+    anyhow::bail!("table path is empty");
+  }
+  let root_path = normalize_lexically(Path::new(root));
+  let raw = Path::new(table);
+  let joined = if raw.is_absolute() {
+    raw.to_path_buf()
+  } else {
+    let stripped = table
+      .strip_prefix("./")
+      .or_else(|| table.strip_prefix(".\\"))
+      .unwrap_or(table);
+    root_path.join(stripped)
+  };
+  let target = normalize_lexically(&joined);
+  if target == root_path {
+    anyhow::bail!("cannot drop the folder root");
+  }
+  if !target.starts_with(&root_path) {
+    anyhow::bail!("path is outside the folder connection");
+  }
+  Ok(target)
+}
+
 fn exist_glob(pattern: &str) -> bool {
   if let Ok(ref mut items) = glob(pattern)
     && let Some(Ok(_)) = items.next()
@@ -422,6 +466,25 @@ fn exist_glob(pattern: &str) -> bool {
     return true;
   }
   false
+}
+
+#[cfg(test)]
+mod drop_path_tests {
+  use super::resolve_folder_drop_path;
+  use std::path::PathBuf;
+
+  #[test]
+  fn keeps_paths_inside_the_folder_root() {
+    let path = resolve_folder_drop_path("/data/sales", "/data/sales/a.csv").unwrap();
+    assert_eq!(path, PathBuf::from("/data/sales/a.csv"));
+  }
+
+  #[test]
+  fn rejects_parent_escape_and_root() {
+    assert!(resolve_folder_drop_path("/data/sales", "/data/secret.csv").is_err());
+    assert!(resolve_folder_drop_path("/data/sales", "../secret.csv").is_err());
+    assert!(resolve_folder_drop_path("/data/sales", "/data/sales").is_err());
+  }
 }
 
 #[tokio::test]

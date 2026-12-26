@@ -23,7 +23,10 @@ pub(in crate::workspace) const DIALECTS: &[&str] = &[
   "duckdb",
   "sqlite",
   "mysql",
+  "mariadb",
+  "tidb",
   "postgres",
+  "cockroachdb",
   "clickhouse",
   "folder",
   "file",
@@ -32,11 +35,17 @@ pub(in crate::workspace) const DIALECTS: &[&str] = &[
 
 pub(in crate::workspace) fn default_port(dialect: &str) -> &'static str {
   match dialect {
-    "mysql" => "3306",
+    "mysql" | "mariadb" => "3306",
+    "tidb" => "4000",
     "postgres" => "5432",
+    "cockroachdb" => "26257",
     "clickhouse" => "8123",
     _ => "",
   }
+}
+
+pub(in crate::workspace) fn ssl_mode_dialect(dialect: &str) -> bool {
+  matches!(dialect, "postgres" | "cockroachdb")
 }
 
 pub(in crate::workspace) fn total_pages(total: usize, page_size: usize, loaded: usize, page: usize) -> usize {

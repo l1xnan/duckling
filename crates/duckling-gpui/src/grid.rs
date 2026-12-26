@@ -6,9 +6,11 @@ use gpui_kit::*;
 use serde_json::{Map, Value};
 
 use crate::actions::{
-  CopyCsv, CopyHtml, CopyJson, CopyMarkdown, CopyText, CopyTsv, ExportResult, OpenPivot,
-  OpenValueViewer, ProfileColumn, ToggleTranspose,
+  CopyCsv, CopyHtml, CopyJson, CopyMarkdown, CopyText, CopyTsv, CopyWhere, ExportResult,
+  FilterByValue, OpenPivot, OpenValueViewer, ProfileColumn, ToggleTranspose,
 };
+
+pub const ROW_NUMBER_COL: &str = "#";
 use crate::copy::cell_text;
 use crate::model::GridData;
 
@@ -82,8 +84,17 @@ impl GridDelegate {
     let range = self.selection()?;
     let columns = self.display_columns();
     let rows = self.display_rows();
-    let cols = (range.c0..=range.c1)
-      .filter_map(|col_ix| columns.get(col_ix).map(|col| col.name.to_string()))
+    let col_ixs: Vec<usize> = (range.c0..=range.c1)
+      .filter(|col_ix| {
+        columns
+          .get(*col_ix)
+          .map(|col| col.name.as_ref() != ROW_NUMBER_COL)
+          .unwrap_or(false)
+      })
+      .collect();
+    let cols = col_ixs
+      .iter()
+      .filter_map(|col_ix| columns.get(*col_ix).map(|col| col.name.to_string()))
       .collect::<Vec<_>>();
     if cols.is_empty() {
       return None;
@@ -91,13 +102,18 @@ impl GridDelegate {
     let matrix = (range.r0..=range.r1)
       .filter_map(|row_ix| {
         rows.get(row_ix).map(|row| {
-          (range.c0..=range.c1)
-            .map(|col_ix| row.get(col_ix).cloned().unwrap_or_default())
+          col_ixs
+            .iter()
+            .map(|col_ix| row.get(*col_ix).cloned().unwrap_or_default())
             .collect::<Vec<_>>()
         })
       })
       .collect::<Vec<_>>();
     Some((cols, matrix))
+  }
+
+  fn row_number_offset(&self) -> usize {
+    self.data.page.saturating_mul(self.data.page_size.max(1))
   }
 
   fn display_rows(&self) -> Vec<Vec<String>> {
@@ -114,13 +130,14 @@ impl GridDelegate {
       }
       return out;
     }
+    let offset = self.row_number_offset();
     rows
       .into_iter()
-      .map(|row| {
-        cols
-          .iter()
-          .map(|c| cell_text(row.get(&c.name)))
-          .collect()
+      .enumerate()
+      .map(|(ix, row)| {
+        let mut line = vec![(offset + ix + 1).to_string()];
+        line.extend(cols.iter().map(|c| cell_text(row.get(&c.name))));
+        line
       })
       .collect()
   }
@@ -138,7 +155,13 @@ impl GridDelegate {
       return cols;
     }
     let rows = self.data.filtered_rows();
-    let mut cols = self
+    let mut cols = vec![Column::new(ROW_NUMBER_COL, ROW_NUMBER_COL)
+      .width(56.)
+      .min_width(48.)
+      .fixed(gpui_kit::component::table::ColumnFixed::Left)
+      .text_right()
+      .p_0()];
+    cols.extend(self
       .data
       .visible_columns()
       .into_iter()
@@ -164,7 +187,7 @@ impl GridDelegate {
         }
         col
       })
-      .collect::<Vec<_>>();
+      .collect::<Vec<_>>());
     if let Some(last) = cols.last_mut() {
       let stretched = last.width.max(px(360.));
       *last = last.clone().width(stretched).p_0();
@@ -172,13 +195,21 @@ impl GridDelegate {
     cols
   }
 
+  fn data_col_ix(&self, col_ix: usize) -> Option<usize> {
+    if self.data.transposed {
+      return Some(col_ix);
+    }
+    col_ix.checked_sub(1)
+  }
+
   pub fn cell_value(&self, row_ix: usize, col_ix: usize) -> Option<(String, Value)> {
     if self.data.transposed {
       return None;
     }
+    let data_ix = self.data_col_ix(col_ix)?;
     let cols = self.data.visible_columns();
     let rows = self.data.filtered_rows();
-    let col = cols.get(col_ix)?;
+    let col = cols.get(data_ix)?;
     let row = rows.get(row_ix)?;
     Some((
       col.name.clone(),
@@ -304,8 +335,11 @@ impl TableDelegate for GridDelegate {
     if self.data.transposed {
       return;
     }
+    let Some(data_ix) = self.data_col_ix(col_ix) else {
+      return;
+    };
     let cols = self.data.visible_columns();
-    let Some(col) = cols.get(col_ix) else {
+    let Some(col) = cols.get(data_ix) else {
       return;
     };
     let key = col.name.clone();
@@ -336,6 +370,9 @@ impl TableDelegate for GridDelegate {
     _: &mut Context<TableState<Self>>,
   ) -> PopupMenu {
     menu
+      .menu(rust_i18n::t!("app.filter_by_value").to_string(), Box::new(FilterByValue))
+      .menu(rust_i18n::t!("app.copy_where").to_string(), Box::new(CopyWhere))
+      .separator()
       .menu(rust_i18n::t!("app.copy").to_string(), Box::new(CopyText))
       .menu(rust_i18n::t!("app.copy_csv").to_string(), Box::new(CopyCsv))
       .menu(rust_i18n::t!("app.copy_tsv").to_string(), Box::new(CopyTsv))

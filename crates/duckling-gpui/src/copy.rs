@@ -144,12 +144,65 @@ fn json_rows(columns: &[String], rows: &[Vec<String>]) -> String {
   serde_json::to_string_pretty(&values).unwrap_or_else(|_| "[]".into())
 }
 
-pub fn filter_clause(column: &str, value: &str, dialect: &str) -> String {
-  let ident = crate::sql::quote_ident_for(column, dialect);
+pub fn sql_literal(value: &str, dialect: &str) -> String {
   if value.is_empty() {
-    format!("{ident} IS NULL")
-  } else {
-    format!("{ident} = '{}'", value.replace('\'', "''"))
+    return "NULL".into();
+  }
+  if looks_like_number(value) {
+    return value.to_string();
+  }
+  if value.eq_ignore_ascii_case("true") || value.eq_ignore_ascii_case("false") {
+    let d = dialect.to_ascii_lowercase();
+    if matches!(d.as_str(), "mysql" | "mariadb" | "tidb" | "sqlite") {
+      return if value.eq_ignore_ascii_case("true") { "1".into() } else { "0".into() };
+    }
+    return value.to_ascii_uppercase();
+  }
+  format!("'{}'", value.replace('\'', "''"))
+}
+
+fn looks_like_number(value: &str) -> bool {
+  let trimmed = value.trim();
+  if trimmed.is_empty() {
+    return false;
+  }
+  trimmed.parse::<i64>().is_ok() || trimmed.parse::<f64>().is_ok()
+}
+
+#[cfg_attr(not(test), allow(dead_code))]
+pub fn filter_clause(column: &str, value: &str, dialect: &str) -> String {
+  filter_clause_value(column, &Value::String(value.to_string()), dialect)
+}
+
+pub fn filter_clause_value(column: &str, value: &Value, dialect: &str) -> String {
+  let ident = crate::sql::quote_ident_for(column, dialect);
+  match value {
+    Value::Null => format!("{ident} IS NULL"),
+    Value::Number(n) => format!("{ident} = {n}"),
+    Value::Bool(flag) => {
+      let d = dialect.to_ascii_lowercase();
+      let lit = if matches!(d.as_str(), "mysql" | "mariadb" | "tidb" | "sqlite") {
+        if *flag { "1" } else { "0" }
+      } else if *flag {
+        "TRUE"
+      } else {
+        "FALSE"
+      };
+      format!("{ident} = {lit}")
+    }
+    Value::String(text) if text.is_empty() => format!("{ident} IS NULL"),
+    Value::String(text) => format!("{ident} = {}", sql_literal(text, dialect)),
+    other => format!("{ident} = {}", sql_literal(&other.to_string(), dialect)),
+  }
+}
+
+pub fn merge_where(existing: Option<&str>, predicate: &str) -> String {
+  let prev = existing.map(str::trim).filter(|s| !s.is_empty());
+  let predicate = predicate.trim();
+  match prev {
+    Some(prev) if !predicate.is_empty() => format!("({prev}) AND ({predicate})"),
+    Some(prev) => prev.to_string(),
+    None => predicate.to_string(),
   }
 }
 
@@ -186,5 +239,30 @@ mod tests {
     assert_eq!(filter_clause("金额", "", "mysql"), "`金额` IS NULL");
     assert_eq!(filter_clause("order items", "tea", "postgres"), "\"order items\" = 'tea'");
     assert_eq!(filter_clause("金额", "x", "duckdb"), "\"金额\" = 'x'");
+  }
+
+  #[test]
+  fn filter_clause_handles_null_quotes_and_numbers() {
+    assert_eq!(
+      filter_clause_value("name", &Value::Null, "postgres"),
+      "\"name\" IS NULL"
+    );
+    assert_eq!(
+      filter_clause("name", "O'Reilly", "mysql"),
+      "`name` = 'O''Reilly'"
+    );
+    assert_eq!(
+      filter_clause_value("qty", &serde_json::json!(12), "duckdb"),
+      "\"qty\" = 12"
+    );
+    assert_eq!(filter_clause("qty", "12", "mariadb"), "`qty` = 12");
+    assert_eq!(
+      filter_clause("name", "O'Reilly", "cockroachdb"),
+      "\"name\" = 'O''Reilly'"
+    );
+    assert_eq!(
+      merge_where(Some("id > 1"), "\"name\" = 'tea'"),
+      "(id > 1) AND (\"name\" = 'tea')"
+    );
   }
 }
