@@ -33,6 +33,10 @@ impl QueryRequestTracker {
   }
 }
 
+pub fn should_retry_unregistered(err: &str, retries: u8, max_retries: u8, request_current: bool) -> bool {
+  request_current && retries < max_retries && err.to_lowercase().contains("not registered")
+}
+
 pub fn cancel_ids(ids: impl IntoIterator<Item = String>) -> Vec<String> {
   let mut out = Vec::new();
   for id in ids {
@@ -70,6 +74,27 @@ mod tests {
     assert!(!tracker.is_current(seq));
     assert!(tracker.active_id().is_none());
     assert!(tracker.cancel().is_none());
+  }
+
+  #[test]
+  fn retry_after_cancel_does_not_restart_request() {
+    let mut tracker = QueryRequestTracker::default();
+    let (seq, id, _) = tracker.begin();
+    tracker.finish(&id);
+    assert!(should_retry_unregistered(
+      "connection is not registered",
+      0,
+      20,
+      tracker.is_current(seq)
+    ));
+    tracker.cancel();
+    assert!(!tracker.is_current(seq));
+    assert!(!should_retry_unregistered(
+      "connection is not registered",
+      1,
+      20,
+      tracker.is_current(seq)
+    ));
   }
 
   #[test]

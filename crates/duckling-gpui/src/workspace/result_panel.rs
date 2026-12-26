@@ -64,6 +64,7 @@ pub struct ResultPanel {
   sync_order_input: bool,
   requests: crate::query_request::QueryRequestTracker,
   register_retries: u8,
+  history_run_id: Option<String>,
   task: Option<Task<()>>,
   export_request_id: Option<String>,
   window_id: WindowId,
@@ -170,6 +171,7 @@ impl ResultPanel {
       sync_order_input: false,
       requests: crate::query_request::QueryRequestTracker::default(),
       register_retries: 0,
+      history_run_id: None,
       task: None,
       export_request_id: None,
       window_id: window.window_handle().window_id(),
@@ -227,6 +229,7 @@ impl ResultPanel {
       sync_order_input: false,
       requests: crate::query_request::QueryRequestTracker::default(),
       register_retries: 0,
+      history_run_id: None,
       task: None,
       export_request_id: None,
       window_id: window.window_handle().window_id(),
@@ -254,6 +257,7 @@ impl ResultPanel {
     schema: Option<String>,
     page_size: usize,
     runtime: Runtime,
+    history_run_id: Option<String>,
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
@@ -285,6 +289,7 @@ impl ResultPanel {
       sync_order_input: false,
       requests: crate::query_request::QueryRequestTracker::default(),
       register_retries: 0,
+      history_run_id,
       task: None,
       export_request_id: None,
       window_id: window.window_handle().window_id(),
@@ -295,6 +300,10 @@ impl ResultPanel {
     panel
   }
 
+  pub(in crate::workspace) fn set_history_run_id(&mut self, id: Option<String>) {
+    self.history_run_id = id;
+  }
+
   pub(in crate::workspace) fn rerun(&mut self, sql: String, schema: Option<String>, cx: &mut Context<Self>) {
     self.title = sql_preview(&sql, 32).into();
     self.data.sql = sql.clone();
@@ -302,6 +311,19 @@ impl ResultPanel {
     self.schema = schema;
     self.data.page = 0;
     self.reload(cx);
+  }
+
+  fn finish_history_run(&mut self, ok: bool, elapsed_ms: Option<u128>, cx: &mut Context<Self>) {
+    let Some(id) = self.history_run_id.take() else {
+      return;
+    };
+    defer_workspace(self.window_id, cx, move |ws, cx| {
+      if crate::persist::complete_query_run(&mut ws.workspace.runs, &id, ok, elapsed_ms) {
+        ws.persist_all();
+        ws.rebuild_explorer(cx);
+        cx.notify();
+      }
+    });
   }
 
   fn query_schema(&self) -> Option<String> {
@@ -389,6 +411,7 @@ impl ResultPanel {
     if let Some(export_id) = self.export_request_id.take() {
       let _ = self.runtime.engine.cancel(export_id);
     }
+    self.finish_history_run(false, None, cx);
     cx.notify();
   }
 
@@ -482,6 +505,7 @@ impl ResultPanel {
             this.sync_table(cx);
             let rows = this.data.total.max(this.data.rows.len());
             let elapsed = this.data.elapsed_ms;
+            this.finish_history_run(true, elapsed, cx);
             let sql: SharedString = this.data.sql.clone().into();
             defer_workspace(this.window_id, cx, move |ws, cx| {
               ws.last_rows = rows;
@@ -491,18 +515,29 @@ impl ResultPanel {
             });
           }
           Err(err) => {
-            if err.to_lowercase().contains("not registered") && this.register_retries < 20 {
+            if crate::query_request::should_retry_unregistered(
+              &err,
+              this.register_retries,
+              20,
+              this.requests.is_current(request_id),
+            ) {
               this.register_retries += 1;
               this.state = LoadState::Loading;
               cx.spawn(async move |this, cx| {
                 cx.background_executor()
                   .timer(Duration::from_millis(150))
                   .await;
-                _ = this.update(cx, |this, cx| this.reload(cx));
+                _ = this.update(cx, |this, cx| {
+                  if !this.requests.is_current(request_id) {
+                    return;
+                  }
+                  this.reload(cx);
+                });
               })
               .detach();
             } else {
               this.state = LoadState::Failed(err);
+              this.finish_history_run(false, None, cx);
             }
           }
         }
@@ -1300,7 +1335,7 @@ impl ResultPanel {
                         let _ = handle.update(cx, |_, window, cx| {
                           if let Some(ws) = workspace_for_id(window.window_handle().window_id(), cx).or_else(|| current_workspace(cx)) {
                             let panel = cx.new(|cx| {
-                              ResultPanel::new_sql(sql, payload.clone(), schema.clone(), page_size, runtime.clone(), window, cx)
+                              ResultPanel::new_sql(sql, payload.clone(), schema.clone(), page_size, runtime.clone(), None, window, cx)
                             });
                             ws.update(cx, |this, cx| this.add_center_panel(panel, window, cx));
                           }

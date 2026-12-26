@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
-use std::fs;
-use std::path::Path;
+use std::fs::{self, File};
+use std::io::Write;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -368,7 +369,95 @@ fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
   }
   let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
-  fs::write(path, text).map_err(|e| e.to_string())
+  atomic_write(path, text.as_bytes())
+}
+
+fn temp_write_path(path: &Path) -> PathBuf {
+  let file_name = path
+    .file_name()
+    .and_then(|name| name.to_str())
+    .unwrap_or("data");
+  let parent = path.parent().unwrap_or_else(|| Path::new("."));
+  parent.join(format!(".{file_name}.{}.tmp", new_id()))
+}
+
+fn replace_file(from: &Path, to: &Path) -> Result<(), String> {
+  match fs::rename(from, to) {
+    Ok(()) => Ok(()),
+    Err(first) => {
+      if !to.exists() {
+        return Err(first.to_string());
+      }
+      // Windows rename can fail when the destination already exists on older
+      // filesystems. Move the current file aside, then put the new file in place.
+      let backup = temp_write_path(to);
+      fs::rename(to, &backup).map_err(|err| err.to_string())?;
+      match fs::rename(from, to) {
+        Ok(()) => {
+          let _ = fs::remove_file(&backup);
+          Ok(())
+        }
+        Err(err) => {
+          let _ = fs::rename(&backup, to);
+          Err(err.to_string())
+        }
+      }
+    }
+  }
+}
+
+fn sync_parent_dir(path: &Path) {
+  #[cfg(unix)]
+  {
+    if let Some(parent) = path.parent() {
+      if let Ok(dir) = File::open(parent) {
+        let _ = dir.sync_all();
+      }
+    }
+  }
+  #[cfg(not(unix))]
+  {
+    let _ = path;
+  }
+}
+
+pub(crate) fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
+  let tmp = temp_write_path(path);
+  let write_tmp = (|| -> Result<(), String> {
+    let mut file = File::create(&tmp).map_err(|e| e.to_string())?;
+    file.write_all(bytes).map_err(|e| e.to_string())?;
+    file.sync_all().map_err(|e| e.to_string())?;
+    Ok(())
+  })();
+  if let Err(err) = write_tmp {
+    let _ = fs::remove_file(&tmp);
+    return Err(err);
+  }
+  if let Err(err) = replace_file(&tmp, path) {
+    let _ = fs::remove_file(&tmp);
+    return Err(err);
+  }
+  sync_parent_dir(path);
+  Ok(())
+}
+
+pub fn push_pending_run(runs: &mut Vec<QueryRun>, run: QueryRun) {
+  runs.insert(0, run);
+  runs.truncate(500);
+}
+
+pub fn complete_query_run(
+  runs: &mut [QueryRun],
+  id: &str,
+  ok: bool,
+  elapsed_ms: Option<u128>,
+) -> bool {
+  let Some(run) = runs.iter_mut().find(|run| run.id == id) else {
+    return false;
+  };
+  run.ok = ok;
+  run.elapsed_ms = elapsed_ms;
+  true
 }
 
 pub fn load_settings(dir: &Path) -> AppSettings {
@@ -1031,6 +1120,68 @@ mod tests {
   }
 
   #[test]
+  fn atomic_write_overwrites_existing_json() {
+    let dir = std::env::temp_dir().join(format!("duckling-gpui-atomic-{}", new_id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("settings.json");
+    save_settings(&dir, &AppSettings::default()).unwrap();
+    let mut next = AppSettings::default();
+    next.locale = "zh-CN".into();
+    next.page_size = 25;
+    save_settings(&dir, &next).unwrap();
+    let loaded = load_settings(&dir);
+    assert_eq!(loaded.locale, "zh-CN");
+    assert_eq!(loaded.page_size, 25);
+    let leftovers: Vec<_> = fs::read_dir(&dir)
+      .unwrap()
+      .filter_map(|entry| entry.ok())
+      .map(|entry| entry.file_name().to_string_lossy().into_owned())
+      .filter(|name| name.ends_with(".tmp"))
+      .collect();
+    assert!(leftovers.is_empty(), "temporary files should be renamed away: {leftovers:?}");
+    assert!(path.exists());
+    let _ = fs::remove_dir_all(&dir);
+  }
+
+  #[test]
+  fn atomic_write_keeps_original_when_replace_fails() {
+    let dir = std::env::temp_dir().join(format!("duckling-gpui-atomic-fail-{}", new_id()));
+    fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("connections.json");
+    fs::write(&path, "{\"connections\":[]}").unwrap();
+    let missing = dir.join("missing.tmp");
+    let err = replace_file(&missing, &path).unwrap_err();
+    assert!(!err.is_empty());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "{\"connections\":[]}");
+    let _ = fs::remove_dir_all(&dir);
+  }
+
+  #[test]
+  fn query_history_records_pending_then_completion() {
+    let mut runs = Vec::new();
+    push_pending_run(
+      &mut runs,
+      QueryRun {
+        id: "r1".into(),
+        sql: "select 1".into(),
+        connection_id: Some("c1".into()),
+        at: 1,
+        elapsed_ms: None,
+        ok: false,
+      },
+    );
+    assert_eq!(runs.len(), 1);
+    assert!(!runs[0].ok);
+    assert!(complete_query_run(&mut runs, "r1", true, Some(12)));
+    assert!(runs[0].ok);
+    assert_eq!(runs[0].elapsed_ms, Some(12));
+    assert!(complete_query_run(&mut runs, "r1", false, Some(40)));
+    assert_eq!(runs.len(), 1);
+    assert!(!runs[0].ok);
+    assert!(!complete_query_run(&mut runs, "missing", true, Some(1)));
+  }
+
+  #[test]
   fn download_url_allows_only_https_github_hosts() {
     assert!(crate::update::allowed_download_url("https://github.com/l1xnan/duckling/releases/download/v0.61.0/app.exe").is_ok());
     assert!(crate::update::allowed_download_url("https://objects.githubusercontent.com/github-production-release-asset/app.exe").is_ok());
@@ -1064,6 +1215,12 @@ mod tests {
     assert!(!crate::update::is_newer("0.1.0", "0.2.0"));
     assert!(crate::update::versions_match("v0.1.0", "0.1.0"));
     assert!(!crate::update::versions_match("0.61.0", "0.1.0"));
+    let package: serde_json::Value =
+      serde_json::from_str(include_str!("../../../package.json")).unwrap();
+    assert_eq!(
+      crate::update::current_version(),
+      package["version"].as_str().unwrap()
+    );
     let tauri_assets = vec![
       ("Duckling_0.61.0_x64_en-US.msi".into(), "msi".into()),
       ("Duckling_0.61.0_x64-setup.exe".into(), "exe".into()),
@@ -1071,11 +1228,63 @@ mod tests {
     assert!(crate::update::pick_gpui_asset(&tauri_assets).is_none());
     let gpui_assets = vec![
       ("Duckling_0.61.0_x64-setup.exe".into(), "tauri".into()),
-      ("duckling-gpui_0.2.0_x64-setup.exe".into(), "gpui".into()),
+      ("duckling-gpui_0.61.0_x64-setup.exe".into(), "win".into()),
+      ("duckling-gpui_0.61.0_aarch64.dmg".into(), "mac".into()),
+      ("duckling-gpui_0.61.0_amd64.AppImage".into(), "linux".into()),
     ];
     assert_eq!(
-      crate::update::pick_gpui_asset(&gpui_assets).map(|item| item.0),
-      Some("duckling-gpui_0.2.0_x64-setup.exe".into())
+      crate::update::pick_gpui_asset_for(
+        &gpui_assets,
+        crate::update::UpdateOs::Windows,
+        crate::update::UpdateArch::X64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_x64-setup.exe".into())
+    );
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &gpui_assets,
+        crate::update::UpdateOs::Macos,
+        crate::update::UpdateArch::Aarch64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_aarch64.dmg".into())
+    );
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &gpui_assets,
+        crate::update::UpdateOs::Linux,
+        crate::update::UpdateArch::X64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_amd64.AppImage".into())
+    );
+    assert!(
+      crate::update::pick_gpui_asset_for(
+        &gpui_assets,
+        crate::update::UpdateOs::Linux,
+        crate::update::UpdateArch::Aarch64
+      )
+      .is_none()
+    );
+  }
+
+  #[test]
+  fn sha256_digest_and_checksum_file_parsing() {
+    let digest = crate::update::parse_sha256_digest(
+      "sha256:2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+    )
+    .unwrap();
+    assert_eq!(digest.len(), 64);
+    assert!(crate::update::verify_sha256(b"foo", &digest).is_ok());
+    assert!(crate::update::verify_sha256(b"bar", &digest).is_err());
+    let sums = "\
+2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae  duckling-gpui_0.61.0_amd64.AppImage
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  other.bin
+";
+    assert_eq!(
+      crate::update::checksum_from_sums(sums, "duckling-gpui_0.61.0_amd64.AppImage").as_deref(),
+      Some("2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae")
     );
   }
 }
