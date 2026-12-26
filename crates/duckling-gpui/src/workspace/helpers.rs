@@ -452,6 +452,18 @@ pub(in crate::workspace) fn collect_sql_paths(folder: &str) -> Vec<String> {
   out
 }
 
+pub(in crate::workspace) fn apply_reveal_expansion(items: &mut [TreeItem], reveal_ids: &std::collections::HashSet<String>) {
+  if reveal_ids.is_empty() {
+    return;
+  }
+  for item in items {
+    if reveal_ids.contains(item.id.as_ref()) {
+      *item = item.clone().expanded(true);
+    }
+    apply_reveal_expansion(&mut item.children, reveal_ids);
+  }
+}
+
 pub(in crate::workspace) fn tree_from_node(node: &connector::utils::TreeNode, conn_id: String, expanded: bool) -> Vec<TreeItem> {
   fn convert(node: &connector::utils::TreeNode, conn_id: &str, expanded: bool) -> TreeItem {
     let id = if node.node_type == "table" || node.node_type == "view" || node.node_type == "file" {

@@ -34,11 +34,13 @@ use crate::runtime::Runtime;
 mod connections;
 mod helpers;
 mod menus;
+mod metadata_panel;
 mod result_panel;
 mod sidebar;
 mod sql_panel;
 mod welcome;
 
+pub use metadata_panel::MetadataPanel;
 pub use result_panel::ResultPanel;
 pub use sql_panel::SqlPanel;
 pub(crate) use menus::{bind_keys, install_menus, open_hotkeys_dialog};
@@ -232,6 +234,25 @@ enum SidebarPanel {
   Tabs,
 }
 
+#[derive(Clone, Copy)]
+pub(in crate::workspace) enum TreeHotkey {
+  Rename,
+  Properties,
+  Editor,
+  Refresh,
+  Delete,
+}
+
+fn connection_id_from_explorer_id(id: &str) -> Option<String> {
+  if let Some(conn_id) = id.strip_prefix("conn:") {
+    return Some(conn_id.to_string());
+  }
+  if let Some(rest) = id.strip_prefix("table:").or_else(|| id.strip_prefix("node:")) {
+    return rest.split_once(':').map(|(conn_id, _)| conn_id.to_string());
+  }
+  None
+}
+
 #[derive(Clone)]
 enum CommandTarget {
   NewSql,
@@ -262,12 +283,15 @@ pub struct Workspace {
   schema: Arc<Mutex<SchemaCache>>,
   schema_tree: Option<connector::utils::TreeNode>,
   schema_trees: HashMap<String, connector::utils::TreeNode>,
+  schema_cache: crate::schema_cache::SchemaCacheFile,
   explorer_tree: Entity<TreeState>,
   sql_tree: Entity<TreeState>,
   explorer_query: Entity<InputState>,
+  explorer_focus: FocusHandle,
   sidebar_panel: SidebarPanel,
   sidebar_visible: bool,
   explorer_expanded: bool,
+  reveal_ids: HashSet<String>,
   dock_area: Entity<DockArea>,
   _dock_skin: Rc<DockSkin>,
   app_menu_bar: Entity<AppMenuBar>,
@@ -304,6 +328,11 @@ impl Workspace {
     let explorer_tree = cx.new(|cx| TreeState::new(cx));
     let sql_tree = cx.new(|cx| TreeState::new(cx));
     let explorer_query = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.search")));
+    let explorer_focus = cx.focus_handle().tab_stop(true);
+    let schema_cache = crate::schema_cache::load_schema_cache(&runtime.engine.data_dir);
+    let schema_trees = crate::schema_cache::trees_for_connections(&schema_cache, &connections);
+    let active_id = connections.first().map(|conn| conn.id.clone());
+    let schema_tree = active_id.as_ref().and_then(|id| schema_trees.get(id).cloned());
     let (dock_area, dock_skin) = DockSkin::dock_area("main-dock", Some(1), window, cx);
     dock_skin.set_close_button_visible(true, cx);
     let app_menu_bar = AppMenuBar::new(cx);
@@ -318,16 +347,19 @@ impl Workspace {
       ssh_profiles,
       editor_views,
       persist_base,
-      active_id: None,
+      active_id,
       schema: Arc::new(Mutex::new(SchemaCache::default())),
-      schema_tree: None,
-      schema_trees: HashMap::new(),
+      schema_tree,
+      schema_trees,
+      schema_cache,
       explorer_tree,
       sql_tree,
       explorer_query,
+      explorer_focus,
       sidebar_panel: SidebarPanel::Explorer,
       sidebar_visible: true,
       explorer_expanded: true,
+      reveal_ids: HashSet::new(),
       dock_area,
       _dock_skin: dock_skin,
       app_menu_bar,
@@ -360,6 +392,7 @@ impl Workspace {
     if connections_changed {
       this.persist_all();
     }
+    crate::schema_cache::retain_connections(&mut this.schema_cache, &this.connections);
     this.register_saved_connections(cx);
     this.rebuild_explorer(cx);
     this.rebuild_sql_tree(cx);
@@ -396,7 +429,11 @@ impl Workspace {
   }
 
   pub(crate) fn set_active_connection(&mut self, id: String, cx: &mut Context<Self>) {
-    self.active_id = Some(id);
+    self.active_id = Some(id.clone());
+    if let Some(tree) = self.schema_trees.get(&id).cloned() {
+      self.schema_tree = Some(tree);
+      self.rebuild_explorer(cx);
+    }
     self.refresh_schema(cx);
     self.schedule_schema_refresh(cx);
     cx.notify();
@@ -495,7 +532,10 @@ impl Workspace {
         if this.active_id.is_none() {
           this.active_id = this.connections.first().map(|c| c.id.clone());
         }
-        if this.active_id.is_some() {
+        if let Some(id) = this.active_id.clone() {
+          if this.schema_tree.is_none() {
+            this.schema_tree = this.schema_trees.get(&id).cloned();
+          }
           this.refresh_schema(cx);
         }
         cx.notify();
@@ -510,23 +550,29 @@ impl Workspace {
     let mut items = Vec::new();
     for conn in &self.connections {
       let mut children = Vec::new();
-      if self.active_id.as_deref() == Some(conn.id.as_str()) {
-        if let Some(tree) = &self.schema_tree {
-          let payload = conn.payload();
-          let fallback = payload
-            .path
-            .as_deref()
-            .and_then(|path| std::path::Path::new(path).file_stem())
-            .and_then(|stem| stem.to_str())
-            .unwrap_or("")
-            .to_string();
-          let visible = conn.visible_databases();
-          let filtered = crate::persist::filter_visible_databases(tree, visible.as_deref(), &fallback);
-          children = tree_from_node(&filtered, conn.id.clone(), expanded);
-          if !query.is_empty() {
-            children.retain(|item| item_matches(item, &query));
-          }
-        } else if let Ok(cache) = self.schema.lock() {
+      let tree = if self.active_id.as_deref() == Some(conn.id.as_str()) {
+        self.schema_tree.as_ref().or_else(|| self.schema_trees.get(&conn.id))
+      } else {
+        self.schema_trees.get(&conn.id)
+      };
+      if let Some(tree) = tree {
+        let payload = conn.payload();
+        let fallback = payload
+          .path
+          .as_deref()
+          .and_then(|path| std::path::Path::new(path).file_stem())
+          .and_then(|stem| stem.to_str())
+          .unwrap_or("")
+          .to_string();
+        let visible = conn.visible_databases();
+        let filtered = crate::persist::filter_visible_databases(tree, visible.as_deref(), &fallback);
+        children = tree_from_node(&filtered, conn.id.clone(), expanded || self.reveal_ids.contains(&format!("conn:{}", conn.id)));
+        apply_reveal_expansion(&mut children, &self.reveal_ids);
+        if !query.is_empty() {
+          children.retain(|item| item_matches(item, &query));
+        }
+      } else if self.active_id.as_deref() == Some(conn.id.as_str()) {
+        if let Ok(cache) = self.schema.lock() {
           for (table, _) in &cache.tables {
             if table.contains('.') {
               continue;
@@ -546,7 +592,7 @@ impl Workspace {
       {
         items.push(
           TreeItem::new(format!("conn:{}", conn.id), connection_label(conn))
-            .expanded(expanded)
+            .expanded(expanded || self.reveal_ids.contains(&format!("conn:{}", conn.id)))
             .children(children),
         );
       }
@@ -717,7 +763,11 @@ impl Workspace {
         match tree {
           Ok(node) => {
             if let Some(id) = this.active_id.clone() {
-              this.schema_trees.insert(id, node.clone());
+              this.schema_trees.insert(id.clone(), node.clone());
+              if let Some(conn) = this.connections.iter().find(|conn| conn.id == id) {
+                crate::schema_cache::upsert_tree(&mut this.schema_cache, conn, &node);
+                let _ = crate::schema_cache::save_schema_cache(&this.data_dir(), &this.schema_cache);
+              }
             }
             this.schema_tree = Some(node);
           }
@@ -740,6 +790,251 @@ impl Workspace {
       });
     })
     .detach();
+  }
+
+  pub(in crate::workspace) fn payload_for(&self, conn_id: &str) -> Option<DialectPayload> {
+    self.connections.iter().find(|conn| conn.id == conn_id).map(|conn| conn.payload())
+  }
+
+  pub(in crate::workspace) fn open_metadata(
+    &mut self,
+    kind: metadata_panel::MetadataKind,
+    title: String,
+    target: String,
+    find_value: String,
+    conn_id: &str,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) {
+    self.activate_explorer_connection(conn_id, cx);
+    let Some(payload) = self.payload_for(conn_id) else {
+      return;
+    };
+    let panel = cx.new(|cx| {
+      MetadataPanel::new(
+        kind,
+        title,
+        target,
+        find_value,
+        payload,
+        self.runtime.clone(),
+        window,
+        cx,
+      )
+    });
+    self.add_center_panel(panel, window, cx);
+  }
+
+  pub(in crate::workspace) fn open_folder_search(
+    &mut self,
+    conn_id: String,
+    path: String,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) {
+    if !crate::capabilities::can_find(&self.explorer_dialect(&conn_id)) {
+      return;
+    }
+    let value = cx.new(|cx| InputState::new(window, cx).placeholder(rust_i18n::t!("app.search")));
+    let view = cx.entity().downgrade();
+    window.open_dialog(cx, move |dialog, _, _| {
+      let value = value.clone();
+      let view = view.clone();
+      let conn_id = conn_id.clone();
+      let path = path.clone();
+      dialog
+        .title(format!("{}: {path}", rust_i18n::t!("app.search")))
+        .w(px(420.))
+        .child(Input::new(&value))
+        .footer(
+          gpui_kit::component::dialog::DialogFooter::new()
+            .child(
+              Button::new("folder-search-cancel")
+                .label(rust_i18n::t!("app.cancel").to_string())
+                .on_click(|_, window, cx| window.close_dialog(cx)),
+            )
+            .child(
+              Button::new("folder-search-ok")
+                .primary()
+                .label(rust_i18n::t!("app.search").to_string())
+                .on_click({
+                  let value = value.clone();
+                  let view = view.clone();
+                  let conn_id = conn_id.clone();
+                  let path = path.clone();
+                  move |_, window, cx| {
+                    let query = value.read(cx).value().to_string();
+                    if let Some(ws) = view.upgrade() {
+                      ws.update(cx, |this, cx| {
+                        this.open_metadata(
+                          metadata_panel::MetadataKind::Find,
+                          format!("{}: {query}", rust_i18n::t!("app.search")),
+                          path.clone(),
+                          query,
+                          &conn_id,
+                          window,
+                          cx,
+                        );
+                      });
+                    }
+                    window.close_dialog(cx);
+                  }
+                }),
+            ),
+        )
+    });
+  }
+
+  pub(in crate::workspace) fn count_table_rows(
+    &mut self,
+    conn_id: &str,
+    table: &str,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) {
+    self.activate_explorer_connection(conn_id, cx);
+    let Some(payload) = self.payload_for(conn_id) else {
+      return;
+    };
+    let table_expr = self.browse_table_expr(conn_id, table);
+    let runtime = self.runtime.clone();
+    cx.spawn_in(window, async move |this, cx| {
+      let result = cx
+        .background_spawn(async move { runtime.block_on(runtime.engine.table_row_count(&table_expr, "", payload)) })
+        .await;
+      _ = this.update_in(cx, |this, window, cx| {
+        match result {
+          Ok(count) => {
+            this.status = format!("{}: {count}", rust_i18n::t!("app.row_count")).into();
+            window.push_notification(
+              (
+                gpui_kit::component::notification::NotificationType::Info,
+                SharedString::from(format!("{}: {count}", rust_i18n::t!("app.row_count"))),
+              ),
+              cx,
+            );
+          }
+          Err(err) => this.notify_err(window, cx, err),
+        }
+        cx.notify();
+      });
+    })
+    .detach();
+  }
+
+  pub(in crate::workspace) fn open_path_in_file_manager(&mut self, path: &str, window: &mut Window, cx: &mut Context<Self>) {
+    if let Err(err) = crate::folder_ops::open_in_file_manager(path) {
+      self.notify_err(window, cx, err);
+    }
+  }
+
+  pub(in crate::workspace) fn reveal_current_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    let Some((conn_id, table)) = self.active_table_target(cx) else {
+      self.status = rust_i18n::t!("app.reveal_unavailable").to_string().into();
+      cx.notify();
+      return;
+    };
+    let trees: Vec<(String, connector::utils::TreeNode)> = self
+      .schema_trees
+      .iter()
+      .map(|(id, tree)| (id.clone(), tree.clone()))
+      .collect();
+    let target = crate::reveal::resolve_table_reveal(&conn_id, &table, &trees)
+      .or_else(|| crate::reveal::resolve_file_reveal(&table, &trees));
+    let Some(target) = target else {
+      self.status = rust_i18n::t!("app.reveal_failed").to_string().into();
+      cx.notify();
+      return;
+    };
+    self.sidebar_visible = true;
+    self.sidebar_panel = SidebarPanel::Explorer;
+    self.activate_explorer_connection(&target.conn_id, cx);
+    self.reveal_ids.clear();
+    self.reveal_ids.insert(format!("conn:{}", target.conn_id));
+    if let Some(tree) = self.schema_trees.get(&target.conn_id) {
+      for id in crate::reveal::ancestor_node_ids(&target.conn_id, tree, &target.node_id) {
+        self.reveal_ids.insert(id);
+      }
+    }
+    self.explorer_query.update(cx, |state, cx| state.set_value("", window, cx));
+    self.rebuild_explorer(cx);
+    let node_id = SharedString::from(target.node_id.clone());
+    self.explorer_tree.update(cx, |state, cx| {
+      state.reveal_item(&node_id, gpui_kit::ScrollStrategy::Center, cx);
+      if let Some(ix) = state.index_of(&node_id) {
+        state.set_selected_index(Some(ix), cx);
+      }
+    });
+    self.reveal_ids.clear();
+    cx.notify();
+  }
+
+  fn active_table_target(&self, cx: &App) -> Option<(String, String)> {
+    let area = self.dock_area.read(cx);
+    let tree = area.layout(DockPlacement::Center)?;
+    let mut found = None;
+    tree.root().walk(&mut |node| {
+      if found.is_some() {
+        return;
+      }
+      if let gpui_kit::component::dock::PaneRef::Tabs { panels, active_ix } = node.kind() {
+        if let Some(id) = panels.get(active_ix).copied() {
+          if let Some(panel) = area.panel(id) {
+            let dump = panel.dump(cx);
+            if panel.panel_name(cx) == "ResultPanel" {
+              if let (Some(table), Some(payload)) = (info_string(&dump.info, "table"), payload_from_info(&dump.info)) {
+                if let Some(conn_id) = payload.connection_id {
+                  found = Some((conn_id, table));
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+    found
+  }
+
+  pub(in crate::workspace) fn handle_tree_hotkey(
+    &mut self,
+    action: TreeHotkey,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) {
+    if self.sidebar_panel != SidebarPanel::Explorer {
+      return;
+    }
+    let selected = self
+      .explorer_tree
+      .read(cx)
+      .selected_entry()
+      .map(|entry| entry.item().id.to_string());
+    match action {
+      TreeHotkey::Rename => {
+        if selected.as_deref().is_some_and(|id| id.starts_with("conn:")) {
+          self.rename_selected_connection(window, cx);
+        }
+      }
+      TreeHotkey::Properties => self.edit_selected_connection(window, cx),
+      TreeHotkey::Editor => {
+        if let Some(id) = selected.as_deref().and_then(connection_id_from_explorer_id).or_else(|| self.active_id.clone()) {
+          self.activate_explorer_connection(&id, cx);
+          self.open_sql("SELECT 1;".into(), window, cx);
+        }
+      }
+      TreeHotkey::Refresh => self.refresh_schema(cx),
+      TreeHotkey::Delete => {
+        if let Some(id) = selected {
+          if id.starts_with("conn:") {
+            self.confirm_delete_connection(window, cx);
+          } else if let Some(rest) = id.strip_prefix("table:") {
+            if let Some((conn_id, table)) = rest.split_once(':') {
+              self.confirm_drop_table(conn_id.to_string(), table.to_string(), window, cx);
+            }
+          }
+        }
+      }
+    }
   }
 
   pub(in crate::workspace) fn open_table(&mut self, table: String, window: &mut Window, cx: &mut Context<Self>) {
@@ -1258,12 +1553,12 @@ impl Workspace {
 
   fn on_tree_activate(&mut self, id: &str, window: &mut Window, cx: &mut Context<Self>) {
     if let Some(conn_id) = id.strip_prefix("conn:") {
-      self.active_id = Some(conn_id.to_string());
-      self.refresh_schema(cx);
+      self.set_active_connection(conn_id.to_string(), cx);
       return;
     }
     if let Some(rest) = id.strip_prefix("table:") {
-      if let Some((_, table)) = rest.split_once(':') {
+      if let Some((conn_id, table)) = rest.split_once(':') {
+        self.activate_explorer_connection(conn_id, cx);
         self.open_table(table.to_string(), window, cx);
       }
       return;
@@ -1511,6 +1806,9 @@ impl Render for Workspace {
       .on_action(cx.listener(|this, _: &RefreshExplorer, _, cx| {
         this.refresh_schema(cx);
       }))
+      .on_action(cx.listener(|this, _: &RevealCurrentTab, window, cx| {
+        this.reveal_current_tab(window, cx);
+      }))
       .on_action(cx.listener(|this, _: &EditConnection, window, cx| {
         this.edit_selected_connection(window, cx);
       }))
@@ -1718,6 +2016,17 @@ pub fn open_workspace_window(cx: &mut App, runtime: Runtime, args: Vec<String>) 
     register_panel(cx, "WelcomePanel", |_, _, cx| {
       panel_handle(cx.new(|cx| WelcomePanel {
         focus: cx.focus_handle(),
+      }))
+    });
+    register_panel(cx, "MetadataPanel", |ctx, window, cx| {
+      let runtime = app_runtime(cx);
+      let title = info_string(ctx.info(), "title").unwrap_or_else(|| rust_i18n::t!("app.show_schema").to_string());
+      let kind = metadata_panel::MetadataKind::parse(&info_string(ctx.info(), "kind").unwrap_or_default());
+      let target = info_string(ctx.info(), "target").unwrap_or_default();
+      let find_value = info_string(ctx.info(), "find_value").unwrap_or_default();
+      let payload = payload_from_info(ctx.info()).unwrap_or_default();
+      panel_handle(cx.new(|cx| {
+        MetadataPanel::new(kind, title, target, find_value, payload, runtime, window, cx)
       }))
     });
     register_panel(cx, "ResultPanel", |ctx, window, cx| {

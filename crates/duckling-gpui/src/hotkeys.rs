@@ -78,6 +78,48 @@ pub const HOTKEYS: &[HotkeyDef] = &[
     context: None,
     make_action: || Box::new(CloseTab),
   },
+  HotkeyDef {
+    id: "reveal_tab",
+    label_key: "app.reveal_current_tab",
+    default_keys: &["ctrl-shift-e", "cmd-shift-e"],
+    context: None,
+    make_action: || Box::new(RevealCurrentTab),
+  },
+  HotkeyDef {
+    id: "tree_rename",
+    label_key: "app.rename",
+    default_keys: &["f2"],
+    context: Some("ExplorerTree"),
+    make_action: || Box::new(TreeRename),
+  },
+  HotkeyDef {
+    id: "tree_properties",
+    label_key: "app.properties",
+    default_keys: &["f3"],
+    context: Some("ExplorerTree"),
+    make_action: || Box::new(TreeProperties),
+  },
+  HotkeyDef {
+    id: "tree_editor",
+    label_key: "app.new_sql",
+    default_keys: &["f4"],
+    context: Some("ExplorerTree"),
+    make_action: || Box::new(TreeEditor),
+  },
+  HotkeyDef {
+    id: "tree_refresh",
+    label_key: "app.refresh",
+    default_keys: &["f5"],
+    context: Some("ExplorerTree"),
+    make_action: || Box::new(TreeRefresh),
+  },
+  HotkeyDef {
+    id: "tree_delete",
+    label_key: "app.delete",
+    default_keys: &["delete"],
+    context: Some("ExplorerTree"),
+    make_action: || Box::new(TreeDelete),
+  },
 ];
 
 #[derive(Clone)]

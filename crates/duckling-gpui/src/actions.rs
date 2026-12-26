@@ -54,5 +54,11 @@ actions!(
     CloseTab,
     FilterByValue,
     CopyWhere,
+    RevealCurrentTab,
+    TreeRename,
+    TreeProperties,
+    TreeEditor,
+    TreeRefresh,
+    TreeDelete,
   ]
 );
