@@ -849,3 +849,45 @@ app:
   open_data_dir:
     en: Open data directory
     zh-CN: 打开数据目录
+  cross:
+    en: Cross
+    zh-CN: 交叉
+  float_precision:
+    en: Float precision
+    zh-CN: 浮点精度
+  float_precision_hint:
+    en: Decimal places used when float precision display is on.
+    zh-CN: 开启浮点精度显示时使用的小数位数。
+  default_beautify:
+    en: Enable float precision display by default
+    zh-CN: 默认启用浮点精度显示
+  default_beautify_hint:
+    en: Format float columns using Float precision in new results. You can still toggle this per view from the toolbar.
+    zh-CN: 在新结果中按浮点精度格式化浮点列。仍可在工具栏中按视图开关。
+  toggle_beautify:
+    en: Toggle float precision
+    zh-CN: 切换浮点精度
+  pin_left:
+    en: Pin to left
+    zh-CN: 固定到左侧
+  pin_right:
+    en: Pin to right
+    zh-CN: 固定到右侧
+  unpin_column:
+    en: Unpin column
+    zh-CN: 取消固定列
+  clear_pinned:
+    en: Clear pinned
+    zh-CN: 取消固定
+  copy_record_json:
+    en: Copy JSON
+    zh-CN: 复制 JSON
+  non_null:
+    en: Non-null
+    zh-CN: 非空
+  sum:
+    en: Sum
+    zh-CN: 求和
+  avg:
+    en: Avg
+    zh-CN: 平均

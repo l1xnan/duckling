@@ -482,6 +482,48 @@ fn editor_page(view: &SettingsView) -> SettingPage {
         .title(rust_i18n::t!("app.query").to_string())
         .item(
           SettingItem::new(
+            rust_i18n::t!("app.float_precision").to_string(),
+            SettingField::number_input(
+              NumberFieldOptions {
+                min: 0.0,
+                max: 12.0,
+                ..Default::default()
+              },
+              |cx: &App| current_settings(cx).precision as f64,
+              |val: f64, cx: &mut App| {
+                with_workspace(cx, |this, cx| {
+                  this.settings.precision = crate::grid_layout::clamp_precision(val.round() as u8);
+                  this.persist_all();
+                  cx.refresh_windows();
+                  cx.notify();
+                });
+              },
+            ),
+          )
+          .description(rust_i18n::t!("app.float_precision_hint").to_string()),
+        )
+        .item(
+          SettingItem::new(
+            rust_i18n::t!("app.default_beautify").to_string(),
+            SettingField::switch(
+              |cx: &App| {
+                current_workspace(cx)
+                  .map(|ws| ws.read(cx).settings.default_beautify)
+                  .unwrap_or(true)
+              },
+              |val: bool, cx: &mut App| {
+                with_workspace(cx, |this, cx| {
+                  this.settings.default_beautify = val;
+                  this.persist_all();
+                  cx.notify();
+                });
+              },
+            ),
+          )
+          .description(rust_i18n::t!("app.default_beautify_hint").to_string()),
+        )
+        .item(
+          SettingItem::new(
             rust_i18n::t!("app.page_size").to_string(),
             SettingField::dropdown(
               vec![
