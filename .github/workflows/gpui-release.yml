@@ -137,12 +137,9 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_KEYCHAIN_PROFILE: ${{ secrets.APPLE_KEYCHAIN_PROFILE }}
         run: |
-          HOST_TARGET="$(rustc -vV | awk '/^host:/{print $2}')"
-          if [[ "${{ matrix.target }}" == "$HOST_TARGET" ]]; then
-            BINARIES_DIR="$PWD/target-gpui/release"
-          else
-            BINARIES_DIR="$PWD/target-gpui/${{ matrix.target }}/release"
-          fi
+          # cargo build --target always writes to target-gpui/<triple>/release,
+          # including when the triple matches the host.
+          BINARIES_DIR="$PWD/target-gpui/${{ matrix.target }}/release"
           export PACKAGER_BINARIES_DIR="$BINARIES_DIR"
           crates/duckling-gpui/packaging/stage-runtime.sh
           export LD_LIBRARY_PATH="$BINARIES_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"

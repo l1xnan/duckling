@@ -1,5 +1,7 @@
 # cargo-packager 0.11.8
 # Version is kept in sync with the repository package.json (CI rewrites it before packaging).
+# cargo-packager 0.11.8 ignores --binaries-dir, so binariesDir must point at the built binary.
+# packaging/stage-runtime.sh rewrites binariesDir to the staged binary directory.
 
 name = "duckling-gpui"
 productName = "Duckling GPUI"

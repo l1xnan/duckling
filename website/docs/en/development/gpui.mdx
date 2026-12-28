@@ -86,7 +86,7 @@ cargo packager --release -p duckling-gpui --out-dir dist-gpui
 crates/duckling-gpui/packaging/checksums.sh dist-gpui
 ```
 
-`stage-runtime.sh` copies `libduckdb` next to the built binary so the packaged app can launch.
+`stage-runtime.sh` copies `libduckdb` next to the built binary so the packaged app can launch. A host build without `--target` writes `duckling-gpui` to `target-gpui/release`. `cargo build --target <triple>` writes it to `target-gpui/<triple>/release` instead. cargo-packager 0.11.8 ignores `--binaries-dir` and reads `binariesDir` from `Packager.toml`; `stage-runtime.sh` rewrites that field to the directory in `PACKAGER_BINARIES_DIR` (default `target-gpui/release`).
 
 ### macOS
 
@@ -131,7 +131,7 @@ In-app updates look for those exact asset names and verify `SHA256SUMS.txt` or a
 
 ## CI installers and releases
 
-The **GPUI Release** workflow (`.github/workflows/gpui-release.yml`) builds macOS arm64, macOS x64, Windows x64, and Linux x64 installers with cargo-packager 0.11.8. It is separate from the Tauri **Release** workflow.
+The **GPUI Release** workflow (`.github/workflows/gpui-release.yml`) builds macOS arm64, macOS x64, Windows x64, and Linux x64 installers with cargo-packager 0.11.8. Each job passes `--target`, so it stages and packages from `target-gpui/<triple>/release`. It is separate from the Tauri **Release** workflow.
 
 To build installers from `feat/gpui` without pushing a tag:
 
