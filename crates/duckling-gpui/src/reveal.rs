@@ -43,6 +43,18 @@ fn is_file_node_type(node_type: &str) -> bool {
   )
 }
 
+pub fn data_file_icon_kind(path: &str) -> Option<&'static str> {
+  let ext = std::path::Path::new(path)
+    .extension()
+    .and_then(|ext| ext.to_str())?
+    .to_ascii_lowercase();
+  match ext.as_str() {
+    "csv" | "tsv" | "json" | "jsonl" | "ndjson" => Some("text"),
+    "parquet" | "xlsx" | "duckdb" | "db" | "sqlite" => Some("file"),
+    _ => None,
+  }
+}
+
 pub fn collect_reveal_nodes(conn_id: &str, tree: &TreeNode) -> Vec<RevealNode> {
   let mut out = Vec::new();
   walk(conn_id, tree, true, &mut out);
@@ -249,6 +261,20 @@ mod tests {
     let ancestors = ancestor_node_ids("c1", &trees[0].1, "table:c1:app.orders");
     assert!(ancestors.contains(&"node:c1:app".to_string()));
     assert!(ancestors.contains(&"conn:c1".to_string()));
+  }
+
+  #[test]
+  fn folder_files_use_table_ids_and_file_icons() {
+    let csv = node("a.csv", "/data/sales/a.csv", "csv", None);
+    let parquet = node("b.parquet", "/data/sales/b.parquet", "parquet", None);
+    let dir = node("q1", "/data/sales/q1", "path", Some(vec![]));
+    assert_eq!(explorer_node_id("folder1", &csv), "table:folder1:/data/sales/a.csv");
+    assert_eq!(explorer_node_id("folder1", &parquet), "table:folder1:/data/sales/b.parquet");
+    assert_eq!(explorer_node_id("folder1", &dir), "node:folder1:/data/sales/q1");
+    assert_eq!(data_file_icon_kind("/data/sales/a.csv"), Some("text"));
+    assert_eq!(data_file_icon_kind("/data/sales/b.parquet"), Some("file"));
+    assert_eq!(data_file_icon_kind("/data/sales/c.json"), Some("text"));
+    assert_eq!(data_file_icon_kind("orders"), None);
   }
 
   #[test]

@@ -762,17 +762,27 @@ pub(in crate::workspace) fn render_sidebar_body(
               continue;
             }
             let view = view.clone();
-            rows.push(sidebar_row(
-              format!("tab:{id:?}"),
-              tab_icon(panel.panel_name(cx)),
-              label,
-              cx,
-              move |_, window, cx| {
-                view.update(cx, |this, cx| {
-                  this.dock_area.update(cx, |area, cx| area.select_panel(id, window, cx));
-                });
-              },
-            ));
+            let menu_view = view.downgrade();
+            rows.push(
+              div()
+                .id(SharedString::from(format!("tab-row-{id:?}")))
+                .w_full()
+                .context_menu(move |menu, _, cx| {
+                  super::tab_menu::tab_context_menu(menu, id, menu_view.clone(), cx)
+                })
+                .child(sidebar_row(
+                  format!("tab:{id:?}"),
+                  tab_icon(panel.panel_name(cx)),
+                  label,
+                  cx,
+                  move |_, window, cx| {
+                    view.update(cx, |this, cx| {
+                      this.dock_area.update(cx, |area, cx| area.select_panel(id, window, cx));
+                    });
+                  },
+                ))
+                .into_any_element(),
+            );
           }
         }
         let empty = rows.is_empty();

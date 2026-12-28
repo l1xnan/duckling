@@ -239,12 +239,29 @@ pub(in crate::workspace) fn explorer_icon(id: &str, folder: bool) -> IconName {
     IconName::RotateCw
   } else if id.starts_with("scratch:") || id.starts_with("sql:") || id.starts_with("section:scratch") {
     IconName::FileText
-  } else if folder || id.starts_with("folder:") || id.starts_with("node:") {
+  } else if folder || id.starts_with("folder:") {
+    IconName::Folder
+  } else if let Some(icon) = explorer_path(id).and_then(data_file_icon) {
+    icon
+  } else if id.starts_with("node:") {
     IconName::Folder
   } else if id.starts_with("table:") {
     IconName::Inbox
   } else {
     IconName::File
+  }
+}
+
+fn explorer_path(id: &str) -> Option<&str> {
+  id.strip_prefix("table:")
+    .or_else(|| id.strip_prefix("node:"))
+    .and_then(|rest| rest.split_once(':').map(|(_, path)| path))
+}
+
+fn data_file_icon(path: &str) -> Option<IconName> {
+  match crate::reveal::data_file_icon_kind(path)? {
+    "text" => Some(IconName::FileText),
+    _ => Some(IconName::File),
   }
 }
 
@@ -466,11 +483,7 @@ pub(in crate::workspace) fn apply_reveal_expansion(items: &mut [TreeItem], revea
 
 pub(in crate::workspace) fn tree_from_node(node: &connector::utils::TreeNode, conn_id: String, expanded: bool) -> Vec<TreeItem> {
   fn convert(node: &connector::utils::TreeNode, conn_id: &str, expanded: bool) -> TreeItem {
-    let id = if node.node_type == "table" || node.node_type == "view" || node.node_type == "file" {
-      format!("table:{conn_id}:{}", node.path)
-    } else {
-      format!("node:{conn_id}:{}", node.path)
-    };
+    let id = crate::reveal::explorer_node_id(conn_id, node);
     let mut item = TreeItem::new(id, node.name.clone());
     if let Some(children) = &node.children {
       item = item

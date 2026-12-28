@@ -34,6 +34,7 @@ use crate::runtime::Runtime;
 mod connections;
 mod helpers;
 mod menus;
+mod tab_menu;
 mod metadata_panel;
 mod result_panel;
 mod sidebar;
@@ -390,8 +391,17 @@ impl Workspace {
     let schema_trees = crate::schema_cache::trees_for_connections(&schema_cache, &connections);
     let active_id = connections.first().map(|conn| conn.id.clone());
     let schema_tree = active_id.as_ref().and_then(|id| schema_trees.get(id).cloned());
-    let (dock_area, dock_skin) = DockSkin::dock_area("main-dock", Some(1), window, cx);
+    let workspace_view = cx.entity().downgrade();
+    let mut dock_skin_slot = None;
+    let dock_area = cx.new(|dock_cx| {
+      let skin = DockSkin::new(dock_cx);
+      dock_skin_slot = Some(skin.clone());
+      let renderer = tab_menu::TabMenuSkin::new(skin, workspace_view);
+      DockArea::new("main-dock", Some(1), window, dock_cx).with_renderer(renderer)
+    });
+    let dock_skin = dock_skin_slot.expect("dock skin");
     dock_skin.set_close_button_visible(true, cx);
+    dock_skin.set_panel_style(gpui_kit::component::dock::PanelStyle::TabBar, cx);
     let app_menu_bar = AppMenuBar::new(cx);
     let command_state = cx.new(|cx| CommandState::new(window, cx));
     let focus = cx.focus_handle().tab_stop(true);
@@ -1624,6 +1634,179 @@ impl Workspace {
     .detach();
   }
 
+  fn panel_group(&self, id: PanelId, cx: &App) -> Option<Vec<PanelId>> {
+    let area = self.dock_area.read(cx);
+    let tree = area.layout(DockPlacement::Center)?;
+    let mut found = None;
+    tree.root().walk(&mut |node| {
+      if found.is_some() {
+        return;
+      }
+      if let gpui_kit::component::dock::PaneRef::Tabs { panels, .. } = node.kind() {
+        if panels.contains(&id) {
+          found = Some(panels.to_vec());
+        }
+      }
+    });
+    found
+  }
+
+  fn panel_group_node(&self, id: PanelId, cx: &App) -> Option<gpui_kit::component::dock::NodeId> {
+    let area = self.dock_area.read(cx);
+    let tree = area.layout(DockPlacement::Center)?;
+    let mut found = None;
+    tree.root().walk(&mut |node| {
+      if found.is_some() {
+        return;
+      }
+      if let gpui_kit::component::dock::PaneRef::Tabs { panels, .. } = node.kind() {
+        if panels.contains(&id) {
+          found = Some(node.id());
+        }
+      }
+    });
+    found
+  }
+
+  pub(in crate::workspace) fn tab_menu_label(&self, id: PanelId, cx: &App) -> String {
+    let Some(panel) = self.dock_area.read(cx).panel(id) else {
+      return String::new();
+    };
+    let dump = panel.dump(cx);
+    tab_label(panel.panel_name(cx), &dump.info)
+  }
+
+  pub(in crate::workspace) fn tab_can_reveal(&self, id: PanelId, cx: &App) -> bool {
+    self.tab_table_target(id, cx).is_some()
+  }
+
+  pub(in crate::workspace) fn tab_is_favorite(&self, id: PanelId, cx: &App) -> bool {
+    let Some((conn_id, table, _)) = self.tab_table_target(id, cx) else {
+      return false;
+    };
+    self.workspace.favorites.iter().any(|fav| {
+      fav.connection_id.as_deref() == Some(conn_id.as_str()) && fav.table.as_deref() == Some(table.as_str())
+    })
+  }
+
+  fn tab_table_target(&self, id: PanelId, cx: &App) -> Option<(String, String, String)> {
+    let panel = self.dock_area.read(cx).panel(id)?;
+    if panel.panel_name(cx) != "ResultPanel" {
+      return None;
+    }
+    let dump = panel.dump(cx);
+    let table = info_string(&dump.info, "table")?;
+    let payload = payload_from_info(&dump.info)?;
+    let conn_id = payload.connection_id?;
+    Some((conn_id, table, tab_label(panel.panel_name(cx), &dump.info)))
+  }
+
+  pub(in crate::workspace) fn select_tab(&mut self, id: PanelId, window: &mut Window, cx: &mut Context<Self>) {
+    self.dock_area.update(cx, |area, cx| area.select_panel(id, window, cx));
+  }
+
+  pub(in crate::workspace) fn close_tab(&mut self, id: PanelId, window: &mut Window, cx: &mut Context<Self>) {
+    self.dock_area.update(cx, |area, cx| {
+      let Some(panel) = area.panel(id).cloned() else {
+        return;
+      };
+      let name = panel.panel_name(cx);
+      let Some(handle) = gpui_kit::component::dock::PanelHandle::of(&panel) else {
+        return;
+      };
+      let view = handle.view();
+      match name {
+        "WelcomePanel" => {
+          if let Ok(entity) = view.downcast::<WelcomePanel>() {
+            area.remove_panel(entity, window, cx);
+          }
+        }
+        "SqlPanel" => {
+          if let Ok(entity) = view.downcast::<SqlPanel>() {
+            area.remove_panel(entity, window, cx);
+          }
+        }
+        "ResultPanel" => {
+          if let Ok(entity) = view.downcast::<ResultPanel>() {
+            area.remove_panel(entity, window, cx);
+          }
+        }
+        "MetadataPanel" => {
+          if let Ok(entity) = view.downcast::<MetadataPanel>() {
+            area.remove_panel(entity, window, cx);
+          }
+        }
+        _ => {}
+      }
+    });
+  }
+
+  pub(in crate::workspace) fn close_other_tabs(&mut self, id: PanelId, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(panels) = self.panel_group(id, cx) else {
+      return;
+    };
+    for panel in panels {
+      if panel != id {
+        self.close_tab(panel, window, cx);
+      }
+    }
+    self.select_tab(id, window, cx);
+  }
+
+  pub(in crate::workspace) fn close_tabs_to_right(&mut self, id: PanelId, window: &mut Window, cx: &mut Context<Self>) {
+    let Some(panels) = self.panel_group(id, cx) else {
+      return;
+    };
+    let Some(ix) = panels.iter().position(|panel| *panel == id) else {
+      return;
+    };
+    for panel in panels.into_iter().skip(ix + 1) {
+      self.close_tab(panel, window, cx);
+    }
+    self.select_tab(id, window, cx);
+  }
+
+  pub(in crate::workspace) fn split_tab(
+    &mut self,
+    id: PanelId,
+    placement: gpui_kit::component::Placement,
+    window: &mut Window,
+    cx: &mut Context<Self>,
+  ) {
+    let Some(node) = self.panel_group_node(id, cx) else {
+      return;
+    };
+    self.dock_area.update(cx, |area, cx| area.split_at(node, id, placement, window, cx));
+  }
+
+  pub(in crate::workspace) fn toggle_tab_favorite(&mut self, id: PanelId, cx: &mut Context<Self>) {
+    let Some((conn_id, table, title)) = self.tab_table_target(id, cx) else {
+      return;
+    };
+    if let Some(ix) = self.workspace.favorites.iter().position(|fav| {
+      fav.connection_id.as_deref() == Some(conn_id.as_str()) && fav.table.as_deref() == Some(table.as_str())
+    }) {
+      self.workspace.favorites.remove(ix);
+    } else {
+      self.workspace.favorites.push(crate::persist::FavoriteItem {
+        id: new_id(),
+        title,
+        kind: "table".into(),
+        connection_id: Some(conn_id),
+        table: Some(table),
+        sql: None,
+      });
+    }
+    self.persist_all();
+    self.rebuild_explorer(cx);
+    cx.notify();
+  }
+
+  pub(in crate::workspace) fn reveal_tab(&mut self, id: PanelId, window: &mut Window, cx: &mut Context<Self>) {
+    self.select_tab(id, window, cx);
+    self.reveal_current_tab(window, cx);
+  }
+
   fn close_active_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
     let focus = {
       let area = self.dock_area.read(cx);
@@ -1656,6 +1839,15 @@ impl Workspace {
       if let Some((conn_id, table)) = rest.split_once(':') {
         self.activate_explorer_connection(conn_id, cx);
         self.open_table(table.to_string(), window, cx);
+      }
+      return;
+    }
+    if let Some(rest) = id.strip_prefix("node:") {
+      if let Some((conn_id, path)) = rest.split_once(':') {
+        if std::path::Path::new(path).is_file() {
+          self.activate_explorer_connection(conn_id, cx);
+          self.open_table(path.to_string(), window, cx);
+        }
       }
       return;
     }
