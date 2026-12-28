@@ -333,6 +333,27 @@ app:
   close_tab:
     en: Close tab
     zh-CN: 关闭标签页
+  close:
+    en: Close
+    zh-CN: 关闭
+  close_other:
+    en: Close Other
+    zh-CN: 关闭其他
+  close_right:
+    en: Close to the Right
+    zh-CN: 关闭右侧
+  split_right:
+    en: Split Right
+    zh-CN: 向右拆分
+  split_down:
+    en: Split Down
+    zh-CN: 向下拆分
+  favorite:
+    en: Favorite
+    zh-CN: 收藏
+  reveal_in_sidebar:
+    en: Reveal in sidebar
+    zh-CN: 在侧栏中定位
   bookmark:
     en: Bookmark
     zh-CN: 加入书签

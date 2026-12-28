@@ -36,11 +36,43 @@ pub fn explorer_node_id(conn_id: &str, node: &TreeNode) -> String {
   }
 }
 
-fn is_file_node_type(node_type: &str) -> bool {
+pub fn is_file_node_type(node_type: &str) -> bool {
   matches!(
-    node_type,
+    node_type.to_ascii_lowercase().as_str(),
     "csv" | "tsv" | "parquet" | "xlsx" | "json" | "jsonl" | "ndjson"
   )
+}
+
+pub fn is_browsable_data_file(path: &str) -> bool {
+  let ext = std::path::Path::new(path)
+    .extension()
+    .and_then(|ext| ext.to_str())
+    .unwrap_or("")
+    .to_ascii_lowercase();
+  matches!(
+    ext.as_str(),
+    "csv" | "tsv" | "parquet" | "xlsx" | "json" | "jsonl" | "ndjson"
+  )
+}
+
+fn is_leaf_file_root(node: &TreeNode) -> bool {
+  node.children.is_none()
+    && (matches!(
+      node.node_type.to_ascii_lowercase().as_str(),
+      "table" | "view" | "file"
+    ) || is_file_node_type(&node.node_type))
+}
+
+pub fn data_file_icon_kind(path: &str) -> Option<&'static str> {
+  let ext = std::path::Path::new(path)
+    .extension()
+    .and_then(|ext| ext.to_str())?
+    .to_ascii_lowercase();
+  match ext.as_str() {
+    "csv" | "tsv" | "json" | "jsonl" | "ndjson" => Some("text"),
+    "parquet" | "xlsx" | "duckdb" | "db" | "sqlite" => Some("file"),
+    _ => None,
+  }
 }
 
 pub fn collect_reveal_nodes(conn_id: &str, tree: &TreeNode) -> Vec<RevealNode> {
@@ -50,7 +82,7 @@ pub fn collect_reveal_nodes(conn_id: &str, tree: &TreeNode) -> Vec<RevealNode> {
 }
 
 fn walk(conn_id: &str, node: &TreeNode, is_root: bool, out: &mut Vec<RevealNode>) {
-  if !is_root {
+  if !is_root || is_leaf_file_root(node) {
     out.push(RevealNode {
       conn_id: conn_id.to_string(),
       node_id: explorer_node_id(conn_id, node),
@@ -152,12 +184,15 @@ fn walk_ancestors(
   target: &str,
   ancestors: &mut Vec<String>,
 ) -> bool {
-  let id = if is_root {
+  let id = if is_root && !is_leaf_file_root(node) {
     format!("conn:{conn_id}")
   } else {
     explorer_node_id(conn_id, node)
   };
   if id == target {
+    if is_root && is_leaf_file_root(node) {
+      ancestors.push(format!("conn:{conn_id}"));
+    }
     return true;
   }
   if let Some(children) = &node.children {
@@ -249,6 +284,33 @@ mod tests {
     let ancestors = ancestor_node_ids("c1", &trees[0].1, "table:c1:app.orders");
     assert!(ancestors.contains(&"node:c1:app".to_string()));
     assert!(ancestors.contains(&"conn:c1".to_string()));
+  }
+
+  #[test]
+  fn folder_files_use_table_ids_and_file_icons() {
+    let csv = node("a.csv", "/data/sales/a.csv", "csv", None);
+    let parquet = node("b.parquet", "/data/sales/b.parquet", "parquet", None);
+    let dir = node("q1", "/data/sales/q1", "path", Some(vec![]));
+    assert_eq!(explorer_node_id("folder1", &csv), "table:folder1:/data/sales/a.csv");
+    assert_eq!(explorer_node_id("folder1", &parquet), "table:folder1:/data/sales/b.parquet");
+    assert_eq!(explorer_node_id("folder1", &dir), "node:folder1:/data/sales/q1");
+    assert_eq!(data_file_icon_kind("/data/sales/a.csv"), Some("text"));
+    assert_eq!(data_file_icon_kind("/data/sales/b.parquet"), Some("file"));
+    assert_eq!(data_file_icon_kind("/data/sales/c.json"), Some("text"));
+    assert_eq!(data_file_icon_kind("orders"), None);
+    let upper = node("UPPER.CSV", "/data/sales/UPPER.CSV", "CSV", None);
+    assert_eq!(explorer_node_id("folder1", &upper), "table:folder1:/data/sales/UPPER.CSV");
+    assert!(is_browsable_data_file("/data/sales/UPPER.CSV"));
+    assert!(!is_browsable_data_file("/data/sales/shop.sqlite"));
+  }
+
+  #[test]
+  fn file_connection_root_is_revealed_and_searchable() {
+    let tree = node("sales.csv", "/data/sales.csv", "csv", None);
+    let hit = resolve_file_reveal("/data/sales.csv", &[("file1".into(), tree.clone())]).unwrap();
+    assert_eq!(hit.node_id, "table:file1:/data/sales.csv");
+    let ancestors = ancestor_node_ids("file1", &tree, "table:file1:/data/sales.csv");
+    assert_eq!(ancestors, vec!["conn:file1".to_string()]);
   }
 
   #[test]
