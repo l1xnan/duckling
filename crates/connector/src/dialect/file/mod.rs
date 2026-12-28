@@ -18,7 +18,8 @@ impl Connection for FileConnection {
     let path = PathBuf::from(self.path.as_str());
     let node_type = path
       .extension()
-      .map(|e| e.to_string_lossy().to_string())
+      .and_then(|e| e.to_str())
+      .map(|e| e.to_ascii_lowercase())
       .unwrap_or_else(|| "file".to_string());
 
     Ok(TreeNode {
@@ -78,12 +79,13 @@ impl Connection for FileConnection {
       let ext = std::path::Path::new(table)
         .extension()
         .and_then(|e| e.to_str())
-        .unwrap_or("");
-      match ext {
+        .unwrap_or("")
+        .to_ascii_lowercase();
+      match ext.as_str() {
         "parquet" => format!("read_parquet('{table}')"),
         "csv" => format!("read_csv('{table}', union_by_name=true)"),
         "tsv" => format!("read_csv('{table}', union_by_name=true, delim='\\t')"),
-        "json" | "jsonl" => format!("read_json('{table}', union_by_name=true)"),
+        "json" | "jsonl" | "ndjson" => format!("read_json('{table}', union_by_name=true)"),
         "xlsx" => format!("read_xlsx('{table}')"),
         _ => format!("'{table}'"),
       }

@@ -406,6 +406,21 @@ impl SqlPanel {
     cx.notify();
   }
 
+  fn close_other_results(&mut self, keep: usize, cx: &mut Context<Self>) {
+    if keep >= self.results.len() {
+      return;
+    }
+    let kept = self.results[keep].clone();
+    for (ix, panel) in self.results.iter().enumerate() {
+      if ix != keep {
+        panel.update(cx, |panel, cx| panel.cancel_query(cx));
+      }
+    }
+    self.results = vec![kept];
+    self.active_result = 0;
+    cx.notify();
+  }
+
   fn close_result(&mut self, ix: usize, cx: &mut Context<Self>) {
     if ix >= self.results.len() {
       return;
@@ -1001,6 +1016,20 @@ impl SqlPanel {
             this.active_result = *ix;
             cx.notify();
           });
+        }
+      })
+      .context_menu({
+        let view = view.clone();
+        move |ix, menu, _, _| {
+          let close_view = view.clone();
+          let others_view = view.clone();
+          menu
+            .item(PopupMenuItem::new(rust_i18n::t!("app.close").to_string()).on_click(move |_, _, cx| {
+              _ = close_view.update(cx, |this, cx| this.close_result(ix, cx));
+            }))
+            .item(PopupMenuItem::new(rust_i18n::t!("app.close_other").to_string()).on_click(move |_, _, cx| {
+              _ = others_view.update(cx, |this, cx| this.close_other_results(ix, cx));
+            }))
         }
       });
     let result = self.results[active].clone();

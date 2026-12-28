@@ -146,11 +146,17 @@ impl ResultPanel {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
+    let snapshot = workspace_snapshot_for_window(window, cx);
+    let csv = snapshot
+      .as_ref()
+      .map(|snapshot| snapshot.settings.csv.clone())
+      .unwrap_or_default();
+    let table_expr = crate::file_read::rewrite_table_expr(&table, &payload.dialect, &csv);
     let sql = format!(
       "select * from {}",
-      crate::sql::quote_table_expr(&table, &payload.dialect)
+      crate::sql::quote_table_expr(&table_expr, &payload.dialect)
     );
-    let beautify = workspace_snapshot_for_window(window, cx)
+    let beautify = snapshot
       .map(|snapshot| snapshot.settings.default_beautify)
       .unwrap_or(true);
     let data = GridData::with_defaults(page_size, sql.clone(), beautify);
