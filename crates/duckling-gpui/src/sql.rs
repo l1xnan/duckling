@@ -199,6 +199,22 @@ pub fn build_explain_sql(source_sql: &str, dialect: &str, analyze: bool) -> Stri
   format!("EXPLAIN {inner}")
 }
 
+pub(crate) fn flatten_sql(sql: &str) -> String {
+  sql.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+pub(crate) fn sql_preview(sql: &str, max_chars: usize) -> String {
+  let flat = flatten_sql(sql);
+  if flat.is_empty() {
+    return String::new();
+  }
+  let mut preview: String = flat.chars().take(max_chars).collect();
+  if flat.chars().count() > max_chars {
+    preview.push('…');
+  }
+  preview
+}
+
 pub fn quote_ident(name: &str) -> String {
   if name
     .chars()
@@ -1129,6 +1145,23 @@ mod tests {
     assert!(show_schema_sql("analytics", "tidb").contains("table_schema = 'analytics'"));
     assert!(show_schema_sql("app.sales", "cockroachdb").contains("table_schema = 'sales'"));
     assert_eq!(quote_table_expr("app.sales.orders", "cockroachdb"), "\"sales\".\"orders\"");
+  }
+
+  #[test]
+  fn flatten_sql_collapses_multiline_queries_to_one_line() {
+    assert_eq!(
+      flatten_sql("SELECT *\nFROM users\nWHERE id = 1"),
+      "SELECT * FROM users WHERE id = 1"
+    );
+    assert_eq!(flatten_sql("SELECT\r\n  id\r\nFROM t"), "SELECT id FROM t");
+    assert_eq!(flatten_sql("  \n\t  "), "");
+  }
+
+  #[test]
+  fn sql_preview_stays_single_line() {
+    let preview = sql_preview("SELECT\n  id,\n  name\nFROM users", 40);
+    assert!(!preview.contains('\n'));
+    assert_eq!(preview, "SELECT id, name FROM users");
   }
 
   #[test]
