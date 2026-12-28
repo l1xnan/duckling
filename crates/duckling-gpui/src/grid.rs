@@ -21,20 +21,19 @@ use crate::grid_layout::{
 use crate::model::GridData;
 
 fn table_font(cx: &App) -> (SharedString, f32) {
-  crate::workspace::current_workspace(cx)
-    .map(|ws| {
-      let settings = &ws.read(cx).settings;
+  crate::workspace::current_workspace_snapshot(cx)
+    .map(|snapshot| {
       (
-        settings.table_font_family.clone().into(),
-        settings.table_font_size.clamp(8.0, 32.0),
+        snapshot.settings.table_font_family.clone().into(),
+        snapshot.settings.table_font_size.clamp(8.0, 32.0),
       )
     })
     .unwrap_or_else(|| ("Consolas".into(), 12.0))
 }
 
 fn table_precision(cx: &App) -> u8 {
-  crate::workspace::current_workspace(cx)
-    .map(|ws| crate::grid_layout::clamp_precision(ws.read(cx).settings.precision))
+  crate::workspace::current_workspace_snapshot(cx)
+    .map(|snapshot| crate::grid_layout::clamp_precision(snapshot.settings.precision))
     .unwrap_or(crate::grid_layout::DEFAULT_PRECISION)
 }
 

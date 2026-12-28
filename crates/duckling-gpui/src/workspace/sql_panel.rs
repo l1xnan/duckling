@@ -34,7 +34,7 @@ use crate::sql::{apply_vars_to_sql, build_explain_sql, merge_macro_values, resol
 use super::helpers::*;
 use super::result_panel::ResultPanel;
 use super::{
-  cancel_window_requests, current_workspace, workspace_for_id,
+  cancel_window_requests, current_workspace, read_workspace_snapshot, workspace_for_id,
 };
 
 pub struct SqlPanel {
@@ -161,7 +161,7 @@ impl SqlPanel {
         if let Some(ws) = workspace_for_id(self.window_id, cx).or_else(|| current_workspace(cx)) {
           ws.update(cx, |this, cx| {
             this.workspace.last_scratch_id = Some(self.scratch_id.clone());
-            this.persist_all();
+            this.persist_all_and_sync(cx);
             this.rebuild_sql_tree(cx);
           });
         }
@@ -362,16 +362,15 @@ impl SqlPanel {
             ok: false,
           },
         );
-        this.persist_all();
+        this.persist_all_and_sync(cx);
         this.last_sql = sql.clone().into();
         this.rebuild_explorer(cx);
         this.rebuild_sql_tree(cx);
         cx.notify();
       });
     }
-    let page_size = workspace_for_id(self.window_id, cx)
-      .or_else(|| current_workspace(cx))
-      .map(|ws| ws.read(cx).settings.page_size)
+    let page_size = read_workspace_snapshot(self.window_id, cx)
+      .map(|snapshot| snapshot.settings.page_size)
       .unwrap_or(100);
     let runtime = self.runtime.clone();
     let schema = self.query_schema(cx);
@@ -475,13 +474,12 @@ impl SqlPanel {
   }
 
   fn session_tree(&self, cx: &App) -> Option<connector::utils::TreeNode> {
-    let ws = workspace_for_id(self.window_id, cx).or_else(|| current_workspace(cx))?;
-    let workspace = ws.read(cx);
+    let snapshot = read_workspace_snapshot(self.window_id, cx)?;
     let conn_id = self.payload.as_ref().and_then(|payload| payload.connection_id.as_deref());
-    if conn_id.is_some() && workspace.active_id() != conn_id {
+    if conn_id.is_some() && snapshot.active_id.as_deref() != conn_id {
       return None;
     }
-    workspace.schema_tree().cloned()
+    snapshot.schema_tree
   }
 
   fn resolved_database(&self, cx: &App) -> Option<String> {
@@ -552,7 +550,7 @@ impl SqlPanel {
       ws.update(cx, |this, cx| {
         this.editor_views.cursors.insert(self.scratch_id.clone(), cursor);
         this.workspace.last_scratch_id = Some(self.scratch_id.clone());
-        this.persist_all();
+        this.persist_all_and_sync(cx);
         this.rebuild_explorer(cx);
         this.rebuild_sql_tree(cx);
       });
@@ -578,7 +576,7 @@ impl SqlPanel {
           sql,
           connection_id: this.active_id.clone(),
         });
-        this.persist_all();
+        this.persist_all_and_sync(cx);
         this.rebuild_explorer(cx);
         this.rebuild_sql_tree(cx);
         cx.notify();
@@ -728,11 +726,10 @@ impl Render for SqlPanel {
       .on_action(cx.listener(|this, _: &PreviewCte, window, cx| this.preview_cte(window, cx)))
       .child({
         let view = cx.entity().downgrade();
-        let connections = workspace_for_id(self.window_id, cx)
-          .or_else(|| current_workspace(cx))
-          .map(|ws| {
-            ws.read(cx)
-              .connections()
+        let connections = read_workspace_snapshot(self.window_id, cx)
+          .map(|snapshot| {
+            snapshot
+              .connections
               .iter()
               .map(|conn| (conn.id.clone(), connection_label(conn)))
               .collect::<Vec<_>>()
@@ -859,7 +856,13 @@ impl Render for SqlPanel {
                       let id = id.clone();
                       move |_, _, cx| {
                         if let Some(ws) = current_workspace(cx) {
-                          let payload = ws.read(cx).connections().iter().find(|c| c.id == id).map(|c| c.payload());
+                          let payload = crate::workspace::current_workspace_snapshot(cx).and_then(|snapshot| {
+                            snapshot
+                              .connections
+                              .iter()
+                              .find(|c| c.id == id)
+                              .map(|c| c.payload())
+                          });
                           ws.update(cx, |this, cx| this.set_active_connection(id.clone(), cx));
                           if let (Some(panel), Some(payload)) = (view.upgrade(), payload) {
                             panel.update(cx, |this, cx| {

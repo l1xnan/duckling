@@ -19,7 +19,8 @@ use crate::hotkeys::{
 };
 use crate::persist::AppSettings;
 use crate::workspace::{
-  current_workspace, install_menus, remember_settings_owner, workspace_entities, SettingsWindowHandle,
+  current_workspace, current_workspace_snapshot, install_menus, remember_settings_owner,
+  workspace_entities, SettingsWindowHandle,
 };
 
 type FontSelect = SelectState<SearchableVec<String>>;
@@ -35,8 +36,8 @@ pub fn apply_fonts(settings: &AppSettings, cx: &mut App) {
 }
 
 fn current_settings(cx: &App) -> AppSettings {
-  current_workspace(cx)
-    .map(|ws| ws.read(cx).settings.clone())
+  current_workspace_snapshot(cx)
+    .map(|snapshot| snapshot.settings)
     .unwrap_or_default()
 }
 
@@ -164,7 +165,7 @@ impl SettingsView {
           let family = value.clone();
           with_workspace(cx, |this, cx| {
             this.settings.main_font_family = family;
-            this.persist_all();
+            this.persist_all_and_sync(cx);
             apply_fonts(&this.settings, cx);
             cx.notify();
           });
@@ -175,7 +176,7 @@ impl SettingsView {
           let family = value.clone();
           with_workspace(cx, |this, cx| {
             this.settings.table_font_family = family;
-            this.persist_all();
+            this.persist_all_and_sync(cx);
             cx.refresh_windows();
             cx.notify();
           });
@@ -186,7 +187,7 @@ impl SettingsView {
           let family = value.clone();
           with_workspace(cx, |this, cx| {
             this.settings.code_font_family = family;
-            this.persist_all();
+            this.persist_all_and_sync(cx);
             apply_fonts(&this.settings, cx);
             cx.notify();
           });
@@ -294,14 +295,15 @@ fn apply_hotkey_override(id: &str, key: Option<String>, cx: &mut App) {
 
 fn persist_hotkey_overrides(overrides: std::collections::HashMap<String, String>, cx: &mut App) {
   if let Some(ws) = current_workspace(cx) {
-    ws.update(cx, |this, _| {
+    ws.update(cx, |this, cx| {
       this.settings.hotkey_overrides = overrides.clone();
-      this.persist_all();
+      this.persist_all_and_sync(cx);
     });
   }
   for ws in workspace_entities(cx) {
-    ws.update(cx, |this, _| {
+    ws.update(cx, |this, cx| {
       this.settings.hotkey_overrides = overrides.clone();
+      this.publish_snapshot(cx);
     });
   }
   bind_workspace_keys(cx, &overrides);
@@ -349,7 +351,7 @@ fn appearance_page(view: &SettingsView) -> SettingPage {
                 );
                 with_workspace(cx, |this, cx| {
                   this.settings.dark = dark;
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   apply_fonts(&this.settings, cx);
                   cx.notify();
                 });
@@ -367,15 +369,15 @@ fn appearance_page(view: &SettingsView) -> SettingPage {
                 ("zh-CN".into(), "简体中文".into()),
               ],
               |cx: &App| {
-                current_workspace(cx)
-                  .map(|ws| ws.read(cx).settings.locale.clone().into())
+                current_workspace_snapshot(cx)
+                  .map(|snapshot| snapshot.settings.locale.clone().into())
                   .unwrap_or_else(|| "en".into())
               },
               |val: SharedString, cx: &mut App| {
                 gpui_kit::component::set_locale(val.as_ref());
                 with_workspace(cx, |this, cx| {
                   this.settings.locale = val.to_string();
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   install_menus(cx);
                   cx.refresh_windows();
                   cx.notify();
@@ -405,7 +407,7 @@ fn appearance_page(view: &SettingsView) -> SettingPage {
               |val: f64, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.font_size = (val as f32).clamp(10.0, 24.0);
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   apply_fonts(&this.settings, cx);
                   cx.notify();
                 });
@@ -434,7 +436,7 @@ fn appearance_page(view: &SettingsView) -> SettingPage {
               |val: f64, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.table_font_size = (val as f32).clamp(8.0, 32.0);
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   cx.refresh_windows();
                   cx.notify();
                 });
@@ -472,7 +474,7 @@ fn editor_page(view: &SettingsView) -> SettingPage {
               |val: f64, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.code_font_size = (val as f32).clamp(8.0, 32.0);
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   apply_fonts(&this.settings, cx);
                   cx.notify();
                 });
@@ -498,7 +500,7 @@ fn editor_page(view: &SettingsView) -> SettingPage {
               |val: f64, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.precision = crate::grid_layout::clamp_precision(val.round() as u8);
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   cx.refresh_windows();
                   cx.notify();
                 });
@@ -512,14 +514,14 @@ fn editor_page(view: &SettingsView) -> SettingPage {
             rust_i18n::t!("app.default_beautify").to_string(),
             SettingField::switch(
               |cx: &App| {
-                current_workspace(cx)
-                  .map(|ws| ws.read(cx).settings.default_beautify)
+                current_workspace_snapshot(cx)
+                  .map(|snapshot| snapshot.settings.default_beautify)
                   .unwrap_or(true)
               },
               |val: bool, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.default_beautify = val;
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   cx.notify();
                 });
               },
@@ -540,15 +542,15 @@ fn editor_page(view: &SettingsView) -> SettingPage {
                 ("5000".into(), "5000".into()),
               ],
               |cx: &App| {
-                current_workspace(cx)
-                  .map(|ws| ws.read(cx).settings.page_size.to_string().into())
+                current_workspace_snapshot(cx)
+                  .map(|snapshot| snapshot.settings.page_size.to_string().into())
                   .unwrap_or_else(|| "100".into())
               },
               |val: SharedString, cx: &mut App| {
                 if let Ok(size) = val.parse::<usize>() {
                   with_workspace(cx, |this, cx| {
                     this.settings.page_size = size;
-                    this.persist_all();
+                    this.persist_all_and_sync(cx);
                     cx.notify();
                   });
                 }
@@ -567,8 +569,8 @@ fn editor_page(view: &SettingsView) -> SettingPage {
                 ("900".into(), rust_i18n::t!("app.idle_15m").to_string().into()),
               ],
               |cx: &App| {
-                current_workspace(cx)
-                  .map(|ws| ws.read(cx).settings.session_idle_secs.to_string().into())
+                current_workspace_snapshot(cx)
+                  .map(|snapshot| snapshot.settings.session_idle_secs.to_string().into())
                   .unwrap_or_else(|| "300".into())
               },
               |val: SharedString, cx: &mut App| {
@@ -576,7 +578,7 @@ fn editor_page(view: &SettingsView) -> SettingPage {
                   with_workspace(cx, |this, cx| {
                     this.settings.session_idle_secs = secs;
                     this.runtime.engine.set_session_idle_ttl(secs);
-                    this.persist_all();
+                    this.persist_all_and_sync(cx);
                     cx.notify();
                   });
                 }
@@ -590,14 +592,14 @@ fn editor_page(view: &SettingsView) -> SettingPage {
             rust_i18n::t!("app.split_statements").to_string(),
             SettingField::switch(
               |cx: &App| {
-                current_workspace(cx)
-                  .map(|ws| ws.read(cx).settings.split_statements)
+                current_workspace_snapshot(cx)
+                  .map(|snapshot| snapshot.settings.split_statements)
                   .unwrap_or(false)
               },
               |val: bool, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.split_statements = val;
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   cx.notify();
                 });
               },
@@ -623,14 +625,14 @@ fn sql_format_page() -> SettingPage {
                 ("sqlfmt".into(), "sqlfmt".into()),
               ],
               |cx: &App| {
-                current_workspace(cx)
-                  .map(|ws| ws.read(cx).settings.formatter.clone().into())
+                current_workspace_snapshot(cx)
+                  .map(|snapshot| snapshot.settings.formatter.clone().into())
                   .unwrap_or_else(|| "sqlformat".into())
               },
               |val: SharedString, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.formatter = val.to_string();
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   cx.notify();
                 });
               },
@@ -650,10 +652,10 @@ fn ssh_page() -> SettingPage {
         .item(SettingItem::new(
           rust_i18n::t!("app.add_ssh_profile").to_string(),
           SettingField::render(|options, _, cx| {
-            let profiles = current_workspace(cx)
-              .map(|ws| {
-                ws.read(cx)
-                  .ssh_profiles()
+            let profiles = current_workspace_snapshot(cx)
+              .map(|snapshot| {
+                snapshot
+                  .ssh_profiles
                   .iter()
                   .map(|profile| {
                     (
@@ -907,7 +909,7 @@ fn csv_text_field(
       move |val: SharedString, cx: &mut App| {
         with_workspace(cx, |this, cx| {
           set(&mut this.settings.csv, val.to_string());
-          this.persist_all();
+          this.persist_all_and_sync(cx);
           cx.notify();
         });
       },
@@ -959,7 +961,7 @@ fn csv_page() -> SettingPage {
               |val: SharedString, cx: &mut App| {
                 with_workspace(cx, |this, cx| {
                   this.settings.csv.header = val.to_string();
-                  this.persist_all();
+                  this.persist_all_and_sync(cx);
                   cx.notify();
                 });
               },
@@ -1189,8 +1191,8 @@ fn about_page() -> SettingPage {
           SettingItem::new(
             rust_i18n::t!("app.diagnostics").to_string(),
             SettingField::render(|_, _, cx| {
-              let dir = current_workspace(cx)
-                .map(|ws| ws.read(cx).data_dir())
+              let dir = current_workspace_snapshot(cx)
+                .map(|snapshot| snapshot.data_dir)
                 .unwrap_or_default();
               let label = dir
                 .file_name()
@@ -1213,8 +1215,8 @@ fn about_page() -> SettingPage {
               .label(rust_i18n::t!("app.open_data_dir").to_string())
               .with_size(options.size())
               .on_click(|_, _, cx| {
-                let dir = current_workspace(cx)
-                  .map(|ws| ws.read(cx).data_dir())
+                let dir = current_workspace_snapshot(cx)
+                  .map(|snapshot| snapshot.data_dir)
                   .unwrap_or_else(crate::identity::data_dir);
                 let _ = std::fs::create_dir_all(&dir);
                 if let Err(err) = open::that(&dir) {
