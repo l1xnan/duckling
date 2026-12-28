@@ -1299,4 +1299,164 @@ aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  other.bin
       Some("2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae")
     );
   }
+
+  fn packaged_update_assets() -> Vec<(String, String)> {
+    vec![
+      ("duckling-gpui_0.61.0_x64-setup.exe".into(), "win-setup".into()),
+      ("duckling-gpui_0.61.0_windows_x64.zip".into(), "win-zip".into()),
+      ("duckling-gpui_0.61.0_aarch64.dmg".into(), "mac-arm".into()),
+      ("duckling-gpui_0.61.0_x64.dmg".into(), "mac-x64".into()),
+      ("duckling-gpui_0.61.0_macos_aarch64.zip".into(), "mac-arm-zip".into()),
+      ("duckling-gpui_0.61.0_macos_x64.zip".into(), "mac-x64-zip".into()),
+      ("duckling-gpui_0.61.0_amd64.AppImage".into(), "linux-appimage".into()),
+      ("duckling-gpui_0.61.0_amd64.deb".into(), "linux-deb".into()),
+      ("Duckling_0.61.0_x64-setup.exe".into(), "tauri".into()),
+    ]
+  }
+
+  #[test]
+  fn packaged_asset_names_match_each_platform() {
+    let assets = packaged_update_assets();
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Windows,
+        crate::update::UpdateArch::X64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_x64-setup.exe".into())
+    );
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Macos,
+        crate::update::UpdateArch::Aarch64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_aarch64.dmg".into())
+    );
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Macos,
+        crate::update::UpdateArch::X64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_x64.dmg".into())
+    );
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Linux,
+        crate::update::UpdateArch::X64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_amd64.AppImage".into())
+    );
+    assert!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Linux,
+        crate::update::UpdateArch::Aarch64
+      )
+      .is_none()
+    );
+    assert!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Windows,
+        crate::update::UpdateArch::Aarch64
+      )
+      .is_none()
+    );
+  }
+
+  #[test]
+  fn packaged_linux_deb_is_used_when_appimage_is_absent() {
+    let assets = vec![
+      ("duckling-gpui_0.61.0_amd64.deb".into(), "linux-deb".into()),
+      ("duckling-gpui_0.61.0_linux_amd64.tar.gz".into(), "linux-tar".into()),
+    ];
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Linux,
+        crate::update::UpdateArch::X64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_amd64.deb".into())
+    );
+  }
+
+  #[test]
+  fn portable_zip_does_not_cross_operating_systems() {
+    let assets = vec![("duckling-gpui_0.61.0_windows_x64.zip".into(), "win-zip".into())];
+    assert_eq!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Windows,
+        crate::update::UpdateArch::X64
+      )
+      .map(|item| item.0),
+      Some("duckling-gpui_0.61.0_windows_x64.zip".into())
+    );
+    assert!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Macos,
+        crate::update::UpdateArch::X64
+      )
+      .is_none()
+    );
+    assert!(
+      crate::update::pick_gpui_asset_for(
+        &assets,
+        crate::update::UpdateOs::Linux,
+        crate::update::UpdateArch::X64
+      )
+      .is_none()
+    );
+  }
+
+  #[test]
+  fn gpui_release_tags_normalize_to_package_versions() {
+    assert_eq!(crate::update::normalize_version("gpui-v0.61.0"), "0.61.0");
+    assert_eq!(crate::update::normalize_version("v0.61.0"), "0.61.0");
+    assert!(crate::update::versions_match("gpui-v0.61.0", "0.61.0"));
+    assert!(crate::update::is_newer("gpui-v0.62.0", "0.61.0"));
+    assert!(crate::update::is_gpui_release_tag("gpui-v0.61.0"));
+    assert!(!crate::update::is_gpui_release_tag("v0.61.0"));
+  }
+
+  #[test]
+  fn sha256sums_txt_matches_packaged_asset_names() {
+    let sums = "\
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  duckling-gpui_0.61.0_x64-setup.exe
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb  duckling-gpui_0.61.0_aarch64.dmg
+cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc  duckling-gpui_0.61.0_x64.dmg
+dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd  duckling-gpui_0.61.0_amd64.deb
+eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee  duckling-gpui_0.61.0_amd64.AppImage
+";
+    assert_eq!(
+      crate::update::checksum_from_sums(sums, "duckling-gpui_0.61.0_x64-setup.exe").as_deref(),
+      Some("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+    );
+    assert_eq!(
+      crate::update::checksum_from_sums(sums, "duckling-gpui_0.61.0_aarch64.dmg").as_deref(),
+      Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+    );
+    assert_eq!(
+      crate::update::checksum_from_sums(sums, "duckling-gpui_0.61.0_x64.dmg").as_deref(),
+      Some("cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc")
+    );
+    assert_eq!(
+      crate::update::checksum_from_sums(sums, "duckling-gpui_0.61.0_amd64.deb").as_deref(),
+      Some("dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd")
+    );
+    assert_eq!(
+      crate::update::parse_sha256_digest("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+        .as_deref(),
+      Some("ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff")
+    );
+  }
 }

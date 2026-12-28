@@ -11,8 +11,8 @@ use gpui_kit::*;
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-const RELEASES_URL: &str = "https://api.github.com/repos/l1xnan/Duckling/releases/latest";
-const RELEASES_PAGE: &str = "https://github.com/l1xnan/duckling/releases/latest";
+const RELEASES_URL: &str = "https://api.github.com/repos/l1xnan/Duckling/releases?per_page=100";
+const RELEASES_PAGE: &str = "https://github.com/l1xnan/duckling/releases";
 const PACKAGE_JSON: &str = include_str!("../../../package.json");
 const ALLOWED_DOWNLOAD_HOSTS: &[&str] = &[
   "github.com",
@@ -101,7 +101,21 @@ pub fn current_version() -> &'static str {
 }
 
 pub fn normalize_version(value: &str) -> String {
-  value.trim().trim_start_matches('v').trim_start_matches('V').to_string()
+  let trimmed = value.trim();
+  let without_gpui = trimmed
+    .strip_prefix("gpui-")
+    .or_else(|| trimmed.strip_prefix("GPUI-"))
+    .or_else(|| trimmed.strip_prefix("Gpui-"))
+    .unwrap_or(trimmed);
+  without_gpui
+    .trim_start_matches('v')
+    .trim_start_matches('V')
+    .to_string()
+}
+
+pub fn is_gpui_release_tag(tag: &str) -> bool {
+  let lower = tag.trim().to_ascii_lowercase();
+  lower.starts_with("gpui-v") || lower.starts_with("gpui-")
 }
 
 pub fn parse_version(value: &str) -> Option<(u64, u64, u64)> {
@@ -157,6 +171,15 @@ fn is_checksum_asset_name(lower: &str) -> bool {
     || lower.ends_with(".sha256")
 }
 
+fn name_has_os_token(lower: &str, os: UpdateOs) -> bool {
+  match os {
+    UpdateOs::Windows => lower.contains("windows") || lower.contains("win64") || lower.contains("win32"),
+    UpdateOs::Macos => lower.contains("macos") || lower.contains("darwin") || lower.contains("osx"),
+    UpdateOs::Linux => lower.contains("linux"),
+    UpdateOs::Other => false,
+  }
+}
+
 fn asset_os(name: &str) -> Option<UpdateOs> {
   let lower = name.to_ascii_lowercase();
   if lower.ends_with(".exe") || lower.ends_with(".msi") {
@@ -165,6 +188,16 @@ fn asset_os(name: &str) -> Option<UpdateOs> {
     Some(UpdateOs::Macos)
   } else if lower.ends_with(".appimage") || lower.ends_with(".deb") || lower.ends_with(".rpm") {
     Some(UpdateOs::Linux)
+  } else if lower.ends_with(".zip") {
+    if name_has_os_token(&lower, UpdateOs::Windows) {
+      Some(UpdateOs::Windows)
+    } else if name_has_os_token(&lower, UpdateOs::Macos) {
+      Some(UpdateOs::Macos)
+    } else if name_has_os_token(&lower, UpdateOs::Linux) {
+      Some(UpdateOs::Linux)
+    } else {
+      None
+    }
   } else {
     None
   }
@@ -196,7 +229,7 @@ fn asset_matches_platform(name: &str, os: UpdateOs, arch: UpdateArch) -> bool {
     if asset_os != os {
       return false;
     }
-  } else if os == UpdateOs::Other {
+  } else {
     return false;
   }
   if name_has_any_arch(name) {
@@ -387,19 +420,7 @@ fn http_client(timeout_secs: u64) -> Result<reqwest::blocking::Client, String> {
     .map_err(|err| err.to_string())
 }
 
-pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
-  let client = reqwest::blocking::Client::builder()
-    .user_agent("duckling-gpui")
-    .timeout(Duration::from_secs(20))
-    .build()
-    .map_err(|err| err.to_string())?;
-  let release: GithubRelease = client
-    .get(RELEASES_URL)
-    .send()
-    .and_then(|resp| resp.error_for_status())
-    .map_err(|err| err.to_string())?
-    .json()
-    .map_err(|err| err.to_string())?;
+fn release_info_from_github(release: GithubRelease) -> Result<ReleaseInfo, String> {
   let assets: Vec<(String, String)> = release
     .assets
     .iter()
@@ -433,6 +454,30 @@ pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
     gpui_asset_digest: digest,
     checksum_url,
   })
+}
+
+fn pick_gpui_release(releases: Vec<GithubRelease>) -> Option<GithubRelease> {
+  releases.into_iter().find(|release| {
+    is_gpui_release_tag(&release.tag_name)
+      || release.assets.iter().any(|asset| is_gpui_asset_name(&asset.name))
+  })
+}
+
+pub fn fetch_latest_release() -> Result<ReleaseInfo, String> {
+  let client = reqwest::blocking::Client::builder()
+    .user_agent("duckling-gpui")
+    .timeout(Duration::from_secs(20))
+    .build()
+    .map_err(|err| err.to_string())?;
+  let releases: Vec<GithubRelease> = client
+    .get(RELEASES_URL)
+    .send()
+    .and_then(|resp| resp.error_for_status())
+    .map_err(|err| err.to_string())?
+    .json()
+    .map_err(|err| err.to_string())?;
+  let release = pick_gpui_release(releases).ok_or_else(|| "no GPUI GitHub release is published yet".to_string())?;
+  release_info_from_github(release)
 }
 
 fn download_bytes(url: &str) -> Result<Vec<u8>, String> {

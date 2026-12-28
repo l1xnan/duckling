@@ -1,0 +1,216 @@
+name: GPUI Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: Publish a GitHub Release with the built installers
+        type: boolean
+        default: false
+      draft:
+        description: Create the GitHub Release as a draft
+        type: boolean
+        default: true
+      tag:
+        description: Release tag (defaults to gpui-v plus package.json version)
+        type: string
+        required: false
+  push:
+    tags:
+      - "gpui-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gpui-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-14
+            target: aarch64-apple-darwin
+            artifact: duckling-gpui-macos-aarch64
+            os: macos
+          - platform: macos-14
+            target: x86_64-apple-darwin
+            artifact: duckling-gpui-macos-x64
+            os: macos
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact: duckling-gpui-linux-x64
+            os: linux
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: duckling-gpui-windows-x64
+            os: windows
+    runs-on: ${{ matrix.platform }}
+    env:
+      DUCKDB_DOWNLOAD_LIB: "1"
+      DUCKLING_GPUI_TARGET: ${{ matrix.target }}
+      CARGO_TARGET_DIR: target-gpui
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: ". -> target-gpui"
+
+      - name: Install Linux build dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            clang \
+            cmake \
+            pkg-config \
+            libssl-dev \
+            libfontconfig1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libwayland-dev \
+            libvulkan-dev \
+            libgtk-3-dev \
+            fakeroot \
+            patchelf \
+            desktop-file-utils
+
+      - name: Install NSIS
+        if: matrix.os == 'windows'
+        run: choco install nsis -y
+
+      - name: Download appimagetool
+        if: matrix.os == 'linux'
+        run: |
+          curl -fsSL -o /tmp/appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x /tmp/appimagetool
+          echo "APPIMAGETOOL=/tmp/appimagetool" >> "$GITHUB_ENV"
+
+      - name: Import Apple signing certificate
+        if: matrix.os == 'macos'
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          if [[ -z "${APPLE_CERTIFICATE}" ]]; then
+            echo "No Apple certificate secret; building unsigned"
+            exit 0
+          fi
+          KEYCHAIN_PATH="$RUNNER_TEMP/duckling-gpui.keychain-db"
+          KEYCHAIN_PASSWORD="${KEYCHAIN_PASSWORD:-duckling-gpui}"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN_PATH" -P "${APPLE_CERTIFICATE_PASSWORD}" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+          echo "APPLE_SIGNING_IDENTITY=${APPLE_SIGNING_IDENTITY}" >> "$GITHUB_ENV"
+
+      - name: Build duckling-gpui
+        shell: bash
+        run: cargo build -p duckling-gpui --release --target ${{ matrix.target }} --target-dir target-gpui
+
+      - name: Package installers
+        shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          MACOS_ADHOC_SIGN: ${{ matrix.os == 'macos' && secrets.APPLE_SIGNING_IDENTITY == '' && '1' || '' }}
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          chmod +x crates/duckling-gpui/packaging/*.sh crates/duckling-gpui/packaging/*/*.sh
+          crates/duckling-gpui/packaging/package.sh
+          crates/duckling-gpui/packaging/checksums.sh dist-gpui
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist-gpui/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/gpui-v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-gpui-all
+          merge-multiple: true
+
+      - name: Combine checksums
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          root = "dist-gpui-all"
+          rows = []
+          for name in sorted(os.listdir(root)):
+              path = os.path.join(root, name)
+              if not os.path.isfile(path):
+                  continue
+              if name == "SHA256SUMS.txt" or name.endswith(".sha256"):
+                  continue
+              digest = hashlib.sha256()
+              with open(path, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                      digest.update(chunk)
+              hexdigest = digest.hexdigest()
+              rows.append(f"{hexdigest}  {name}")
+              with open(path + ".sha256", "w", encoding="utf-8") as out:
+                  out.write(hexdigest + "\n")
+          with open(os.path.join(root, "SHA256SUMS.txt"), "w", encoding="utf-8") as out:
+              out.write("\n".join(rows) + "\n")
+          print("\n".join(rows))
+          PY
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          TAG="${{ github.event.inputs.tag }}"
+          if [[ "${GITHUB_REF}" == refs/tags/gpui-v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          if [[ -z "$TAG" ]]; then
+            TAG="gpui-v${VERSION}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event.inputs.draft }}" == "false" ]]; then
+            echo "draft=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "draft=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Duckling GPUI ${{ steps.meta.outputs.tag }}
+          draft: ${{ steps.meta.outputs.draft }}
+          prerelease: true
+          generate_release_notes: true
+          files: dist-gpui-all/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

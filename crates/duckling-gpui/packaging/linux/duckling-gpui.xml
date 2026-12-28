@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-duckdb">
+    <comment>DuckDB database</comment>
+    <glob pattern="*.duckdb"/>
+  </mime-type>
+  <mime-type type="application/vnd.apache.parquet">
+    <comment>Apache Parquet</comment>
+    <glob pattern="*.parquet"/>
+  </mime-type>
+</mime-info>

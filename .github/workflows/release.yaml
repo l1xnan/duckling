@@ -6,6 +6,7 @@ on:
     # Sequence of patterns matched against refs/tags
     tags:
       - "*" # Push events to matching any tag format, i.e. 1.0, 20.15.10
+      - "!gpui-v*" # GPUI installers use .github/workflows/gpui-release.yml
 
 jobs:
   create-release:
