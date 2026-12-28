@@ -15,6 +15,6 @@ text = path.read_text(encoding="utf-8")
 updated, count = re.subn(r'(?m)^version = ".*"$', f'version = "{version}"', text, count=1)
 if count != 1:
     raise SystemExit("Packager.toml is missing a version field")
-path.write_text(updated, encoding="utf-8")
+path.write_text(updated, encoding="utf-8", newline="\n")
 print(version)
 PY

@@ -39,6 +39,8 @@ User-facing native docs: `website/docs/{en,zh}/development/gpui.mdx`.
 
 Installers are built with `cargo-packager` 0.11.8 and `Packager.toml`. Product version comes from the repo `package.json`; run `packaging/sync-version.sh` before packaging. Stage the DuckDB runtime with `packaging/stage-runtime.sh`, then write checksums with `packaging/checksums.sh`.
 
+`cargo build --target <triple>` writes the binary to `target-gpui/<triple>/release`. A host build without `--target` writes to `target-gpui/release`. cargo-packager 0.11.8 ignores `--binaries-dir` and reads `binariesDir` from `Packager.toml`; `stage-runtime.sh` rewrites that field to `PACKAGER_BINARIES_DIR` (default `target-gpui/release`).
+
 Windows icon and version metadata are still embedded by `build.rs` and `packaging/windows/duckling-gpui.rc`.
 
 `src/update.rs` matches these cargo-packager 0.11.8 asset names:

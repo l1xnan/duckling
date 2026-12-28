@@ -86,7 +86,7 @@ cargo packager --release -p duckling-gpui --out-dir dist-gpui
 crates/duckling-gpui/packaging/checksums.sh dist-gpui
 ```
 
-`stage-runtime.sh` 会把 `libduckdb` 复制到已构建二进制旁边，以便打包后的应用能够启动。
+`stage-runtime.sh` 会把 `libduckdb` 复制到已构建二进制旁边，以便打包后的应用能够启动。未传 `--target` 的本机构建会把 `duckling-gpui` 写到 `target-gpui/release`。`cargo build --target <triple>` 则会写到 `target-gpui/<triple>/release`。cargo-packager 0.11.8 会忽略 `--binaries-dir`，只读取 `Packager.toml` 中的 `binariesDir`；`stage-runtime.sh` 会把该字段改写成 `PACKAGER_BINARIES_DIR` 指向的目录（默认 `target-gpui/release`）。
 
 ### macOS
 
@@ -131,7 +131,7 @@ cargo packager --release -p duckling-gpui --formats deb,appimage --out-dir dist-
 
 ## CI 安装包与发布
 
-**GPUI Release** 工作流（`.github/workflows/gpui-release.yml`）使用 cargo-packager 0.11.8 构建 macOS arm64、macOS x64、Windows x64 和 Linux x64 安装包。它与 Tauri 的 **Release** 工作流相互独立。
+**GPUI Release** 工作流（`.github/workflows/gpui-release.yml`）使用 cargo-packager 0.11.8 构建 macOS arm64、macOS x64、Windows x64 和 Linux x64 安装包。每个任务都会传入 `--target`，因此从 `target-gpui/<triple>/release` 暂存并打包。它与 Tauri 的 **Release** 工作流相互独立。
 
 若要在不推送 tag 的情况下从 `feat/gpui` 构建安装包：
 
