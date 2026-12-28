@@ -11,8 +11,8 @@ use crate::actions::*;
 use crate::hotkeys::{display_key, HOTKEYS};
 
 pub(crate) fn open_hotkeys_dialog(window: &mut Window, cx: &mut App) {
-  let overrides = crate::workspace::current_workspace(cx)
-    .map(|ws| ws.read(cx).settings.hotkey_overrides.clone())
+  let overrides = crate::workspace::current_workspace_snapshot(cx)
+    .map(|snapshot| snapshot.settings.hotkey_overrides.clone())
     .unwrap_or_default();
   window.open_dialog(cx, move |dialog, _, _| {
     let mut list = v_flex().gap_2();

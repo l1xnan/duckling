@@ -53,8 +53,21 @@ impl Global for AppRuntime {}
 pub struct SettingsWindowHandle(pub AnyWindowHandle);
 impl Global for SettingsWindowHandle {}
 
+#[derive(Clone)]
+pub(crate) struct WorkspaceSnapshot {
+  pub(crate) settings: AppSettings,
+  pub(crate) connections: Vec<SavedConnection>,
+  pub(crate) ssh_profiles: Vec<SshProfile>,
+  pub(crate) active_id: Option<String>,
+  pub(crate) schema_tree: Option<connector::utils::TreeNode>,
+  pub(crate) where_history: Vec<String>,
+  pub(crate) order_by_history: Vec<String>,
+  pub(crate) data_dir: std::path::PathBuf,
+}
+
 struct WindowSlot {
   workspace: WeakEntity<Workspace>,
+  snapshot: Mutex<Option<WorkspaceSnapshot>>,
   tables: Mutex<HashMap<String, WeakEntity<ResultPanel>>>,
   request_ids: Mutex<HashSet<String>>,
 }
@@ -104,6 +117,7 @@ pub(crate) fn register_workspace_window(
       id,
       WindowSlot {
         workspace,
+        snapshot: Mutex::new(None),
         tables: Mutex::new(HashMap::new()),
         request_ids: Mutex::new(HashSet::new()),
       },
@@ -162,6 +176,48 @@ pub(crate) fn current_workspace(cx: &App) -> Option<Entity<Workspace>> {
 
 pub(crate) fn workspace_for_window(window: &Window, cx: &App) -> Option<Entity<Workspace>> {
   workspace_for_id(window.window_handle().window_id(), cx).or_else(|| current_workspace(cx))
+}
+
+fn slot_snapshot(slot: &WindowSlot) -> Option<WorkspaceSnapshot> {
+  slot
+    .snapshot
+    .lock()
+    .unwrap_or_else(|err| err.into_inner())
+    .clone()
+}
+
+pub(crate) fn workspace_snapshot_for_id(id: WindowId, cx: &App) -> Option<WorkspaceSnapshot> {
+  cx.try_global::<WorkspaceWindows>()?
+    .slots
+    .get(&id)
+    .and_then(slot_snapshot)
+}
+
+pub(crate) fn current_workspace_snapshot(cx: &App) -> Option<WorkspaceSnapshot> {
+  let registry = cx.try_global::<WorkspaceWindows>()?;
+  if let Some(active) = cx.active_window() {
+    let id = active.window_id();
+    if registry.settings_window == Some(id) {
+      if let Some(owner) = registry.settings_owner {
+        if let Some(snapshot) = registry.slots.get(&owner).and_then(slot_snapshot) {
+          return Some(snapshot);
+        }
+      }
+    }
+    if let Some(snapshot) = registry.slots.get(&id).and_then(slot_snapshot) {
+      return Some(snapshot);
+    }
+  }
+  registry.slots.values().find_map(slot_snapshot)
+}
+
+pub(crate) fn workspace_snapshot_for_window(window: &Window, cx: &App) -> Option<WorkspaceSnapshot> {
+  workspace_snapshot_for_id(window.window_handle().window_id(), cx)
+    .or_else(|| current_workspace_snapshot(cx))
+}
+
+pub(crate) fn read_workspace_snapshot(window_id: WindowId, cx: &App) -> Option<WorkspaceSnapshot> {
+  workspace_snapshot_for_id(window_id, cx).or_else(|| current_workspace_snapshot(cx))
 }
 
 pub(in crate::workspace) fn window_tables(
@@ -272,6 +328,7 @@ enum CommandTarget {
 }
 
 pub struct Workspace {
+  window_id: WindowId,
   pub(crate) runtime: Runtime,
   pub(crate) settings: AppSettings,
   connections: Vec<SavedConnection>,
@@ -340,6 +397,7 @@ impl Workspace {
     let focus = cx.focus_handle().tab_stop(true);
 
     let mut this = Self {
+      window_id: window.window_handle().window_id(),
       runtime,
       settings,
       connections,
@@ -400,12 +458,39 @@ impl Workspace {
     this
   }
 
+  fn snapshot(&self) -> WorkspaceSnapshot {
+    WorkspaceSnapshot {
+      settings: self.settings.clone(),
+      connections: self.connections().to_vec(),
+      ssh_profiles: self.ssh_profiles().to_vec(),
+      active_id: self.active_id().map(str::to_string),
+      schema_tree: self.schema_tree().cloned(),
+      where_history: self.workspace.where_history.clone(),
+      order_by_history: self.workspace.order_by_history.clone(),
+      data_dir: self.data_dir(),
+    }
+  }
+
+  pub(crate) fn publish_snapshot(&self, cx: &mut App) {
+    if cx.try_global::<WorkspaceWindows>().is_none() {
+      return;
+    }
+    let snapshot = self.snapshot();
+    cx.update_global::<WorkspaceWindows, _>(|registry, _| {
+      if let Some(slot) = registry.slots.get_mut(&self.window_id) {
+        *slot.snapshot.lock().unwrap_or_else(|err| err.into_inner()) = Some(snapshot);
+      }
+    });
+  }
+
   fn finish_startup(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    self.publish_snapshot(cx);
     let restored = self.restore_layout(window, cx);
     if !restored {
       self.restore_scratch(window, cx);
     }
     self.schedule_schema_refresh(cx);
+    self.publish_snapshot(cx);
   }
 
   pub(crate) fn data_dir(&self) -> std::path::PathBuf {
@@ -436,6 +521,7 @@ impl Workspace {
     }
     self.refresh_schema(cx);
     self.schedule_schema_refresh(cx);
+    self.publish_snapshot(cx);
     cx.notify();
   }
 
@@ -472,6 +558,15 @@ impl Workspace {
   }
 
   pub(crate) fn persist_all(&mut self) {
+    self.persist_disk();
+  }
+
+  pub(crate) fn persist_all_and_sync(&mut self, cx: &mut App) {
+    self.persist_disk();
+    self.publish_snapshot(cx);
+  }
+
+  fn persist_disk(&mut self) {
     let local = DurableState {
       settings: self.settings.clone(),
       connections: self.connections.clone(),
@@ -786,6 +881,7 @@ impl Workspace {
         }
         this.status = rust_i18n::t!("app.ready").to_string().into();
         this.rebuild_explorer(cx);
+        this.publish_snapshot(cx);
         cx.notify();
       });
     })
@@ -1097,7 +1193,7 @@ impl Workspace {
       .unwrap_or_else(new_id);
     if file_path.is_none() {
       self.workspace.last_scratch_id = Some(scratch_id.clone());
-      self.persist_all();
+      self.persist_all_and_sync(cx);
     }
     let cursor = self.editor_views.cursors.get(&scratch_id).copied();
     let panel = cx.new(|cx| {
@@ -1152,7 +1248,7 @@ impl Workspace {
               .workspace
               .sql_folders
               .push(path.to_string_lossy().to_string());
-            this.persist_all();
+            this.persist_all_and_sync(cx);
             this.rebuild_explorer(cx);
             this.rebuild_sql_tree(cx);
             cx.notify();
@@ -1360,7 +1456,7 @@ impl Workspace {
             sql: None,
           });
         }
-        self.persist_all();
+    self.persist_all_and_sync(cx);
         self.rebuild_explorer(cx);
         cx.notify();
       }
@@ -1369,31 +1465,31 @@ impl Workspace {
 
   pub(in crate::workspace) fn unpin_favorite(&mut self, id: &str, cx: &mut Context<Self>) {
     self.workspace.favorites.retain(|fav| fav.id != id);
-    self.persist_all();
+    self.persist_all_and_sync(cx);
     cx.notify();
   }
 
   pub(in crate::workspace) fn delete_bookmark(&mut self, id: &str, cx: &mut Context<Self>) {
     self.workspace.bookmarks.retain(|bookmark| bookmark.id != id);
-    self.persist_all();
+    self.persist_all_and_sync(cx);
     cx.notify();
   }
 
   pub(in crate::workspace) fn delete_run(&mut self, id: &str, cx: &mut Context<Self>) {
     self.workspace.runs.retain(|run| run.id != id);
-    self.persist_all();
+    self.persist_all_and_sync(cx);
     cx.notify();
   }
 
   pub(in crate::workspace) fn clear_history(&mut self, cx: &mut Context<Self>) {
     self.workspace.runs.clear();
-    self.persist_all();
+    self.persist_all_and_sync(cx);
     cx.notify();
   }
 
   pub(in crate::workspace) fn remove_sql_folder(&mut self, folder: &str, cx: &mut Context<Self>) {
     self.workspace.sql_folders.retain(|path| path != folder);
-    self.persist_all();
+    self.persist_all_and_sync(cx);
     self.rebuild_sql_tree(cx);
     cx.notify();
   }
@@ -1425,7 +1521,7 @@ impl Workspace {
     let _ = duckling_core::files::delete_scratch_sql(&self.data_dir(), scratch_id);
     if self.workspace.last_scratch_id.as_deref() == Some(scratch_id) {
       self.workspace.last_scratch_id = None;
-      self.persist_all();
+      self.persist_all_and_sync(cx);
     }
     self.rebuild_sql_tree(cx);
     cx.notify();
@@ -1775,6 +1871,7 @@ impl Render for Workspace {
     if !self.pending_open.is_empty() {
       self.handle_cli_paths(window, cx);
     }
+    self.publish_snapshot(cx);
     let view = cx.entity();
     let explorer_query = self.explorer_query.clone();
     let tree_state = self.explorer_tree.clone();
@@ -1837,13 +1934,13 @@ impl Render for Workspace {
       .on_action(cx.listener(|this, _: &ToggleDark, _, cx| {
         gpui_kit::component::Theme::change(gpui_kit::component::ThemeMode::Dark, None, cx);
         this.settings.dark = true;
-        this.persist_all();
+        this.persist_all_and_sync(cx);
         crate::settings::apply_fonts(&this.settings, cx);
       }))
       .on_action(cx.listener(|this, _: &ToggleLight, _, cx| {
         gpui_kit::component::Theme::change(gpui_kit::component::ThemeMode::Light, None, cx);
         this.settings.dark = false;
-        this.persist_all();
+        this.persist_all_and_sync(cx);
         crate::settings::apply_fonts(&this.settings, cx);
       }))
       .on_action(cx.listener(|this, _: &ToggleSidebar, _, cx| {
@@ -2079,6 +2176,7 @@ pub fn open_workspace_window(cx: &mut App, runtime: Runtime, args: Vec<String>) 
     });
     let workspace = cx.new(|cx| Workspace::new(runtime, args, window, cx));
     register_workspace_window(window, workspace.downgrade(), cx);
+    workspace.update(cx, |this, cx| this.publish_snapshot(cx));
     workspace.update(cx, |this, cx| this.finish_startup(window, cx));
     workspace
   })
@@ -2088,5 +2186,38 @@ pub fn open_workspace_window(cx: &mut App, runtime: Runtime, args: Vec<String>) 
 impl Drop for Workspace {
   fn drop(&mut self) {
     self.persist_all();
+  }
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+  use super::WorkspaceSnapshot;
+  use crate::persist::AppSettings;
+
+  #[test]
+  fn snapshot_exposes_render_fields_without_leasing_workspace() {
+    let snapshot = WorkspaceSnapshot {
+      settings: AppSettings {
+        default_beautify: false,
+        page_size: 250,
+        precision: 4,
+        ..AppSettings::default()
+      },
+      connections: Vec::new(),
+      ssh_profiles: Vec::new(),
+      active_id: Some("conn-1".into()),
+      schema_tree: None,
+      where_history: vec!["id > 1".into()],
+      order_by_history: vec!["id DESC".into()],
+      data_dir: std::path::PathBuf::from("duckling-gpui"),
+    };
+    let cloned = snapshot.clone();
+    assert!(!cloned.settings.default_beautify);
+    assert_eq!(cloned.settings.page_size, 250);
+    assert_eq!(cloned.settings.precision, 4);
+    assert_eq!(cloned.active_id.as_deref(), Some("conn-1"));
+    assert_eq!(cloned.where_history, vec!["id > 1"]);
+    assert_eq!(cloned.order_by_history, vec!["id DESC"]);
+    assert_eq!(cloned.data_dir, std::path::PathBuf::from("duckling-gpui"));
   }
 }

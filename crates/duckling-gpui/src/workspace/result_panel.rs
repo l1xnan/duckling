@@ -41,7 +41,8 @@ use crate::model::{GridData, LoadState};
 use crate::runtime::Runtime;
 use super::helpers::*;
 use super::{
-  current_workspace, register_window_request_id, unregister_window_request_id, workspace_for_id,
+  current_workspace, read_workspace_snapshot, register_window_request_id,
+  unregister_window_request_id, workspace_for_id, workspace_snapshot_for_window,
 };
 
 #[derive(Clone)]
@@ -149,9 +150,8 @@ impl ResultPanel {
       "select * from {}",
       crate::sql::quote_table_expr(&table, &payload.dialect)
     );
-    let beautify = workspace_for_id(window.window_handle().window_id(), cx)
-      .or_else(|| current_workspace(cx))
-      .map(|ws| ws.read(cx).settings.default_beautify)
+    let beautify = workspace_snapshot_for_window(window, cx)
+      .map(|snapshot| snapshot.settings.default_beautify)
       .unwrap_or(true);
     let data = GridData::with_defaults(page_size, sql.clone(), beautify);
     let table_state = cx.new(|cx| {
@@ -205,9 +205,8 @@ impl ResultPanel {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
-    let beautify = workspace_for_id(window.window_handle().window_id(), cx)
-      .or_else(|| current_workspace(cx))
-      .map(|ws| ws.read(cx).settings.default_beautify)
+    let beautify = workspace_snapshot_for_window(window, cx)
+      .map(|snapshot| snapshot.settings.default_beautify)
       .unwrap_or(true);
     let data = GridData::with_defaults(page_size, sql.clone(), beautify);
     let payload = payload.unwrap_or_default();
@@ -275,9 +274,8 @@ impl ResultPanel {
     window: &mut Window,
     cx: &mut Context<Self>,
   ) -> Self {
-    let beautify = workspace_for_id(window.window_handle().window_id(), cx)
-      .or_else(|| current_workspace(cx))
-      .map(|ws| ws.read(cx).settings.default_beautify)
+    let beautify = workspace_snapshot_for_window(window, cx)
+      .map(|snapshot| snapshot.settings.default_beautify)
       .unwrap_or(true);
     let data = GridData::with_defaults(page_size, sql.clone(), beautify);
     let table_state = cx.new(|cx| {
@@ -337,7 +335,7 @@ impl ResultPanel {
     };
     defer_workspace(self.window_id, cx, move |ws, cx| {
       if crate::persist::complete_query_run(&mut ws.workspace.runs, &id, ok, elapsed_ms) {
-        ws.persist_all();
+        ws.persist_all_and_sync(cx);
         ws.rebuild_explorer(cx);
         cx.notify();
       }
@@ -349,9 +347,8 @@ impl ResultPanel {
   }
 
   fn csv_params(&self, cx: &App) -> crate::file_read::CsvReadParams {
-    workspace_for_id(self.window_id, cx)
-      .or_else(|| current_workspace(cx))
-      .map(|ws| ws.read(cx).settings.csv.clone())
+    read_workspace_snapshot(self.window_id, cx)
+      .map(|snapshot| snapshot.settings.csv.clone())
       .unwrap_or_default()
   }
 
@@ -395,9 +392,8 @@ impl ResultPanel {
         });
       }
       if let TableEvent::ColumnWidthsChanged(widths) = event {
-        let precision = workspace_for_id(this.window_id, cx)
-          .or_else(|| current_workspace(cx))
-          .map(|ws| crate::grid_layout::clamp_precision(ws.read(cx).settings.precision))
+        let precision = read_workspace_snapshot(this.window_id, cx)
+          .map(|snapshot| crate::grid_layout::clamp_precision(snapshot.settings.precision))
           .unwrap_or(crate::grid_layout::DEFAULT_PRECISION);
         table.update(cx, |table, _| {
           table.delegate_mut().apply_widths(widths, precision);
@@ -444,7 +440,7 @@ impl ResultPanel {
     self.data.page = 0;
     defer_workspace(self.window_id, cx, move |ws, cx| {
       ws.settings.page_size = size;
-      ws.persist_all();
+      ws.persist_all_and_sync(cx);
       cx.notify();
     });
     self.reload(cx);
@@ -498,14 +494,14 @@ impl ResultPanel {
       table.delegate_mut().data.order_by = self.data.order_by.clone();
     });
     if !where_sql.is_empty() || !order_by.is_empty() {
-      defer_workspace(self.window_id, cx, move |ws, _| {
+      defer_workspace(self.window_id, cx, move |ws, cx| {
         if !where_sql.is_empty() {
           crate::persist::push_clause_term(&mut ws.workspace.where_history, &where_sql);
         }
         if !order_by.is_empty() {
           crate::persist::push_clause_term(&mut ws.workspace.order_by_history, &order_by);
         }
-        ws.persist_all();
+        ws.persist_all_and_sync(cx);
       });
     }
     self.data.page = 0;
@@ -1740,13 +1736,11 @@ impl Render for ResultPanel {
       .on_action(cx.listener(|this, _: &OpenPivot, window, cx| this.open_pivot(window, cx)))
       .on_action(cx.listener(|this, _: &OpenValueViewer, window, cx| this.open_value_viewer(window, cx)))
       .when(self.table_name.is_some(), |el| {
-        let where_terms = workspace_for_id(self.window_id, cx)
-          .or_else(|| current_workspace(cx))
-          .map(|ws| ws.read(cx).workspace.where_history.clone())
+        let where_terms = read_workspace_snapshot(self.window_id, cx)
+          .map(|snapshot| snapshot.where_history)
           .unwrap_or_default();
-        let order_terms = workspace_for_id(self.window_id, cx)
-          .or_else(|| current_workspace(cx))
-          .map(|ws| ws.read(cx).workspace.order_by_history.clone())
+        let order_terms = read_workspace_snapshot(self.window_id, cx)
+          .map(|snapshot| snapshot.order_by_history)
           .unwrap_or_default();
         let view = cx.entity().downgrade();
         el.child(
@@ -1945,9 +1939,8 @@ impl Render for ResultPanel {
               .dropdown_menu({
                 let view = view.clone();
                 let window_id = self.window_id;
-                let precision = workspace_for_id(self.window_id, cx)
-                  .or_else(|| current_workspace(cx))
-                  .map(|ws| ws.read(cx).settings.precision)
+                let precision = read_workspace_snapshot(self.window_id, cx)
+                  .map(|snapshot| snapshot.settings.precision)
                   .unwrap_or(crate::grid_layout::DEFAULT_PRECISION);
                 move |menu, _, _| {
                   let mut menu = menu.label(rust_i18n::t!("app.float_precision").to_string());
@@ -1983,7 +1976,7 @@ impl Render for ResultPanel {
                         }
                         defer_workspace(window_id, cx, move |ws, cx| {
                           ws.settings.precision = digits;
-                          ws.persist_all();
+                          ws.persist_all_and_sync(cx);
                           cx.refresh_windows();
                           cx.notify();
                         });

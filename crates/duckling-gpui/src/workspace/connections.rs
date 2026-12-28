@@ -1045,7 +1045,7 @@ pub(in crate::workspace) fn save_connection(
     if !secrets.is_empty() {
       let _ = duckling_core::secret_store::secret_set(&ws.data_dir(), &id, secrets.clone());
     }
-    ws.persist_all();
+    ws.persist_all_and_sync(cx);
     let runtime = ws.runtime.clone();
     let req = RegisterConnectionRequest {
       id,
@@ -1126,7 +1126,7 @@ pub(in crate::workspace) fn rename_selected_connection(ws: &mut Workspace, windo
                       ws.update(cx, |this, cx| {
                         if let Some(conn) = this.connections.iter_mut().find(|c| c.id == id) {
                           conn.display_name = next;
-                          this.persist_all();
+                          this.persist_all_and_sync(cx);
                           this.rebuild_explorer(cx);
                           cx.notify();
                         }
@@ -1185,7 +1185,7 @@ pub(in crate::workspace) fn delete_connection(ws: &mut Workspace, id: String, cx
         .await;
       let _ = duckling_core::secret_store::secret_delete(&data_dir, &id_clone);
       _ = this.update(cx, |this, cx| {
-        this.persist_all();
+        this.persist_all_and_sync(cx);
         this.rebuild_explorer(cx);
         if this.active_id.is_some() {
           this.refresh_schema(cx);
@@ -1208,7 +1208,7 @@ pub(in crate::workspace) fn move_selected_connection(ws: &mut Workspace, delta: 
       return;
     }
     ws.connections.swap(ix, next as usize);
-    ws.persist_all();
+    ws.persist_all_and_sync(cx);
     ws.rebuild_explorer(cx);
     cx.notify();
   }
@@ -1378,7 +1378,7 @@ pub(in crate::workspace) fn apply_connection_import(
             config: dto.config,
           });
         }
-        ws.persist_all();
+        ws.persist_all_and_sync(cx);
         ws.register_saved_connections(cx);
         ws.rebuild_explorer(cx);
         window.push_notification(
@@ -1634,7 +1634,7 @@ pub(in crate::workspace) fn open_ssh_profile_dialog(
                         } else {
                           this.ssh_profiles.push(profile);
                         }
-                        this.persist_all();
+                        this.persist_all_and_sync(cx);
                         cx.notify();
                         cx.refresh_windows();
                       });
@@ -1650,7 +1650,7 @@ pub(in crate::workspace) fn open_ssh_profile_dialog(
 pub(in crate::workspace) fn delete_ssh_profile(ws: &mut Workspace, id: &str, cx: &mut Context<Workspace>) {
   ws.ssh_profiles.retain(|profile| profile.id != id);
   let _ = duckling_core::secret_store::secret_delete(&ws.data_dir(), &ssh_profile_secret_id(id));
-  ws.persist_all();
+  ws.persist_all_and_sync(cx);
   cx.notify();
   cx.refresh_windows();
 }
@@ -1682,7 +1682,7 @@ pub(in crate::workspace) fn import_from_tauri(ws: &mut Workspace, window: &mut W
       }
       ws.connections.push(conn);
     }
-    ws.persist_all();
+    ws.persist_all_and_sync(cx);
     ws.register_saved_connections(cx);
     ws.rebuild_explorer(cx);
     window.push_notification(
