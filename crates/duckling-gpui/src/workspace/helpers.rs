@@ -140,17 +140,7 @@ pub(in crate::workspace) fn short_label(value: &str) -> String {
   }
 }
 
-pub(in crate::workspace) fn sql_preview(sql: &str, max_chars: usize) -> String {
-  let flat = sql.split_whitespace().collect::<Vec<_>>().join(" ");
-  if flat.is_empty() {
-    return String::new();
-  }
-  let mut preview: String = flat.chars().take(max_chars).collect();
-  if flat.chars().count() > max_chars {
-    preview.push('…');
-  }
-  preview
-}
+pub(in crate::workspace) use crate::sql::{flatten_sql, sql_preview};
 
 pub(in crate::workspace) fn scratch_label(data_dir: &std::path::Path, id: &str) -> String {
   if let Ok(sql) = duckling_core::files::read_scratch_sql(data_dir, id) {

@@ -2080,6 +2080,7 @@ impl Render for Workspace {
       )
       .child(
         StatusBar::new()
+          .overflow_hidden()
           .left(self.status.clone())
           .left(
             self
@@ -2087,7 +2088,15 @@ impl Render for Workspace {
               .map(connection_label)
               .unwrap_or_else(|| rust_i18n::t!("app.connection").to_string()),
           )
-          .child(self.last_sql.clone())
+          .child(
+            div()
+              .min_w_0()
+              .w_full()
+              .overflow_hidden()
+              .whitespace_nowrap()
+              .text_ellipsis()
+              .child(flatten_sql(&self.last_sql)),
+          )
           .right(self.selection_stats.clone())
           .right(format!(
             "{} {}{}",
