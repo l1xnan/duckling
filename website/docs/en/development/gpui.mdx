@@ -75,11 +75,18 @@ Open **Settings… → CLI / MCP** to check whether `duckling-gpui` is on `PATH`
 
 ## Build installers
 
-Product version comes from the repository `package.json`. Build a release binary into `target-gpui/`, then run the packaging script for the current OS. The scripts reuse the icons in `src-tauri/icons/` and write installers plus `SHA256SUMS.txt` under `dist-gpui/`.
+Product version comes from the repository `package.json`. Packaging uses [`cargo-packager`](https://docs.crabnebula.dev/packager/) 0.11.8 and `crates/duckling-gpui/Packager.toml`. The config reuses icons from `src-tauri/icons/` and writes installers under `dist-gpui/`.
 
 ```bash
+cargo install cargo-packager --version 0.11.8 --locked
+crates/duckling-gpui/packaging/sync-version.sh
 cargo build -p duckling-gpui --release --target-dir target-gpui
+crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --out-dir dist-gpui
+crates/duckling-gpui/packaging/checksums.sh dist-gpui
 ```
+
+`stage-runtime.sh` copies `libduckdb` next to the built binary so the packaged app can launch.
 
 ### macOS
 
@@ -88,39 +95,43 @@ On Apple Silicon or Intel Macs:
 ```bash
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 cargo build -p duckling-gpui --release --target aarch64-apple-darwin --target-dir target-gpui
-DUCKLING_GPUI_TARGET=aarch64-apple-darwin crates/duckling-gpui/packaging/macos/package.sh
+PACKAGER_BINARIES_DIR="$PWD/target-gpui/aarch64-apple-darwin/release" crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --target aarch64-apple-darwin --formats app,dmg \
+  --binaries-dir "$PWD/target-gpui/aarch64-apple-darwin/release" --out-dir dist-gpui
 ```
 
-Use `--target x86_64-apple-darwin` and `DUCKLING_GPUI_TARGET=x86_64-apple-darwin` for the Intel disk image. The script creates `Duckling GPUI.app` (`CFBundleIdentifier` `com.duckling.gpui`) with `.duckdb`, `.parquet`, and `.csv` document types, then writes `duckling-gpui_<version>_aarch64.dmg` or `duckling-gpui_<version>_x64.dmg`. Set `APPLE_SIGNING_IDENTITY` to Developer ID-sign the app, or `MACOS_ADHOC_SIGN=1` for an ad-hoc signature. Unsigned builds still succeed.
+Use `--target x86_64-apple-darwin` for the Intel disk image. cargo-packager creates `Duckling GPUI.app` (`com.duckling.gpui`) with `.duckdb`, `.parquet`, and `.csv` document types, then writes `Duckling GPUI_<version>_aarch64.dmg` or `Duckling GPUI_<version>_x64.dmg`. Signing and notarization use the native cargo-packager environment variables: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`, and `APPLE_KEYCHAIN_PROFILE`. Unsigned builds still succeed when those variables are unset.
 
 ### Windows
 
-From Git Bash or another Bash shell on Windows, with [NSIS](https://nsis.sourceforge.io/) installed:
+On Windows, install NSIS if cargo-packager does not download it automatically, then:
 
 ```bash
 cargo build -p duckling-gpui --release --target-dir target-gpui
-crates/duckling-gpui/packaging/windows/package.sh
+crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --formats nsis --out-dir dist-gpui
 ```
 
-The Windows build embeds the app icon and version metadata in `duckling-gpui.exe`. Packaging writes `duckling-gpui_<version>_x64-setup.exe` (Start Menu and Desktop shortcuts, uninstaller, `.duckdb` / `.parquet` / `.csv` associations) and a portable `duckling-gpui_<version>_windows_x64.zip`. Optional Authenticode signing uses `WINDOWS_CERTIFICATE` and `WINDOWS_CERTIFICATE_PASSWORD`.
+The Windows build embeds the app icon and version metadata in `duckling-gpui.exe`. Packaging writes `duckling-gpui_<version>_x64-setup.exe` with `.duckdb` / `.parquet` / `.csv` associations. Optional Authenticode signing uses a certificate thumbprint in `Packager.toml` or cargo-packager's Windows signing settings.
 
 ### Linux
 
 Install the GPUI build libraries, then package:
 
 ```bash
-sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libgtk-3-dev fakeroot patchelf
+sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libgtk-3-dev patchelf
 cargo build -p duckling-gpui --release --target-dir target-gpui
-crates/duckling-gpui/packaging/linux/package.sh
+crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --formats deb,appimage --out-dir dist-gpui
 ```
 
-This writes `duckling-gpui_<version>_amd64.deb` and `duckling-gpui_<version>_linux_amd64.tar.gz`. If `appimagetool` is on `PATH`, it also writes `duckling-gpui_<version>_amd64.AppImage`. The `.desktop` file registers `.duckdb`, `.parquet`, and `.csv`.
+This writes `duckling-gpui_<version>_amd64.deb` and `duckling-gpui_<version>_x86_64.AppImage`. The generated `.desktop` file registers `.duckdb`, `.parquet`, and `.csv`.
 
 In-app updates look for those exact asset names and verify `SHA256SUMS.txt` or a matching `.sha256` sidecar.
 
 ## CI installers and releases
 
-The **GPUI Release** workflow (`.github/workflows/gpui-release.yml`) builds macOS arm64, macOS x64, Windows x64, and Linux x64 installers. It is separate from the Tauri **Release** workflow.
+The **GPUI Release** workflow (`.github/workflows/gpui-release.yml`) builds macOS arm64, macOS x64, Windows x64, and Linux x64 installers with cargo-packager 0.11.8. It is separate from the Tauri **Release** workflow.
 
 To build installers from `feat/gpui` without pushing a tag:
 
@@ -130,7 +141,7 @@ To build installers from `feat/gpui` without pushing a tag:
 
 Pushing a tag named `gpui-v*` (for example `gpui-v0.61.0`) builds the same matrix and publishes a prerelease. Do not use Tauri `v*` tags for GPUI builds.
 
-Optional signing secrets: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `WINDOWS_CERTIFICATE`, `WINDOWS_CERTIFICATE_PASSWORD`. Missing secrets produce unsigned installers.
+Optional signing secrets: `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`, `APPLE_ID`, `APPLE_PASSWORD`, `APPLE_TEAM_ID`, `APPLE_KEYCHAIN_PROFILE`. Missing secrets produce unsigned installers.
 
 ## Current scope
 

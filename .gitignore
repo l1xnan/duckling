@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 dist-gpui
+crates/duckling-gpui/runtime/*
+!crates/duckling-gpui/runtime/.gitkeep
 *.local
 
 # Editor directories and files

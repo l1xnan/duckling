@@ -1,6 +1,7 @@
 fn main() {
   println!("cargo:rerun-if-changed=../../package.json");
   println!("cargo:rerun-if-changed=packaging/windows/duckling-gpui.rc");
+  println!("cargo:rerun-if-changed=Packager.toml");
   println!("cargo:rerun-if-changed=../../src-tauri/icons/icon.ico");
 
   #[cfg(windows)]

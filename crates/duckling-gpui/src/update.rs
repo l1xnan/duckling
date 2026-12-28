@@ -324,22 +324,22 @@ pub fn checksum_from_sums(text: &str, asset_name: &str) -> Option<String> {
     if line.is_empty() || line.starts_with('#') {
       continue;
     }
-    let mut parts = line.split_whitespace();
-    let Some(first) = parts.next() else {
-      continue;
-    };
-    let Some(second) = parts.next() else {
-      if let Some((name, digest)) = line.split_once('=') {
-        if name.trim().eq_ignore_ascii_case(asset_name) {
-          return parse_sha256_digest(digest);
-        }
+    if let Some((name, digest)) = line.split_once('=') {
+      if name.trim().eq_ignore_ascii_case(asset_name) {
+        return parse_sha256_digest(digest);
       }
+    }
+    let Some((first, rest)) = line.split_once(char::is_whitespace) else {
       continue;
     };
-    if first.eq_ignore_ascii_case(asset_name) {
-      return parse_sha256_digest(second);
+    let rest = rest.trim();
+    if rest.is_empty() {
+      continue;
     }
-    let file = second.trim_start_matches('*');
+    if first.eq_ignore_ascii_case(asset_name) {
+      return parse_sha256_digest(rest);
+    }
+    let file = rest.trim_start_matches('*');
     if file.eq_ignore_ascii_case(asset_name) || file.ends_with(&format!("/{asset_name}")) {
       return parse_sha256_digest(first);
     }

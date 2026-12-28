@@ -36,22 +36,25 @@ jobs:
             target: aarch64-apple-darwin
             artifact: duckling-gpui-macos-aarch64
             os: macos
+            formats: app,dmg
           - platform: macos-14
             target: x86_64-apple-darwin
             artifact: duckling-gpui-macos-x64
             os: macos
+            formats: app,dmg
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             artifact: duckling-gpui-linux-x64
             os: linux
+            formats: deb,appimage
           - platform: windows-latest
             target: x86_64-pc-windows-msvc
             artifact: duckling-gpui-windows-x64
             os: windows
+            formats: nsis
     runs-on: ${{ matrix.platform }}
     env:
       DUCKDB_DOWNLOAD_LIB: "1"
-      DUCKLING_GPUI_TARGET: ${{ matrix.target }}
       CARGO_TARGET_DIR: target-gpui
     steps:
       - uses: actions/checkout@v6
@@ -66,6 +69,11 @@ jobs:
         with:
           cache-on-failure: true
           workspaces: ". -> target-gpui"
+
+      - name: Install cargo-packager
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@0.11.8
 
       - name: Install Linux build dependencies
         if: matrix.os == 'linux'
@@ -83,60 +91,68 @@ jobs:
             libwayland-dev \
             libvulkan-dev \
             libgtk-3-dev \
-            fakeroot \
             patchelf \
             desktop-file-utils
+          mkdir -p "$HOME/.cache/.cargo-packager/AppImage"
+          curl -fsSL -o "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64" \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64"
 
-      - name: Install NSIS
-        if: matrix.os == 'windows'
-        run: choco install nsis -y
+      - name: Sync packager version
+        shell: bash
+        run: crates/duckling-gpui/packaging/sync-version.sh
 
-      - name: Download appimagetool
-        if: matrix.os == 'linux'
-        run: |
-          curl -fsSL -o /tmp/appimagetool \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x /tmp/appimagetool
-          echo "APPIMAGETOOL=/tmp/appimagetool" >> "$GITHUB_ENV"
-
-      - name: Import Apple signing certificate
+      - name: Apply macOS signing identity
         if: matrix.os == 'macos'
+        shell: bash
         env:
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
         run: |
-          if [[ -z "${APPLE_CERTIFICATE}" ]]; then
-            echo "No Apple certificate secret; building unsigned"
+          if [[ -z "${APPLE_SIGNING_IDENTITY}" ]]; then
+            echo "No APPLE_SIGNING_IDENTITY secret; packaging unsigned"
             exit 0
           fi
-          KEYCHAIN_PATH="$RUNNER_TEMP/duckling-gpui.keychain-db"
-          KEYCHAIN_PASSWORD="${KEYCHAIN_PASSWORD:-duckling-gpui}"
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          echo "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$KEYCHAIN_PATH" -P "${APPLE_CERTIFICATE_PASSWORD}" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security list-keychain -d user -s "$KEYCHAIN_PATH"
-          echo "APPLE_SIGNING_IDENTITY=${APPLE_SIGNING_IDENTITY}" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import os, pathlib
+          identity = os.environ["APPLE_SIGNING_IDENTITY"]
+          path = pathlib.Path("crates/duckling-gpui/Packager.toml")
+          text = path.read_text(encoding="utf-8")
+          if "signingIdentity" not in text:
+              text = text.replace("[macos]\n", f'[macos]\nsigningIdentity = "{identity}"\n', 1)
+              path.write_text(text, encoding="utf-8")
+          PY
 
       - name: Build duckling-gpui
         shell: bash
         run: cargo build -p duckling-gpui --release --target ${{ matrix.target }} --target-dir target-gpui
 
-      - name: Package installers
+      - name: Stage DuckDB runtime and package
         shell: bash
         env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          MACOS_ADHOC_SIGN: ${{ matrix.os == 'macos' && secrets.APPLE_SIGNING_IDENTITY == '' && '1' || '' }}
-          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
-          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_KEYCHAIN_PROFILE: ${{ secrets.APPLE_KEYCHAIN_PROFILE }}
         run: |
-          chmod +x crates/duckling-gpui/packaging/*.sh crates/duckling-gpui/packaging/*/*.sh
-          crates/duckling-gpui/packaging/package.sh
-          crates/duckling-gpui/packaging/checksums.sh dist-gpui
+          HOST_TARGET="$(rustc -vV | awk '/^host:/{print $2}')"
+          if [[ "${{ matrix.target }}" == "$HOST_TARGET" ]]; then
+            BINARIES_DIR="$PWD/target-gpui/release"
+          else
+            BINARIES_DIR="$PWD/target-gpui/${{ matrix.target }}/release"
+          fi
+          export PACKAGER_BINARIES_DIR="$BINARIES_DIR"
+          crates/duckling-gpui/packaging/stage-runtime.sh
+          export LD_LIBRARY_PATH="$BINARIES_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          cargo packager --release -p duckling-gpui \
+            --target ${{ matrix.target }} \
+            --formats ${{ matrix.formats }} \
+            --binaries-dir "$BINARIES_DIR" \
+            --out-dir "$PWD/dist-gpui"
+          rm -rf "$PWD/dist-gpui/.cargo-packager"
+          crates/duckling-gpui/packaging/checksums.sh "$PWD/dist-gpui"
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4

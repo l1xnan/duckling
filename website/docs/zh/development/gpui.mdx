@@ -75,11 +75,18 @@ CLI 同时接受 Tauri plugin-store 的 `connections.json` 结构和原生的 `{
 
 ## 构建安装包
 
-产品版本来自仓库根目录的 `package.json`。先把 release 二进制构建到 `target-gpui/`，再运行当前操作系统对应的打包脚本。脚本复用 `src-tauri/icons/` 中的图标，并把安装包和 `SHA256SUMS.txt` 写到 `dist-gpui/`。
+产品版本来自仓库根目录的 `package.json`。打包使用 [`cargo-packager`](https://docs.crabnebula.dev/packager/) 0.11.8 和 `crates/duckling-gpui/Packager.toml`。配置复用 `src-tauri/icons/` 中的图标，并把安装包写到 `dist-gpui/`。
 
 ```bash
+cargo install cargo-packager --version 0.11.8 --locked
+crates/duckling-gpui/packaging/sync-version.sh
 cargo build -p duckling-gpui --release --target-dir target-gpui
+crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --out-dir dist-gpui
+crates/duckling-gpui/packaging/checksums.sh dist-gpui
 ```
+
+`stage-runtime.sh` 会把 `libduckdb` 复制到已构建二进制旁边，以便打包后的应用能够启动。
 
 ### macOS
 
@@ -88,39 +95,43 @@ cargo build -p duckling-gpui --release --target-dir target-gpui
 ```bash
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
 cargo build -p duckling-gpui --release --target aarch64-apple-darwin --target-dir target-gpui
-DUCKLING_GPUI_TARGET=aarch64-apple-darwin crates/duckling-gpui/packaging/macos/package.sh
+PACKAGER_BINARIES_DIR="$PWD/target-gpui/aarch64-apple-darwin/release" crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --target aarch64-apple-darwin --formats app,dmg \
+  --binaries-dir "$PWD/target-gpui/aarch64-apple-darwin/release" --out-dir dist-gpui
 ```
 
-Intel 磁盘镜像使用 `--target x86_64-apple-darwin` 和 `DUCKLING_GPUI_TARGET=x86_64-apple-darwin`。脚本会生成 `Duckling GPUI.app`（`CFBundleIdentifier` 为 `com.duckling.gpui`），并声明 `.duckdb`、`.parquet`、`.csv` 文档类型，然后写出 `duckling-gpui_<version>_aarch64.dmg` 或 `duckling-gpui_<version>_x64.dmg`。设置 `APPLE_SIGNING_IDENTITY` 可用 Developer ID 签名，或设置 `MACOS_ADHOC_SIGN=1` 做 ad-hoc 签名。未签名构建仍会成功。
+Intel 磁盘镜像使用 `--target x86_64-apple-darwin`。cargo-packager 会生成 `Duckling GPUI.app`（`com.duckling.gpui`），并声明 `.duckdb`、`.parquet`、`.csv` 文档类型，然后写出 `Duckling GPUI_<version>_aarch64.dmg` 或 `Duckling GPUI_<version>_x64.dmg`。签名和公证使用 cargo-packager 原生环境变量：`APPLE_CERTIFICATE`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_SIGNING_IDENTITY`、`APPLE_ID`、`APPLE_PASSWORD`、`APPLE_TEAM_ID` 和 `APPLE_KEYCHAIN_PROFILE`。未设置这些变量时仍会生成未签名构建。
 
 ### Windows
 
-在已安装 [NSIS](https://nsis.sourceforge.io/) 的 Windows 上，通过 Git Bash 或其他 Bash 环境执行：
+在 Windows 上，如果 cargo-packager 没有自动下载 NSIS，请先安装 NSIS，然后执行：
 
 ```bash
 cargo build -p duckling-gpui --release --target-dir target-gpui
-crates/duckling-gpui/packaging/windows/package.sh
+crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --formats nsis --out-dir dist-gpui
 ```
 
-Windows 构建会把应用图标和版本元数据写入 `duckling-gpui.exe`。打包会生成 `duckling-gpui_<version>_x64-setup.exe`（开始菜单和桌面快捷方式、卸载程序，以及 `.duckdb` / `.parquet` / `.csv` 文件关联）和便携版 `duckling-gpui_<version>_windows_x64.zip`。可选的 Authenticode 签名使用 `WINDOWS_CERTIFICATE` 与 `WINDOWS_CERTIFICATE_PASSWORD`。
+Windows 构建会把应用图标和版本元数据写入 `duckling-gpui.exe`。打包会生成带有 `.duckdb` / `.parquet` / `.csv` 文件关联的 `duckling-gpui_<version>_x64-setup.exe`。可选的 Authenticode 签名使用 `Packager.toml` 中的证书指纹，或 cargo-packager 的 Windows 签名设置。
 
 ### Linux
 
 先安装 GPUI 构建依赖，再打包：
 
 ```bash
-sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libgtk-3-dev fakeroot patchelf
+sudo apt-get install -y libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev libgtk-3-dev patchelf
 cargo build -p duckling-gpui --release --target-dir target-gpui
-crates/duckling-gpui/packaging/linux/package.sh
+crates/duckling-gpui/packaging/stage-runtime.sh
+cargo packager --release -p duckling-gpui --formats deb,appimage --out-dir dist-gpui
 ```
 
-脚本会写出 `duckling-gpui_<version>_amd64.deb` 和 `duckling-gpui_<version>_linux_amd64.tar.gz`。如果 `PATH` 中有 `appimagetool`，还会写出 `duckling-gpui_<version>_amd64.AppImage`。`.desktop` 文件会注册 `.duckdb`、`.parquet` 和 `.csv`。
+脚本会写出 `duckling-gpui_<version>_amd64.deb` 和 `duckling-gpui_<version>_x86_64.AppImage`。生成的 `.desktop` 文件会注册 `.duckdb`、`.parquet` 和 `.csv`。
 
 应用内更新会查找这些确切的资源文件名，并校验 `SHA256SUMS.txt` 或对应的 `.sha256` 旁路文件。
 
 ## CI 安装包与发布
 
-**GPUI Release** 工作流（`.github/workflows/gpui-release.yml`）会构建 macOS arm64、macOS x64、Windows x64 和 Linux x64 安装包。它与 Tauri 的 **Release** 工作流相互独立。
+**GPUI Release** 工作流（`.github/workflows/gpui-release.yml`）使用 cargo-packager 0.11.8 构建 macOS arm64、macOS x64、Windows x64 和 Linux x64 安装包。它与 Tauri 的 **Release** 工作流相互独立。
 
 若要在不推送 tag 的情况下从 `feat/gpui` 构建安装包：
 
@@ -130,7 +141,7 @@ crates/duckling-gpui/packaging/linux/package.sh
 
 推送名为 `gpui-v*` 的 tag（例如 `gpui-v0.61.0`）会构建同一矩阵并发布预发布版本。不要把 Tauri 的 `v*` tag 用于 GPUI 构建。
 
-可选签名密钥：`APPLE_CERTIFICATE`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_SIGNING_IDENTITY`、`WINDOWS_CERTIFICATE`、`WINDOWS_CERTIFICATE_PASSWORD`。缺少这些密钥时会生成未签名安装包。
+可选签名密钥：`APPLE_CERTIFICATE`、`APPLE_CERTIFICATE_PASSWORD`、`APPLE_SIGNING_IDENTITY`、`APPLE_ID`、`APPLE_PASSWORD`、`APPLE_TEAM_ID`、`APPLE_KEYCHAIN_PROFILE`。缺少这些密钥时会生成未签名安装包。
 
 ## 当前范围
 

@@ -1,0 +1,71 @@
+# cargo-packager 0.11.8
+# Version is kept in sync with the repository package.json (CI rewrites it before packaging).
+
+name = "duckling-gpui"
+productName = "Duckling GPUI"
+identifier = "com.duckling.gpui"
+version = "0.61.0"
+description = "Experimental native Duckling shell for browsing DuckDB, Parquet, CSV, and SQL databases."
+longDescription = "Duckling GPUI is an experimental gpui-kit desktop shell. It browses DuckDB, Parquet, CSV, and SQL databases and does not replace the Tauri app."
+homepage = "https://github.com/l1xnan/duckling"
+authors = ["Duckling"]
+publisher = "Duckling"
+licenseFile = "../../LICENSE"
+category = "DeveloperTool"
+outDir = "../../dist-gpui"
+binariesDir = "../../target-gpui/release"
+formats = ["app", "dmg", "nsis", "deb", "appimage"]
+icons = [
+  "../../src-tauri/icons/32x32.png",
+  "../../src-tauri/icons/128x128.png",
+  "../../src-tauri/icons/128x128@2x.png",
+  "../../src-tauri/icons/icon.png",
+  "../../src-tauri/icons/icon.icns",
+  "../../src-tauri/icons/icon.ico",
+]
+resources = ["runtime/*.so", "runtime/*.dylib", "runtime/*.dll"]
+
+[[binaries]]
+path = "duckling-gpui"
+main = true
+
+[[fileAssociations]]
+extensions = ["duckdb"]
+name = "DuckDB Database"
+description = "DuckDB Database"
+mimeType = "application/vnd.duckdb"
+role = "editor"
+
+[[fileAssociations]]
+extensions = ["parquet"]
+name = "Parquet File"
+description = "Parquet File"
+mimeType = "application/vnd.apache.parquet"
+role = "editor"
+
+[[fileAssociations]]
+extensions = ["csv"]
+name = "CSV File"
+description = "CSV File"
+mimeType = "text/csv"
+role = "editor"
+
+[macos]
+minimumSystemVersion = "11.0"
+
+[windows]
+digestAlgorithm = "sha256"
+timestampUrl = "http://timestamp.digicert.com"
+
+[nsis]
+installerIcon = "../../src-tauri/icons/icon.ico"
+installMode = "both"
+
+[linux]
+generateDesktopEntry = true
+
+[deb]
+packageName = "duckling-gpui"
+section = "database"
+priority = "optional"
+depends = ["libgtk-3-0 | libgtk-3-0t64", "libxkbcommon0", "libxkbcommon-x11-0", "libvulkan1"]
