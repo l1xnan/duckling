@@ -58,6 +58,9 @@ fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>, cx: 
   }
   if let Some(rest) = id.strip_prefix("node:") {
     if let Some((conn_id, path)) = rest.split_once(':') {
+      if crate::reveal::is_browsable_data_file(path) {
+        return table_node_menu(menu, conn_id.to_string(), path.to_string(), view, cx);
+      }
       return schema_node_menu(menu, conn_id.to_string(), path.to_string(), view, cx);
     }
   }

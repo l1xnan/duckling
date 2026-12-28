@@ -36,11 +36,31 @@ pub fn explorer_node_id(conn_id: &str, node: &TreeNode) -> String {
   }
 }
 
-fn is_file_node_type(node_type: &str) -> bool {
+pub fn is_file_node_type(node_type: &str) -> bool {
   matches!(
-    node_type,
+    node_type.to_ascii_lowercase().as_str(),
     "csv" | "tsv" | "parquet" | "xlsx" | "json" | "jsonl" | "ndjson"
   )
+}
+
+pub fn is_browsable_data_file(path: &str) -> bool {
+  let ext = std::path::Path::new(path)
+    .extension()
+    .and_then(|ext| ext.to_str())
+    .unwrap_or("")
+    .to_ascii_lowercase();
+  matches!(
+    ext.as_str(),
+    "csv" | "tsv" | "parquet" | "xlsx" | "json" | "jsonl" | "ndjson"
+  )
+}
+
+fn is_leaf_file_root(node: &TreeNode) -> bool {
+  node.children.is_none()
+    && (matches!(
+      node.node_type.to_ascii_lowercase().as_str(),
+      "table" | "view" | "file"
+    ) || is_file_node_type(&node.node_type))
 }
 
 pub fn data_file_icon_kind(path: &str) -> Option<&'static str> {
@@ -62,7 +82,7 @@ pub fn collect_reveal_nodes(conn_id: &str, tree: &TreeNode) -> Vec<RevealNode> {
 }
 
 fn walk(conn_id: &str, node: &TreeNode, is_root: bool, out: &mut Vec<RevealNode>) {
-  if !is_root {
+  if !is_root || is_leaf_file_root(node) {
     out.push(RevealNode {
       conn_id: conn_id.to_string(),
       node_id: explorer_node_id(conn_id, node),
@@ -164,12 +184,15 @@ fn walk_ancestors(
   target: &str,
   ancestors: &mut Vec<String>,
 ) -> bool {
-  let id = if is_root {
+  let id = if is_root && !is_leaf_file_root(node) {
     format!("conn:{conn_id}")
   } else {
     explorer_node_id(conn_id, node)
   };
   if id == target {
+    if is_root && is_leaf_file_root(node) {
+      ancestors.push(format!("conn:{conn_id}"));
+    }
     return true;
   }
   if let Some(children) = &node.children {
@@ -275,6 +298,19 @@ mod tests {
     assert_eq!(data_file_icon_kind("/data/sales/b.parquet"), Some("file"));
     assert_eq!(data_file_icon_kind("/data/sales/c.json"), Some("text"));
     assert_eq!(data_file_icon_kind("orders"), None);
+    let upper = node("UPPER.CSV", "/data/sales/UPPER.CSV", "CSV", None);
+    assert_eq!(explorer_node_id("folder1", &upper), "table:folder1:/data/sales/UPPER.CSV");
+    assert!(is_browsable_data_file("/data/sales/UPPER.CSV"));
+    assert!(!is_browsable_data_file("/data/sales/shop.sqlite"));
+  }
+
+  #[test]
+  fn file_connection_root_is_revealed_and_searchable() {
+    let tree = node("sales.csv", "/data/sales.csv", "csv", None);
+    let hit = resolve_file_reveal("/data/sales.csv", &[("file1".into(), tree.clone())]).unwrap();
+    assert_eq!(hit.node_id, "table:file1:/data/sales.csv");
+    let ancestors = ancestor_node_ids("file1", &tree, "table:file1:/data/sales.csv");
+    assert_eq!(ancestors, vec!["conn:file1".to_string()]);
   }
 
   #[test]

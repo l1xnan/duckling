@@ -32,7 +32,7 @@ impl SchemaObjectKind {
 }
 
 fn classify(node_type: &str) -> Option<SchemaObjectKind> {
-  match node_type {
+  match node_type.to_ascii_lowercase().as_str() {
     "database" => Some(SchemaObjectKind::Database),
     "schema" => Some(SchemaObjectKind::Schema),
     "table" => Some(SchemaObjectKind::Table),
@@ -51,7 +51,7 @@ pub fn collect_schema_objects(conn_id: &str, node: &connector::utils::TreeNode) 
 }
 
 fn walk(conn_id: &str, node: &connector::utils::TreeNode, is_root: bool, out: &mut Vec<SchemaObject>) {
-  if !is_root {
+  if !is_root || node.children.is_none() {
     if let Some(kind) = classify(&node.node_type) {
       out.push(SchemaObject {
         conn_id: conn_id.to_string(),
@@ -120,5 +120,14 @@ mod tests {
     assert_eq!(items.len(), 1);
     assert_eq!(items[0].kind, SchemaObjectKind::File);
     assert_eq!(items[0].path, "/data/sales.csv");
+  }
+
+  #[test]
+  fn collects_file_connection_root_and_uppercase_types() {
+    let tree = node("UPPER.CSV", "/data/UPPER.CSV", "CSV", None);
+    let items = collect_schema_objects("file1", &tree);
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0].kind, SchemaObjectKind::File);
+    assert_eq!(items[0].path, "/data/UPPER.CSV");
   }
 }

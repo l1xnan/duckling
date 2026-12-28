@@ -83,7 +83,7 @@ impl Connection for FolderConnection {
     }
 
     let path = Path::new(table);
-    let ext = path.extension().unwrap_or_default();
+    let ext = path_extension_lower(path);
     let sql = if path.is_dir() {
       let mut tmp = vec![];
       let pattern = format!("{table}/**/*.parquet");
@@ -108,6 +108,10 @@ impl Connection for FolderConnection {
       format!("DESCRIBE select * from read_csv('{table}', union_by_name=true)")
     } else if ext == "tsv" {
       format!("DESCRIBE select * from read_csv('{table}', union_by_name=true, delim='\t')")
+    } else if ext == "xlsx" {
+      format!("DESCRIBE select * from read_xlsx('{table}', ignore_errors=true)")
+    } else if ext == "json" || ext == "jsonl" {
+      format!("DESCRIBE select * from read_json('{table}', union_by_name=true)")
     } else {
       String::new()
     };
@@ -175,7 +179,7 @@ impl Connection for FolderConnection {
   async fn find(&self, value: &str, table: &str) -> anyhow::Result<RawArrowData> {
     let path = Path::new(table);
 
-    let ext = path.extension().unwrap_or_default();
+    let ext = path_extension_lower(path);
     let sql = if path.is_dir() {
       let mut tmp = vec![];
       let pattern = format!("{table}/**/*.parquet");
@@ -208,6 +212,8 @@ impl Connection for FolderConnection {
       format!("select * from read_csv('{table}', union_by_name=true, filename=true, delim='\t')")
     } else if ext == "xlsx" {
       format!("select * from read_xlsx('{table}', ignore_errors=true)")
+    } else if ext == "json" || ext == "jsonl" {
+      format!("select * from read_json('{table}', union_by_name=true, filename=true)")
     } else {
       String::new()
     };
@@ -363,13 +369,9 @@ pub fn directory_tree<P: AsRef<Path>>(path: P) -> Option<TreeNode> {
   if !is_dir {
     size = path.metadata().ok().map(|m| m.len());
 
-    if let Some(file_ext) = path.extension() {
-      let file_ext = file_ext.to_string_lossy().to_string();
+    if path.extension().is_some() {
+      let file_ext = path_extension_lower(path);
       if !file_list::READABLE_EXTENSIONS.contains(&file_ext.as_str()) {
-        return None;
-      }
-
-      if name.starts_with("~$") && name.ends_with(".xlsx") {
         return None;
       }
 
@@ -459,6 +461,14 @@ pub fn resolve_folder_drop_path(root: &str, table: &str) -> anyhow::Result<PathB
   Ok(target)
 }
 
+fn path_extension_lower(path: &Path) -> String {
+  path
+    .extension()
+    .and_then(|ext| ext.to_str())
+    .unwrap_or("")
+    .to_ascii_lowercase()
+}
+
 fn exist_glob(pattern: &str) -> bool {
   if let Ok(ref mut items) = glob(pattern)
     && let Some(Ok(_)) = items.next()
@@ -485,6 +495,28 @@ mod drop_path_tests {
     assert!(resolve_folder_drop_path("/data/sales", "../secret.csv").is_err());
     assert!(resolve_folder_drop_path("/data/sales", "/data/sales").is_err());
   }
+}
+
+#[test]
+fn directory_tree_lists_uppercase_data_files() {
+  let dir = std::env::temp_dir().join(format!("duckling-folder-case-{}", std::process::id()));
+  let _ = std::fs::remove_dir_all(&dir);
+  std::fs::create_dir_all(&dir).unwrap();
+  std::fs::write(dir.join("UPPER.CSV"), "id\n1\n").unwrap();
+  std::fs::write(dir.join("notes.JSON"), "[]").unwrap();
+  std::fs::write(dir.join("skip.TXT"), "no").unwrap();
+  let tree = directory_tree(&dir).unwrap();
+  let children = tree.children.unwrap();
+  let mut names: Vec<_> = children.iter().map(|node| (node.name.clone(), node.node_type.clone())).collect();
+  names.sort();
+  assert_eq!(
+    names,
+    vec![
+      ("UPPER.CSV".into(), "csv".into()),
+      ("notes.JSON".into(), "json".into()),
+    ]
+  );
+  let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[tokio::test]
