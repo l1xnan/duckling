@@ -34,3 +34,18 @@ GPUI_KIT_DRIVER=stdin cargo run -p duckling-gpui --features driver --target-dir 
 Send one driver command per line (`windows`, `find id:welcome-sql`, `click id:welcome-sql`, `screenshot out.png`). Prefer `cargo test` for behavior that must stay correct.
 
 User-facing native docs: `website/docs/{en,zh}/development/gpui.mdx`.
+
+## Packaging
+
+Installers are built with `cargo-packager` 0.11.8 and `Packager.toml`. Product version comes from the repo `package.json`; run `packaging/sync-version.sh` before packaging. Stage the DuckDB runtime with `packaging/stage-runtime.sh`, then write checksums with `packaging/checksums.sh`.
+
+Windows icon and version metadata are still embedded by `build.rs` and `packaging/windows/duckling-gpui.rc`.
+
+`src/update.rs` matches these cargo-packager 0.11.8 asset names:
+
+- `Duckling GPUI_<version>_aarch64.dmg` / `Duckling GPUI_<version>_x64.dmg`
+- `duckling-gpui_<version>_x64-setup.exe`
+- `duckling-gpui_<version>_x86_64.AppImage` / `duckling-gpui_<version>_amd64.deb`
+- `SHA256SUMS.txt` and `<asset>.sha256`
+
+CI: `.github/workflows/gpui-release.yml` (`workflow_dispatch` or `gpui-v*` tags). Do not reuse Tauri `v*` tags.

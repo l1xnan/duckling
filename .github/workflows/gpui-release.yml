@@ -1,0 +1,232 @@
+name: GPUI Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: Publish a GitHub Release with the built installers
+        type: boolean
+        default: false
+      draft:
+        description: Create the GitHub Release as a draft
+        type: boolean
+        default: true
+      tag:
+        description: Release tag (defaults to gpui-v plus package.json version)
+        type: string
+        required: false
+  push:
+    tags:
+      - "gpui-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gpui-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-14
+            target: aarch64-apple-darwin
+            artifact: duckling-gpui-macos-aarch64
+            os: macos
+            formats: app,dmg
+          - platform: macos-14
+            target: x86_64-apple-darwin
+            artifact: duckling-gpui-macos-x64
+            os: macos
+            formats: app,dmg
+          - platform: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact: duckling-gpui-linux-x64
+            os: linux
+            formats: deb,appimage
+          - platform: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: duckling-gpui-windows-x64
+            os: windows
+            formats: nsis
+    runs-on: ${{ matrix.platform }}
+    env:
+      DUCKDB_DOWNLOAD_LIB: "1"
+      CARGO_TARGET_DIR: target-gpui
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          cache-on-failure: true
+          workspaces: ". -> target-gpui"
+
+      - name: Install cargo-packager
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-packager@0.11.8
+
+      - name: Install Linux build dependencies
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            clang \
+            cmake \
+            pkg-config \
+            libssl-dev \
+            libfontconfig1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libwayland-dev \
+            libvulkan-dev \
+            libgtk-3-dev \
+            patchelf \
+            desktop-file-utils
+          mkdir -p "$HOME/.cache/.cargo-packager/AppImage"
+          curl -fsSL -o "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64" \
+            https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64
+          chmod 755 "$HOME/.cache/.cargo-packager/AppImage/AppRun-x86_64"
+
+      - name: Sync packager version
+        shell: bash
+        run: crates/duckling-gpui/packaging/sync-version.sh
+
+      - name: Apply macOS signing identity
+        if: matrix.os == 'macos'
+        shell: bash
+        env:
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+        run: |
+          if [[ -z "${APPLE_SIGNING_IDENTITY}" ]]; then
+            echo "No APPLE_SIGNING_IDENTITY secret; packaging unsigned"
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os, pathlib
+          identity = os.environ["APPLE_SIGNING_IDENTITY"]
+          path = pathlib.Path("crates/duckling-gpui/Packager.toml")
+          text = path.read_text(encoding="utf-8")
+          if "signingIdentity" not in text:
+              text = text.replace("[macos]\n", f'[macos]\nsigningIdentity = "{identity}"\n', 1)
+              path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Build duckling-gpui
+        shell: bash
+        run: cargo build -p duckling-gpui --release --target ${{ matrix.target }} --target-dir target-gpui
+
+      - name: Stage DuckDB runtime and package
+        shell: bash
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_KEYCHAIN_PROFILE: ${{ secrets.APPLE_KEYCHAIN_PROFILE }}
+        run: |
+          HOST_TARGET="$(rustc -vV | awk '/^host:/{print $2}')"
+          if [[ "${{ matrix.target }}" == "$HOST_TARGET" ]]; then
+            BINARIES_DIR="$PWD/target-gpui/release"
+          else
+            BINARIES_DIR="$PWD/target-gpui/${{ matrix.target }}/release"
+          fi
+          export PACKAGER_BINARIES_DIR="$BINARIES_DIR"
+          crates/duckling-gpui/packaging/stage-runtime.sh
+          export LD_LIBRARY_PATH="$BINARIES_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          cargo packager --release -p duckling-gpui \
+            --target ${{ matrix.target }} \
+            --formats ${{ matrix.formats }} \
+            --binaries-dir "$BINARIES_DIR" \
+            --out-dir "$PWD/dist-gpui"
+          rm -rf "$PWD/dist-gpui/.cargo-packager"
+          crates/duckling-gpui/packaging/checksums.sh "$PWD/dist-gpui"
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: |
+            dist-gpui/*
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/gpui-v') || (github.event_name == 'workflow_dispatch' && inputs.create_release)
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-gpui-all
+          merge-multiple: true
+
+      - name: Combine checksums
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          root = "dist-gpui-all"
+          rows = []
+          for name in sorted(os.listdir(root)):
+              path = os.path.join(root, name)
+              if not os.path.isfile(path):
+                  continue
+              if name == "SHA256SUMS.txt" or name.endswith(".sha256"):
+                  continue
+              digest = hashlib.sha256()
+              with open(path, "rb") as fh:
+                  for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                      digest.update(chunk)
+              hexdigest = digest.hexdigest()
+              rows.append(f"{hexdigest}  {name}")
+              with open(path + ".sha256", "w", encoding="utf-8") as out:
+                  out.write(hexdigest + "\n")
+          with open(os.path.join(root, "SHA256SUMS.txt"), "w", encoding="utf-8") as out:
+              out.write("\n".join(rows) + "\n")
+          print("\n".join(rows))
+          PY
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          VERSION=$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')
+          TAG="${{ github.event.inputs.tag }}"
+          if [[ "${GITHUB_REF}" == refs/tags/gpui-v* ]]; then
+            TAG="${GITHUB_REF#refs/tags/}"
+          fi
+          if [[ -z "$TAG" ]]; then
+            TAG="gpui-v${VERSION}"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "${{ github.event.inputs.draft }}" == "false" ]]; then
+            echo "draft=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "draft=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Duckling GPUI ${{ steps.meta.outputs.tag }}
+          draft: ${{ steps.meta.outputs.draft }}
+          prerelease: true
+          generate_release_notes: true
+          files: dist-gpui-all/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

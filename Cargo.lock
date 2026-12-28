@@ -2971,6 +2971,7 @@ dependencies = [
  "connector",
  "duckling-cli",
  "duckling-core",
+ "embed-resource",
  "gpui-kit",
  "log",
  "lsp-types",
