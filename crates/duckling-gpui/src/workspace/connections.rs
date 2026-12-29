@@ -3,7 +3,7 @@ use duckling_core::connection_registry::RegisterConnectionRequest;
 use duckling_core::payload::DialectPayload;
 use duckling_core::secret_store::ConnectionSecrets;
 use serde_json::json;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dialog::DialogFooter;
 use gpui_kit::component::form::{field, Form};
@@ -1152,6 +1152,7 @@ pub(in crate::workspace) fn confirm_delete_connection(ws: &mut Workspace, window
         .title(rust_i18n::t!("app.delete_connection").to_string())
         .description(rust_i18n::t!("app.delete_connection_hint").to_string())
         .confirm()
+        .ok_variant(ButtonVariant::Danger)
         .on_ok(move |_, _, cx| {
           if let Some(ws) = view.upgrade() {
             ws.update(cx, |this, cx| this.delete_connection(id.clone(), cx));

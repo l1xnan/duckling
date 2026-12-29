@@ -6,7 +6,7 @@ use std::time::Duration;
 use duckling_core::connection_registry::RegisterConnectionRequest;
 use duckling_core::payload::DialectPayload;
 use duckling_core::secret_store::ConnectionSecrets;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::button::{Button, ButtonVariant, ButtonVariants};
 use gpui_kit::component::command::{Command, CommandItem, CommandState};
 use gpui_kit::component::dock::{
   panel_handle, register_panel, DockArea, DockEvent, DockLayout, DockPlacement, DockSkin,
@@ -1518,6 +1518,7 @@ impl Workspace {
         .title(rust_i18n::t!("app.delete_scratch").to_string())
         .description(rust_i18n::t!("app.delete_scratch_hint").to_string())
         .confirm()
+        .ok_variant(ButtonVariant::Danger)
         .on_ok(move |_, _, cx| {
           if let Some(ws) = view.upgrade() {
             ws.update(cx, |this, cx| this.delete_scratch(&scratch_id, cx));
@@ -1589,6 +1590,7 @@ impl Workspace {
           rust_i18n::t!("app.drop_table_hint").to_string()
         })
         .confirm()
+        .ok_variant(ButtonVariant::Danger)
         .on_ok(move |_, _, cx| {
           if let Some(ws) = view.upgrade() {
             ws.update(cx, |this, cx| this.drop_table(conn_id.clone(), table.clone(), cx));
