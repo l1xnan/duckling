@@ -188,6 +188,9 @@ pub(in crate::workspace) fn connection_label(conn: &SavedConnection) -> String {
 pub(in crate::workspace) fn tab_label(panel_name: &str, info: &PanelInfo) -> String {
   if let Some(title) = info_string(info, "title") {
     if !title.trim().is_empty() {
+      if panel_name == "ResultPanel" && info_string(info, "table").is_some() {
+        return crate::tab_title::table_tab_title(&title);
+      }
       return title;
     }
   }

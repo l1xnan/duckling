@@ -23,6 +23,7 @@ mod runtime;
 mod schema_objects;
 mod settings;
 mod sql;
+mod tab_title;
 mod update;
 mod workspace;
 

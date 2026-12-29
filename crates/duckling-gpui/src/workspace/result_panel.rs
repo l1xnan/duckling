@@ -172,7 +172,7 @@ impl ResultPanel {
     let order_input = cx.new(|cx| InputState::new(window, cx).placeholder("id DESC"));
     let mut panel = Self {
       focus: cx.focus_handle().tab_stop(true),
-      title: table.clone().into(),
+      title: crate::tab_title::table_tab_title(&table).into(),
       table_name: Some(table.clone()),
       row_count: None,
       schema: crate::editor_session::schema_from_table_path(&payload.dialect, &table),
@@ -233,7 +233,11 @@ impl ResultPanel {
     let order_input = cx.new(|cx| InputState::new(window, cx).placeholder("id DESC"));
     let mut panel = Self {
       focus: cx.focus_handle().tab_stop(true),
-      title: title.into(),
+      title: table_name
+        .as_deref()
+        .map(crate::tab_title::table_tab_title)
+        .unwrap_or(title)
+        .into(),
       table_name,
       row_count: None,
       payload,
