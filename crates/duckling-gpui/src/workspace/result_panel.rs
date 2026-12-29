@@ -455,7 +455,9 @@ impl ResultPanel {
   fn right_clicked_clause(&self, cx: &App) -> Option<String> {
     let table = self.table.read(cx);
     let (row, col) = table
-      .right_clicked_cell()
+      .delegate()
+      .menu_target_cell()
+      .or_else(|| table.right_clicked_cell())
       .or_else(|| table.selected_cell())?;
     let (name, value) = table.delegate().cell_value(row, col)?;
     Some(crate::copy::filter_clause_value(
@@ -734,12 +736,10 @@ impl ResultPanel {
   fn copy(&self, format: CopyFormat, cx: &App) {
     let cols: Vec<String> = self.data.visible_columns().into_iter().map(|c| c.name).collect();
     let table = self.table.read(cx);
-    if table.right_clicked_cell().is_none() {
-      if let Some((copy_cols, matrix)) = table.delegate().selected_copy() {
-        let text = format_rows(&copy_cols, &matrix, format, true);
-        cx.write_to_clipboard(ClipboardItem::new_string(text));
-        return;
-      }
+    if let Some((copy_cols, matrix)) = table.delegate().selected_copy() {
+      let text = format_rows(&copy_cols, &matrix, format, true);
+      cx.write_to_clipboard(ClipboardItem::new_string(text));
+      return;
     }
     let rows_owned: Vec<Map<String, Value>> = if let Some((row_ix, col_ix)) = table.right_clicked_cell() {
       if let Some((name, value)) = table.delegate().cell_value(row_ix, col_ix) {
@@ -1213,7 +1213,12 @@ impl ResultPanel {
 
   fn selected_cell(&self, cx: &App) -> Option<(String, Value)> {
     let table = self.table.read(cx);
-    if let Some((row, col)) = table.right_clicked_cell().or(table.selected_cell()) {
+    if let Some((row, col)) = table
+      .delegate()
+      .menu_target_cell()
+      .or_else(|| table.right_clicked_cell())
+      .or_else(|| table.selected_cell())
+    {
       return table.delegate().cell_value(row, col);
     }
     if let Some(row) = table.right_clicked_row().or(table.selected_row()) {
