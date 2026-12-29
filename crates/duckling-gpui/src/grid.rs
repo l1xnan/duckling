@@ -1,3 +1,4 @@
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 use gpui_kit::component::menu::{ContextMenuExt, PopupMenu};
@@ -55,6 +56,30 @@ pub enum GridBodyMenu {
   Copy,
 }
 
+struct DisplayCache {
+  stamp: DisplayStamp,
+  rows: Vec<Vec<String>>,
+  columns: Vec<Column>,
+}
+
+#[derive(Clone, PartialEq)]
+struct DisplayStamp {
+  precision: u8,
+  beautify: bool,
+  transposed: bool,
+  filter: String,
+  page: usize,
+  page_size: usize,
+  order_by: Option<String>,
+  hidden: Vec<String>,
+  pinned_left: Vec<String>,
+  pinned_right: Vec<String>,
+  column_widths: HashMap<String, f32>,
+  columns: Vec<(String, String)>,
+  row_count: usize,
+  row_stamp: u64,
+}
+
 pub struct GridDelegate {
   pub data: GridData,
   dialect: String,
@@ -64,6 +89,8 @@ pub struct GridDelegate {
   header_menu_col: Option<usize>,
   menu_cell: Option<(usize, usize)>,
   body_menu: GridBodyMenu,
+  display_cache: RefCell<Option<DisplayCache>>,
+  display_builds: std::cell::Cell<usize>,
 }
 
 impl GridDelegate {
@@ -77,6 +104,8 @@ impl GridDelegate {
       header_menu_col: None,
       menu_cell: None,
       body_menu: GridBodyMenu::Result,
+      display_cache: RefCell::new(None),
+      display_builds: std::cell::Cell::new(0),
     }
   }
 
@@ -223,7 +252,61 @@ impl GridDelegate {
     self.data.page.saturating_mul(self.data.page_size.max(1))
   }
 
-  fn display_rows(&self, precision: u8) -> Vec<Vec<String>> {
+  fn display_stamp(&self, precision: u8) -> DisplayStamp {
+    DisplayStamp {
+      precision,
+      beautify: self.data.beautify,
+      transposed: self.data.transposed,
+      filter: self.data.filter.clone(),
+      page: self.data.page,
+      page_size: self.data.page_size,
+      order_by: self.data.order_by.clone(),
+      hidden: self.data.hidden.clone(),
+      pinned_left: self.data.pinned_left.clone(),
+      pinned_right: self.data.pinned_right.clone(),
+      column_widths: self.data.column_widths.clone(),
+      columns: self
+        .data
+        .columns
+        .iter()
+        .map(|col| (col.name.clone(), col.r#type.clone()))
+        .collect(),
+      row_count: self.data.rows.len(),
+      row_stamp: stamp_rows(&self.data.rows),
+    }
+  }
+
+  fn ensure_display(&self, precision: u8) {
+    let stamp = self.display_stamp(precision);
+    let fresh = self
+      .display_cache
+      .borrow()
+      .as_ref()
+      .is_some_and(|cache| cache.stamp == stamp);
+    if fresh {
+      return;
+    }
+    let rows = self.build_display_rows(precision);
+    let columns = self.build_display_columns(precision);
+    self.display_builds.set(self.display_builds.get() + 1);
+    *self.display_cache.borrow_mut() = Some(DisplayCache { stamp, rows, columns });
+  }
+
+  fn cached_rows(&self, precision: u8) -> std::cell::Ref<'_, Vec<Vec<String>>> {
+    self.ensure_display(precision);
+    std::cell::Ref::map(self.display_cache.borrow(), |cache| {
+      &cache.as_ref().expect("display cache").rows
+    })
+  }
+
+  fn cached_columns(&self, precision: u8) -> std::cell::Ref<'_, Vec<Column>> {
+    self.ensure_display(precision);
+    std::cell::Ref::map(self.display_cache.borrow(), |cache| {
+      &cache.as_ref().expect("display cache").columns
+    })
+  }
+
+  fn build_display_rows(&self, precision: u8) -> Vec<Vec<String>> {
     let cols = self.ordered_data_columns();
     let rows = self.data.filtered_rows();
     if self.data.transposed {
@@ -252,7 +335,7 @@ impl GridDelegate {
       .collect()
   }
 
-  fn display_columns(&self, precision: u8) -> Vec<Column> {
+  fn build_display_columns(&self, precision: u8) -> Vec<Column> {
     if self.data.transposed {
       let rows = self.data.filtered_rows();
       let field_width = resolved_column_width(
@@ -417,7 +500,7 @@ impl GridDelegate {
   }
 
   pub fn apply_widths(&mut self, widths: &[Pixels], precision: u8) {
-    let columns = self.display_columns(precision);
+    let columns = self.cached_columns(precision).clone();
     for (ix, width) in widths.iter().enumerate() {
       let Some(col) = columns.get(ix) else {
         continue;
@@ -460,16 +543,16 @@ impl GridDelegate {
 
 impl TableDelegate for GridDelegate {
   fn columns_count(&self, cx: &App) -> usize {
-    self.display_columns(table_precision(cx)).len()
+    self.cached_columns(table_precision(cx)).len()
   }
 
   fn rows_count(&self, cx: &App) -> usize {
-    self.display_rows(table_precision(cx)).len()
+    self.cached_rows(table_precision(cx)).len()
   }
 
   fn column(&self, col_ix: usize, cx: &App) -> Column {
     self
-      .display_columns(table_precision(cx))
+      .cached_columns(table_precision(cx))
       .get(col_ix)
       .cloned()
       .unwrap_or_else(|| Column::new("x", ""))
@@ -483,10 +566,10 @@ impl TableDelegate for GridDelegate {
   ) -> Option<Pixels> {
     let precision = table_precision(cx);
     let (_, size) = table_font(cx);
-    let columns = self.display_columns(precision);
+    let columns = self.cached_columns(precision);
     let col = columns.get(col_ix)?;
     if self.data.transposed {
-      let rows = self.display_rows(precision);
+      let rows = self.cached_rows(precision);
       let mut longest = col.name.chars().count();
       for row in rows.iter().take(80) {
         if let Some(text) = row.get(col_ix) {
@@ -496,7 +579,7 @@ impl TableDelegate for GridDelegate {
       return Some(px((longest as f32) * size * 0.62 + 16.0));
     }
     if col_ix == 0 {
-      let rows = self.display_rows(precision);
+      let rows = self.cached_rows(precision);
       let longest = rows
         .iter()
         .filter_map(|row| row.first())
@@ -529,8 +612,8 @@ impl TableDelegate for GridDelegate {
     cx: &mut Context<TableState<Self>>,
   ) -> impl IntoElement {
     let precision = table_precision(cx);
-    let rows = self.display_rows(precision);
-    let text = rows
+    let text = self
+      .cached_rows(precision)
       .get(row_ix)
       .and_then(|r| r.get(col_ix))
       .cloned()
@@ -752,5 +835,75 @@ pub fn maps_to_matrix(columns: &[String], rows: &[Map<String, Value>]) -> Vec<Ve
 
 pub fn menu_column_name(delegate: &GridDelegate) -> Option<String> {
   delegate.menu_column_name()
+}
+
+fn stamp_rows(rows: &[Map<String, Value>]) -> u64 {
+  let mut hash = rows.len() as u64;
+  for (ix, row) in rows.iter().enumerate() {
+    hash = hash.wrapping_mul(1_099_511_628_211) ^ (ix as u64) ^ (row.len() as u64);
+    if let Some((key, value)) = row.iter().next() {
+      for byte in key.as_bytes().iter().take(12) {
+        hash = hash.wrapping_mul(1_099_511_628_211) ^ u64::from(*byte);
+      }
+      hash = hash.wrapping_mul(1_099_511_628_211) ^ (cell_text(Some(value)).len() as u64);
+    }
+    if let Some((key, value)) = row.iter().next_back() {
+      for byte in key.as_bytes().iter().take(12) {
+        hash = hash.wrapping_mul(1_099_511_628_211) ^ u64::from(*byte);
+      }
+      hash = hash.wrapping_mul(1_099_511_628_211) ^ (cell_text(Some(value)).len() as u64);
+    }
+  }
+  hash
+}
+
+#[cfg(test)]
+mod tests {
+  use super::GridDelegate;
+  use crate::model::GridData;
+  use serde_json::{json, Map};
+
+  fn sample_delegate(rows: usize, cols: usize) -> GridDelegate {
+    let mut data = GridData::with_defaults(rows.max(1), "select 1".into(), false);
+    data.columns = (0..cols)
+      .map(|ix| connector::utils::Title {
+        name: format!("c{ix}"),
+        r#type: "VARCHAR".into(),
+      })
+      .collect();
+    data.rows = (0..rows)
+      .map(|row| {
+        let mut map = Map::new();
+        for col in 0..cols {
+          map.insert(format!("c{col}"), json!(format!("r{row}c{col}")));
+        }
+        map
+      })
+      .collect();
+    GridDelegate::new(data, "duckdb")
+  }
+
+  #[test]
+  fn display_cache_formats_a_page_once_across_repeated_reads() {
+    let grid = sample_delegate(80, 8);
+    for _ in 0..40 {
+      let rows = grid.cached_rows(4);
+      assert_eq!(rows.len(), 80);
+      assert_eq!(rows[3][2], "r3c1");
+      assert_eq!(grid.cached_columns(4).len(), 9);
+    }
+    assert_eq!(grid.display_builds.get(), 1);
+  }
+
+  #[test]
+  fn display_cache_rebuilds_after_the_filter_changes() {
+    let mut grid = sample_delegate(6, 2);
+    assert_eq!(grid.cached_rows(4).len(), 6);
+    grid.data.filter = "r1".into();
+    let rows = grid.cached_rows(4);
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0][1], "r1c0");
+    assert_eq!(grid.display_builds.get(), 2);
+  }
 }
 
