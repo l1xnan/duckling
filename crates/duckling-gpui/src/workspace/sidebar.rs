@@ -507,10 +507,7 @@ pub(in crate::workspace) fn render_sidebar_body(
         })
         .into_any_element(),
       SidebarPanel::Code => {
-        let empty = ws.workspace.sql_folders.is_empty()
-          && duckling_core::files::list_scratch_sql(&ws.data_dir())
-            .map(|entries| entries.is_empty())
-            .unwrap_or(true);
+        let empty = ws.workspace.sql_folders.is_empty() && !ws.has_scratch_sql;
         div()
           .id("sql-tree")
           .flex_1()

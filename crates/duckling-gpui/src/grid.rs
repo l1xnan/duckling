@@ -57,27 +57,9 @@ pub enum GridBodyMenu {
 }
 
 struct DisplayCache {
-  stamp: DisplayStamp,
+  precision: u8,
   rows: Vec<Vec<String>>,
   columns: Vec<Column>,
-}
-
-#[derive(Clone, PartialEq)]
-struct DisplayStamp {
-  precision: u8,
-  beautify: bool,
-  transposed: bool,
-  filter: String,
-  page: usize,
-  page_size: usize,
-  order_by: Option<String>,
-  hidden: Vec<String>,
-  pinned_left: Vec<String>,
-  pinned_right: Vec<String>,
-  column_widths: HashMap<String, f32>,
-  columns: Vec<(String, String)>,
-  row_count: usize,
-  row_stamp: u64,
 }
 
 pub struct GridDelegate {
@@ -90,6 +72,7 @@ pub struct GridDelegate {
   menu_cell: Option<(usize, usize)>,
   body_menu: GridBodyMenu,
   display_cache: RefCell<Option<DisplayCache>>,
+  display_dirty: std::cell::Cell<bool>,
   display_builds: std::cell::Cell<usize>,
 }
 
@@ -105,6 +88,7 @@ impl GridDelegate {
       menu_cell: None,
       body_menu: GridBodyMenu::Result,
       display_cache: RefCell::new(None),
+      display_dirty: std::cell::Cell::new(true),
       display_builds: std::cell::Cell::new(0),
     }
   }
@@ -252,44 +236,30 @@ impl GridDelegate {
     self.data.page.saturating_mul(self.data.page_size.max(1))
   }
 
-  fn display_stamp(&self, precision: u8) -> DisplayStamp {
-    DisplayStamp {
-      precision,
-      beautify: self.data.beautify,
-      transposed: self.data.transposed,
-      filter: self.data.filter.clone(),
-      page: self.data.page,
-      page_size: self.data.page_size,
-      order_by: self.data.order_by.clone(),
-      hidden: self.data.hidden.clone(),
-      pinned_left: self.data.pinned_left.clone(),
-      pinned_right: self.data.pinned_right.clone(),
-      column_widths: self.data.column_widths.clone(),
-      columns: self
-        .data
-        .columns
-        .iter()
-        .map(|col| (col.name.clone(), col.r#type.clone()))
-        .collect(),
-      row_count: self.data.rows.len(),
-      row_stamp: stamp_rows(&self.data.rows),
-    }
+  pub fn invalidate_display(&self) {
+    self.display_dirty.set(true);
+  }
+
+  pub fn replace_data(&mut self, data: GridData) {
+    self.data = data;
+    self.invalidate_display();
   }
 
   fn ensure_display(&self, precision: u8) {
-    let stamp = self.display_stamp(precision);
-    let fresh = self
-      .display_cache
-      .borrow()
-      .as_ref()
-      .is_some_and(|cache| cache.stamp == stamp);
+    let fresh = !self.display_dirty.get()
+      && self
+        .display_cache
+        .borrow()
+        .as_ref()
+        .is_some_and(|cache| cache.precision == precision);
     if fresh {
       return;
     }
     let rows = self.build_display_rows(precision);
     let columns = self.build_display_columns(precision);
     self.display_builds.set(self.display_builds.get() + 1);
-    *self.display_cache.borrow_mut() = Some(DisplayCache { stamp, rows, columns });
+    self.display_dirty.set(false);
+    *self.display_cache.borrow_mut() = Some(DisplayCache { precision, rows, columns });
   }
 
   fn cached_rows(&self, precision: u8) -> std::cell::Ref<'_, Vec<Vec<String>>> {
@@ -511,6 +481,7 @@ impl GridDelegate {
         .column_widths
         .insert(col.key.to_string(), clamp_col_width(px, col.key.as_ref() == ROW_NUMBER_COL));
     }
+    self.invalidate_display();
   }
 
   pub fn pin_named(&mut self, name: &str, side: PinSide) {
@@ -520,14 +491,17 @@ impl GridDelegate {
       name,
       side,
     );
+    self.invalidate_display();
   }
 
   pub fn unpin_named(&mut self, name: &str) {
     crate::grid_layout::unpin_column(&mut self.data.pinned_left, &mut self.data.pinned_right, name);
+    self.invalidate_display();
   }
 
   pub fn clear_pins(&mut self) {
     crate::grid_layout::clear_pinned(&mut self.data.pinned_left, &mut self.data.pinned_right);
+    self.invalidate_display();
   }
 
   fn menu_column_name(&self) -> Option<String> {
@@ -547,7 +521,7 @@ impl TableDelegate for GridDelegate {
   }
 
   fn rows_count(&self, cx: &App) -> usize {
-    self.cached_rows(table_precision(cx)).len()
+    self.visible_row_count(cx)
   }
 
   fn column(&self, col_ix: usize, cx: &App) -> Column {
@@ -780,6 +754,7 @@ impl TableDelegate for GridDelegate {
         self.data.order_by = None;
       }
     }
+    self.invalidate_display();
   }
 
   fn context_menu(
@@ -837,24 +812,10 @@ pub fn menu_column_name(delegate: &GridDelegate) -> Option<String> {
   delegate.menu_column_name()
 }
 
-fn stamp_rows(rows: &[Map<String, Value>]) -> u64 {
-  let mut hash = rows.len() as u64;
-  for (ix, row) in rows.iter().enumerate() {
-    hash = hash.wrapping_mul(1_099_511_628_211) ^ (ix as u64) ^ (row.len() as u64);
-    if let Some((key, value)) = row.iter().next() {
-      for byte in key.as_bytes().iter().take(12) {
-        hash = hash.wrapping_mul(1_099_511_628_211) ^ u64::from(*byte);
-      }
-      hash = hash.wrapping_mul(1_099_511_628_211) ^ (cell_text(Some(value)).len() as u64);
-    }
-    if let Some((key, value)) = row.iter().next_back() {
-      for byte in key.as_bytes().iter().take(12) {
-        hash = hash.wrapping_mul(1_099_511_628_211) ^ u64::from(*byte);
-      }
-      hash = hash.wrapping_mul(1_099_511_628_211) ^ (cell_text(Some(value)).len() as u64);
-    }
+impl GridDelegate {
+  pub fn visible_row_count(&self, cx: &App) -> usize {
+    self.cached_rows(table_precision(cx)).len()
   }
-  hash
 }
 
 #[cfg(test)]
@@ -900,6 +861,7 @@ mod tests {
     let mut grid = sample_delegate(6, 2);
     assert_eq!(grid.cached_rows(4).len(), 6);
     grid.data.filter = "r1".into();
+    grid.invalidate_display();
     let rows = grid.cached_rows(4);
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0][1], "r1c0");
