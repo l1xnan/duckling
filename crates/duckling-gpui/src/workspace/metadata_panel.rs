@@ -10,7 +10,9 @@ use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use serde_json::json;
 
-use crate::grid::GridDelegate;
+use crate::actions::{CopyCsv, CopyHtml, CopyJson, CopyMarkdown, CopyText, CopyTsv};
+use crate::copy::{format_rows, CopyFormat};
+use crate::grid::{maps_to_matrix, GridDelegate};
 use crate::model::{GridData, LoadState};
 use crate::runtime::Runtime;
 use super::helpers::*;
@@ -79,7 +81,9 @@ impl MetadataPanel {
   ) -> Self {
     let data = GridData::with_defaults(500, String::new(), false);
     let table = cx.new(|cx| {
-      TableState::new(GridDelegate::new(data.clone(), payload.dialect.clone()), window, cx)
+      let mut delegate = GridDelegate::new(data.clone(), payload.dialect.clone());
+      delegate.copy_menu_only();
+      TableState::new(delegate, window, cx)
         .cell_selectable(true)
         .row_header(false)
         .col_movable(false)
@@ -272,6 +276,20 @@ impl MetadataPanel {
       cx.notify();
     });
   }
+
+  fn copy(&self, format: CopyFormat, cx: &App) {
+    let table = self.table.read(cx);
+    if let Some((cols, matrix)) = table.delegate().selected_copy() {
+      let text = format_rows(&cols, &matrix, format, true);
+      cx.write_to_clipboard(ClipboardItem::new_string(text));
+      return;
+    }
+    let cols: Vec<String> = self.data.visible_columns().into_iter().map(|c| c.name).collect();
+    let rows: Vec<_> = self.data.filtered_rows().into_iter().cloned().collect();
+    let matrix = maps_to_matrix(&cols, &rows);
+    let text = format_rows(&cols, &matrix, format, true);
+    cx.write_to_clipboard(ClipboardItem::new_string(text));
+  }
 }
 
 impl EventEmitter<PanelEvent> for MetadataPanel {}
@@ -319,6 +337,13 @@ impl Render for MetadataPanel {
       .min_h_0()
       .min_w_0()
       .track_focus(&self.focus)
+      .key_context("ResultGrid")
+      .on_action(cx.listener(|this, _: &CopyCsv, _, cx| this.copy(CopyFormat::Csv, cx)))
+      .on_action(cx.listener(|this, _: &CopyTsv, _, cx| this.copy(CopyFormat::Tsv, cx)))
+      .on_action(cx.listener(|this, _: &CopyMarkdown, _, cx| this.copy(CopyFormat::Markdown, cx)))
+      .on_action(cx.listener(|this, _: &CopyJson, _, cx| this.copy(CopyFormat::Json, cx)))
+      .on_action(cx.listener(|this, _: &CopyHtml, _, cx| this.copy(CopyFormat::Html, cx)))
+      .on_action(cx.listener(|this, _: &CopyText, _, cx| this.copy(CopyFormat::Text, cx)))
       .child(
         Toolbar::new(("metadata-toolbar", pid))
           .when(self.kind == MetadataKind::Find, |toolbar| {
