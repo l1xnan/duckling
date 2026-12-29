@@ -6,7 +6,7 @@ use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::SelectState;
 use gpui_kit::component::tree::{TreeEntry, TreeItem, TreeState};
 use gpui_kit::component::{
-  h_flex, ActiveTheme as _, IconName, IndexPath,
+  h_flex, ActiveTheme as _, Icon, IconName, IndexPath,
 };
 use gpui_kit::component::list::ListItem;
 use gpui_kit::prelude::FluentBuilder;
@@ -221,6 +221,19 @@ pub(in crate::workspace) fn tab_icon(panel_name: &str) -> IconName {
   }
 }
 
+pub(in crate::workspace) fn explorer_icon_element(
+  id: &str,
+  folder: bool,
+  connections: &[SavedConnection],
+) -> impl IntoElement {
+  if let Some(conn_id) = id.strip_prefix("conn:") {
+    if let Some(conn) = connections.iter().find(|conn| conn.id == conn_id) {
+      return crate::dialect_icons::connection_icon(&conn.dialect).into_any_element();
+    }
+  }
+  Icon::new(explorer_icon(id, folder)).into_any_element()
+}
+
 pub(in crate::workspace) fn explorer_icon(id: &str, folder: bool) -> IconName {
   if id.starts_with("conn:") {
     IconName::HardDrive
@@ -258,7 +271,13 @@ fn data_file_icon(path: &str) -> Option<IconName> {
   }
 }
 
-pub(in crate::workspace) fn explorer_tree_item(ix: usize, entry: &TreeEntry, selected: bool, cx: &App) -> ListItem {
+pub(in crate::workspace) fn explorer_tree_item(
+  ix: usize,
+  entry: &TreeEntry,
+  selected: bool,
+  connections: &[SavedConnection],
+  cx: &App,
+) -> ListItem {
   let folder = entry.is_folder();
   ListItem::new(ix)
     .selected(selected)
@@ -291,7 +310,7 @@ pub(in crate::workspace) fn explorer_tree_item(ix: usize, entry: &TreeEntry, sel
         .child(
           div()
             .text_color(cx.theme().muted_foreground)
-            .child(explorer_icon(entry.item().id.as_ref(), folder)),
+            .child(explorer_icon_element(entry.item().id.as_ref(), folder, connections)),
         )
         .child(
           div()

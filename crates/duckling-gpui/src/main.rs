@@ -5,6 +5,7 @@ mod analysis;
 mod capabilities;
 mod cli_mcp;
 mod copy;
+mod dialect_icons;
 mod editor;
 mod editor_session;
 mod file_read;

@@ -470,9 +470,10 @@ pub(in crate::workspace) fn render_sidebar_body(
         })
         .child(tree(&tree_state, {
           let view = view.clone();
+          let connections = ws.connections.clone();
           move |ix, entry, selected, _, cx| {
             let id = entry.item().id.clone();
-            explorer_tree_item(ix, entry, selected, cx).on_click({
+            explorer_tree_item(ix, entry, selected, &connections, cx).on_click({
               let view = view.clone();
               let id = id.clone();
               move |_, window, cx| {
@@ -518,7 +519,7 @@ pub(in crate::workspace) fn render_sidebar_body(
             let view = view.clone();
             move |ix, entry, selected, _, cx| {
               let id = entry.item().id.clone();
-              explorer_tree_item(ix, entry, selected, cx).on_click({
+              explorer_tree_item(ix, entry, selected, &[], cx).on_click({
                 let view = view.clone();
                 let id = id.clone();
                 move |_, window, cx| {
