@@ -270,7 +270,7 @@ impl MetadataPanel {
 
   fn sync_table(&mut self, cx: &mut Context<Self>) {
     self.table.update(cx, |table, cx| {
-      table.delegate_mut().data = self.data.clone();
+      table.delegate_mut().replace_data(self.data.clone());
       table.delegate_mut().clear_selection();
       table.refresh(cx);
       cx.notify();
@@ -385,7 +385,7 @@ impl Render for MetadataPanel {
             ),
           )
           .into_any_element(),
-        LoadState::Loaded if self.data.filtered_rows().is_empty() => div()
+        LoadState::Loaded if self.table.read(cx).delegate().visible_row_count(cx) == 0 => div()
           .flex_1()
           .items_center()
           .justify_center()

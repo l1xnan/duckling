@@ -504,6 +504,7 @@ impl ResultPanel {
     self.data.order_by = if order_by.is_empty() { None } else { Some(order_by.clone()) };
     self.table.update(cx, |table, _| {
       table.delegate_mut().data.order_by = self.data.order_by.clone();
+      table.delegate_mut().invalidate_display();
     });
     if !where_sql.is_empty() || !order_by.is_empty() {
       defer_workspace(self.window_id, cx, move |ws, cx| {
@@ -698,7 +699,7 @@ impl ResultPanel {
   fn sync_table(&mut self, cx: &mut Context<Self>) {
     self.pull_grid_layout(cx);
     self.table.update(cx, |table, cx| {
-      table.delegate_mut().data = self.data.clone();
+      table.delegate_mut().replace_data(self.data.clone());
       table.delegate_mut().clear_selection();
       table.refresh(cx);
       cx.notify();
@@ -714,6 +715,7 @@ impl ResultPanel {
       table.delegate_mut().data.column_widths = self.data.column_widths.clone();
       table.delegate_mut().data.transposed = self.data.transposed;
       table.delegate_mut().data.beautify = self.data.beautify;
+      table.delegate_mut().invalidate_display();
       table.refresh(cx);
       cx.notify();
     });

@@ -349,6 +349,7 @@ pub struct Workspace {
   sidebar_panel: SidebarPanel,
   sidebar_visible: bool,
   explorer_expanded: bool,
+  has_scratch_sql: bool,
   reveal_ids: HashSet<String>,
   dock_area: Entity<DockArea>,
   _dock_skin: Rc<DockSkin>,
@@ -427,6 +428,7 @@ impl Workspace {
       sidebar_panel: SidebarPanel::Explorer,
       sidebar_visible: true,
       explorer_expanded: true,
+      has_scratch_sql: false,
       reveal_ids: HashSet::new(),
       dock_area,
       _dock_skin: dock_skin,
@@ -723,7 +725,9 @@ impl Workspace {
     let query = self.explorer_query.read(cx).value().to_lowercase();
     let saved = helpers::collect_tree_expansion(self.sql_tree.read(cx));
     let mut items = Vec::new();
+    self.has_scratch_sql = false;
     if let Ok(entries) = duckling_core::files::list_scratch_sql(&self.data_dir()) {
+      self.has_scratch_sql = !entries.is_empty();
       let mut scratch_children = Vec::new();
       for entry in entries {
         let label = scratch_label(&self.data_dir(), &entry.id);
