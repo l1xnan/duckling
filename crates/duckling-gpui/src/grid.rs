@@ -49,6 +49,12 @@ pub struct CellRange {
   pub c1: usize,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GridBodyMenu {
+  Result,
+  Copy,
+}
+
 pub struct GridDelegate {
   pub data: GridData,
   dialect: String,
@@ -56,6 +62,8 @@ pub struct GridDelegate {
   focus: Option<(usize, usize)>,
   dragging: bool,
   header_menu_col: Option<usize>,
+  menu_cell: Option<(usize, usize)>,
+  body_menu: GridBodyMenu,
 }
 
 impl GridDelegate {
@@ -67,13 +75,34 @@ impl GridDelegate {
       focus: None,
       dragging: false,
       header_menu_col: None,
+      menu_cell: None,
+      body_menu: GridBodyMenu::Result,
     }
+  }
+
+  pub fn copy_menu_only(&mut self) {
+    self.body_menu = GridBodyMenu::Copy;
   }
 
   pub fn clear_selection(&mut self) {
     self.anchor = None;
     self.focus = None;
     self.dragging = false;
+    self.menu_cell = None;
+  }
+
+  pub fn prepare_body_menu(&mut self, row_ix: usize, col_ix: usize) {
+    self.header_menu_col = None;
+    self.menu_cell = Some((row_ix, col_ix));
+    self.dragging = false;
+    let (anchor, focus) =
+      crate::grid_layout::selection_for_context_click(self.anchor, self.focus, row_ix, col_ix);
+    self.anchor = Some(anchor);
+    self.focus = Some(focus);
+  }
+
+  pub fn menu_target_cell(&self) -> Option<(usize, usize)> {
+    self.menu_cell.or(self.focus).or(self.anchor)
   }
 
   pub fn selection(&self) -> Option<CellRange> {
@@ -535,13 +564,14 @@ impl TableDelegate for GridDelegate {
           delegate.focus = Some((row_ix, col_ix));
           delegate.dragging = true;
           delegate.header_menu_col = None;
+          delegate.menu_cell = None;
           cx.notify();
         }),
       )
       .on_mouse_down(
         MouseButton::Right,
         cx.listener(move |this, _, _, cx| {
-          this.delegate_mut().header_menu_col = None;
+          this.delegate_mut().prepare_body_menu(row_ix, col_ix);
           cx.notify();
         }),
       )
@@ -569,6 +599,10 @@ impl TableDelegate for GridDelegate {
         }),
       )
       .child(text)
+      .context_menu({
+        let result_actions = self.body_menu == GridBodyMenu::Result;
+        move |menu, _, _| grid_body_menu(menu, result_actions)
+      })
   }
 
   fn render_th(
@@ -672,28 +706,41 @@ impl TableDelegate for GridDelegate {
     _: &mut Window,
     _: &mut Context<TableState<Self>>,
   ) -> PopupMenu {
+    grid_body_menu(menu, self.body_menu == GridBodyMenu::Result)
+  }
+}
+
+fn grid_body_menu(menu: PopupMenu, result_actions: bool) -> PopupMenu {
+  let menu = if result_actions {
     menu
       .menu(rust_i18n::t!("app.filter_by_value").to_string(), Box::new(FilterByValue))
       .menu(rust_i18n::t!("app.copy_where").to_string(), Box::new(CopyWhere))
       .separator()
-      .menu(rust_i18n::t!("app.copy").to_string(), Box::new(CopyText))
-      .menu(rust_i18n::t!("app.copy_csv").to_string(), Box::new(CopyCsv))
-      .menu(rust_i18n::t!("app.copy_tsv").to_string(), Box::new(CopyTsv))
-      .menu(rust_i18n::t!("app.copy_markdown").to_string(), Box::new(CopyMarkdown))
-      .menu(rust_i18n::t!("app.copy_json").to_string(), Box::new(CopyJson))
-      .menu(rust_i18n::t!("app.copy_html").to_string(), Box::new(CopyHtml))
-      .separator()
-      .menu(rust_i18n::t!("app.pin_left").to_string(), Box::new(PinColumnLeft))
-      .menu(rust_i18n::t!("app.pin_right").to_string(), Box::new(PinColumnRight))
-      .menu(rust_i18n::t!("app.unpin_column").to_string(), Box::new(UnpinColumn))
-      .menu(rust_i18n::t!("app.clear_pinned").to_string(), Box::new(ClearPinned))
-      .separator()
-      .menu(rust_i18n::t!("app.transpose").to_string(), Box::new(ToggleTranspose))
-      .menu(rust_i18n::t!("app.profile").to_string(), Box::new(ProfileColumn))
-      .menu(rust_i18n::t!("app.pivot").to_string(), Box::new(OpenPivot))
-      .menu(rust_i18n::t!("app.value_viewer").to_string(), Box::new(OpenValueViewer))
-      .menu(rust_i18n::t!("app.export").to_string(), Box::new(ExportResult))
+  } else {
+    menu
+  };
+  let menu = menu
+    .menu(rust_i18n::t!("app.copy").to_string(), Box::new(CopyText))
+    .menu(rust_i18n::t!("app.copy_csv").to_string(), Box::new(CopyCsv))
+    .menu(rust_i18n::t!("app.copy_tsv").to_string(), Box::new(CopyTsv))
+    .menu(rust_i18n::t!("app.copy_markdown").to_string(), Box::new(CopyMarkdown))
+    .menu(rust_i18n::t!("app.copy_json").to_string(), Box::new(CopyJson))
+    .menu(rust_i18n::t!("app.copy_html").to_string(), Box::new(CopyHtml));
+  if !result_actions {
+    return menu;
   }
+  menu
+    .separator()
+    .menu(rust_i18n::t!("app.pin_left").to_string(), Box::new(PinColumnLeft))
+    .menu(rust_i18n::t!("app.pin_right").to_string(), Box::new(PinColumnRight))
+    .menu(rust_i18n::t!("app.unpin_column").to_string(), Box::new(UnpinColumn))
+    .menu(rust_i18n::t!("app.clear_pinned").to_string(), Box::new(ClearPinned))
+    .separator()
+    .menu(rust_i18n::t!("app.transpose").to_string(), Box::new(ToggleTranspose))
+    .menu(rust_i18n::t!("app.profile").to_string(), Box::new(ProfileColumn))
+    .menu(rust_i18n::t!("app.pivot").to_string(), Box::new(OpenPivot))
+    .menu(rust_i18n::t!("app.value_viewer").to_string(), Box::new(OpenValueViewer))
+    .menu(rust_i18n::t!("app.export").to_string(), Box::new(ExportResult))
 }
 
 pub fn maps_to_matrix(columns: &[String], rows: &[Map<String, Value>]) -> Vec<Vec<String>> {
@@ -706,3 +753,4 @@ pub fn maps_to_matrix(columns: &[String], rows: &[Map<String, Value>]) -> Vec<Ve
 pub fn menu_column_name(delegate: &GridDelegate) -> Option<String> {
   delegate.menu_column_name()
 }
+

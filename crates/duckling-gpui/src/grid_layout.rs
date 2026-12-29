@@ -336,6 +336,24 @@ pub fn format_selection_stats(stats: &SelectionStats) -> String {
   parts.join(" · ")
 }
 
+pub fn selection_for_context_click(
+  anchor: Option<(usize, usize)>,
+  focus: Option<(usize, usize)>,
+  row_ix: usize,
+  col_ix: usize,
+) -> ((usize, usize), (usize, usize)) {
+  if let (Some((ar, ac)), Some((fr, fc))) = (anchor, focus.or(anchor)) {
+    let inside = row_ix >= ar.min(fr)
+      && row_ix <= ar.max(fr)
+      && col_ix >= ac.min(fc)
+      && col_ix <= ac.max(fc);
+    if inside {
+      return ((ar, ac), (fr, fc));
+    }
+  }
+  ((row_ix, col_ix), (row_ix, col_ix))
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -513,5 +531,25 @@ mod tests {
     let label = format_selection_stats(&no_nums);
     assert!(label.contains('2'));
     assert!(!label.to_lowercase().contains("sum"));
+  }
+
+  #[test]
+  fn context_click_keeps_an_existing_range() {
+    assert_eq!(
+      selection_for_context_click(Some((0, 1)), Some((1, 2)), 1, 1),
+      ((0, 1), (1, 2))
+    );
+  }
+
+  #[test]
+  fn context_click_outside_range_selects_that_cell() {
+    assert_eq!(
+      selection_for_context_click(Some((0, 1)), Some((0, 1)), 1, 2),
+      ((1, 2), (1, 2))
+    );
+    assert_eq!(
+      selection_for_context_click(None, None, 0, 1),
+      ((0, 1), (0, 1))
+    );
   }
 }
