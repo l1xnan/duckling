@@ -650,8 +650,17 @@ impl Workspace {
   }
 
   fn rebuild_explorer(&mut self, cx: &mut Context<Self>) {
+    self.rebuild_explorer_with(true, cx);
+  }
+
+  fn rebuild_explorer_with(&mut self, preserve_expansion: bool, cx: &mut Context<Self>) {
     let query = self.explorer_query.read(cx).value().to_lowercase();
     let expanded = self.explorer_expanded;
+    let saved = if preserve_expansion {
+      helpers::collect_tree_expansion(self.explorer_tree.read(cx))
+    } else {
+      HashMap::new()
+    };
     let mut items = Vec::new();
     for conn in &self.connections {
       let mut children = Vec::new();
@@ -672,6 +681,7 @@ impl Workspace {
         let visible = conn.visible_databases();
         let filtered = crate::persist::filter_visible_databases(tree, visible.as_deref(), &fallback);
         children = tree_from_node(&filtered, conn.id.clone(), expanded || self.reveal_ids.contains(&format!("conn:{}", conn.id)));
+        apply_saved_expansion(&mut children, &saved);
         apply_reveal_expansion(&mut children, &self.reveal_ids);
         if !query.is_empty() {
           children.retain(|item| item_matches(item, &query));
@@ -702,6 +712,8 @@ impl Workspace {
         );
       }
     }
+    apply_saved_expansion(&mut items, &saved);
+    apply_reveal_expansion(&mut items, &self.reveal_ids);
     self.explorer_tree.update(cx, |state, cx| {
       state.set_items(items, cx);
     });
@@ -709,6 +721,7 @@ impl Workspace {
 
   pub(in crate::workspace) fn rebuild_sql_tree(&mut self, cx: &mut Context<Self>) {
     let query = self.explorer_query.read(cx).value().to_lowercase();
+    let saved = helpers::collect_tree_expansion(self.sql_tree.read(cx));
     let mut items = Vec::new();
     if let Ok(entries) = duckling_core::files::list_scratch_sql(&self.data_dir()) {
       let mut scratch_children = Vec::new();
@@ -750,6 +763,7 @@ impl Workspace {
           .children(children),
       );
     }
+    apply_saved_expansion(&mut items, &saved);
     self.sql_tree.update(cx, |state, cx| {
       state.set_items(items, cx);
     });

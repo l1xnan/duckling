@@ -4,7 +4,7 @@ use gpui_kit::component::dock::PanelInfo;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::SelectState;
-use gpui_kit::component::tree::{TreeEntry, TreeItem};
+use gpui_kit::component::tree::{TreeEntry, TreeItem, TreeState};
 use gpui_kit::component::{
   h_flex, ActiveTheme as _, IconName, IndexPath,
 };
@@ -471,6 +471,44 @@ pub(in crate::workspace) fn apply_reveal_expansion(items: &mut [TreeItem], revea
   }
 }
 
+pub(in crate::workspace) fn collect_tree_expansion(state: &TreeState) -> std::collections::HashMap<String, bool> {
+  let mut saved = std::collections::HashMap::new();
+  let mut ix = 0;
+  while let Some(entry) = state.entry(ix) {
+    if entry.is_root() {
+      collect_item_expansion(entry.item(), &mut saved);
+    }
+    ix += 1;
+  }
+  saved
+}
+
+fn collect_item_expansion(item: &TreeItem, saved: &mut std::collections::HashMap<String, bool>) {
+  if item.is_folder() {
+    saved.insert(item.id.to_string(), item.is_expanded());
+  }
+  for child in &item.children {
+    collect_item_expansion(child, saved);
+  }
+}
+
+pub(in crate::workspace) fn apply_saved_expansion(
+  items: &mut [TreeItem],
+  saved: &std::collections::HashMap<String, bool>,
+) {
+  if saved.is_empty() {
+    return;
+  }
+  for item in items {
+    if let Some(expanded) = saved.get(item.id.as_ref()) {
+      if item.is_folder() {
+        *item = item.clone().expanded(*expanded);
+      }
+    }
+    apply_saved_expansion(&mut item.children, saved);
+  }
+}
+
 pub(in crate::workspace) fn tree_from_node(node: &connector::utils::TreeNode, conn_id: String, expanded: bool) -> Vec<TreeItem> {
   fn convert(node: &connector::utils::TreeNode, conn_id: &str, expanded: bool) -> TreeItem {
     let id = crate::reveal::explorer_node_id(conn_id, node);
@@ -517,4 +555,33 @@ pub(in crate::workspace) fn sidebar_row(
     )
     .on_click(on_click)
     .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+  use super::{apply_saved_expansion, TreeItem};
+  use std::collections::HashMap;
+
+  #[test]
+  fn saved_collapse_survives_a_default_expanded_rebuild() {
+    let mut items = vec![
+      TreeItem::new("conn:1", "files")
+        .expanded(true)
+        .child(TreeItem::new("node:1:/data", "data").expanded(true).child(TreeItem::new("table:1:/data/a.csv", "a.csv"))),
+    ];
+    let mut saved = HashMap::new();
+    saved.insert("conn:1".into(), false);
+    saved.insert("node:1:/data".into(), true);
+    apply_saved_expansion(&mut items, &saved);
+    assert!(!items[0].is_expanded());
+    assert!(items[0].children[0].is_expanded());
+  }
+
+  #[test]
+  fn unknown_nodes_keep_the_rebuild_default() {
+    let mut items = vec![TreeItem::new("conn:2", "other").expanded(true).child(TreeItem::new("node:2:/x", "x"))];
+    let saved = HashMap::new();
+    apply_saved_expansion(&mut items, &saved);
+    assert!(items[0].is_expanded());
+  }
 }
