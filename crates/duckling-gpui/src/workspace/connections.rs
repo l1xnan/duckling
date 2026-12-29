@@ -356,7 +356,13 @@ fn open_connection_form(
           field()
             .label(rust_i18n::t!("app.dialect").to_string())
             .required(true)
-            .child(Select::new(&dialect)),
+            .child(
+              h_flex()
+                .gap_2()
+                .items_center()
+                .child(crate::dialect_icons::connection_icon(&dialect_s))
+                .child(div().flex_1().child(Select::new(&dialect))),
+            ),
         );
       if file_dialect(&dialect_s) {
         form = form.child(

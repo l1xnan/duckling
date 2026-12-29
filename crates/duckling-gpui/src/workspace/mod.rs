@@ -301,13 +301,7 @@ pub(in crate::workspace) enum TreeHotkey {
 }
 
 fn connection_id_from_explorer_id(id: &str) -> Option<String> {
-  if let Some(conn_id) = id.strip_prefix("conn:") {
-    return Some(conn_id.to_string());
-  }
-  if let Some(rest) = id.strip_prefix("table:").or_else(|| id.strip_prefix("node:")) {
-    return rest.split_once(':').map(|(conn_id, _)| conn_id.to_string());
-  }
-  None
+  crate::reveal::explorer_connection_id(id)
 }
 
 #[derive(Clone)]
@@ -351,6 +345,7 @@ pub struct Workspace {
   explorer_expanded: bool,
   has_scratch_sql: bool,
   reveal_ids: HashSet<String>,
+  tab_groups_collapsed: HashSet<String>,
   dock_area: Entity<DockArea>,
   _dock_skin: Rc<DockSkin>,
   app_menu_bar: Entity<AppMenuBar>,
@@ -430,6 +425,7 @@ impl Workspace {
       explorer_expanded: true,
       has_scratch_sql: false,
       reveal_ids: HashSet::new(),
+      tab_groups_collapsed: HashSet::new(),
       dock_area,
       _dock_skin: dock_skin,
       app_menu_bar,
@@ -1151,10 +1147,8 @@ impl Workspace {
         if let Some(id) = selected {
           if id.starts_with("conn:") {
             self.confirm_delete_connection(window, cx);
-          } else if let Some(rest) = id.strip_prefix("table:") {
-            if let Some((conn_id, table)) = rest.split_once(':') {
-              self.confirm_drop_table(conn_id.to_string(), table.to_string(), window, cx);
-            }
+          } else if let Some((conn_id, table)) = crate::reveal::parse_table_explorer_id(&id) {
+            self.confirm_drop_table(conn_id, table, window, cx);
           }
         }
       }
@@ -1361,6 +1355,7 @@ impl Workspace {
       for conn in &connections {
         items.push(
           CommandItem::new()
+            .icon(crate::dialect_icons::connection_icon(&conn.dialect))
             .label(format!("{}: {}", rust_i18n::t!("app.connection"), connection_label(conn)))
             .keywords([conn.dialect.clone()]),
         );
@@ -1368,6 +1363,11 @@ impl Workspace {
       for object in &schema_objects {
         items.push(
           CommandItem::new()
+            .icon(crate::dialect_icons::tree_type_icon(
+              object.kind.as_str(),
+              &object.path,
+              false,
+            ))
             .label(format!("{} · {}", object.name, object.path))
             .keywords([object.kind.as_str().to_string(), object.path.clone()]),
         );
@@ -1468,26 +1468,24 @@ impl Workspace {
     };
     let id = entry.item().id.to_string();
     let title = entry.item().label.to_string();
-    if let Some(rest) = id.strip_prefix("table:") {
-      if let Some((conn_id, table)) = rest.split_once(':') {
-        if let Some(ix) = self.workspace.favorites.iter().position(|fav| {
-          fav.connection_id.as_deref() == Some(conn_id) && fav.table.as_deref() == Some(table)
-        }) {
-          self.workspace.favorites.remove(ix);
-        } else {
-          self.workspace.favorites.push(crate::persist::FavoriteItem {
-            id: new_id(),
-            title,
-            kind: "table".into(),
-            connection_id: Some(conn_id.to_string()),
-            table: Some(table.to_string()),
-            sql: None,
-          });
-        }
-    self.persist_all_and_sync(cx);
-        self.rebuild_explorer(cx);
-        cx.notify();
+    if let Some((conn_id, table)) = crate::reveal::parse_table_explorer_id(&id) {
+      if let Some(ix) = self.workspace.favorites.iter().position(|fav| {
+        fav.connection_id.as_deref() == Some(conn_id.as_str()) && fav.table.as_deref() == Some(table.as_str())
+      }) {
+        self.workspace.favorites.remove(ix);
+      } else {
+        self.workspace.favorites.push(crate::persist::FavoriteItem {
+          id: new_id(),
+          title,
+          kind: "table".into(),
+          connection_id: Some(conn_id),
+          table: Some(table),
+          sql: None,
+        });
       }
+      self.persist_all_and_sync(cx);
+      self.rebuild_explorer(cx);
+      cx.notify();
     }
   }
 
@@ -1855,19 +1853,15 @@ impl Workspace {
       self.set_active_connection(conn_id.to_string(), cx);
       return;
     }
-    if let Some(rest) = id.strip_prefix("table:") {
-      if let Some((conn_id, table)) = rest.split_once(':') {
-        self.activate_explorer_connection(conn_id, cx);
-        self.open_table(table.to_string(), window, cx);
-      }
+    if let Some((conn_id, table)) = crate::reveal::parse_table_explorer_id(id) {
+      self.activate_explorer_connection(&conn_id, cx);
+      self.open_table(table, window, cx);
       return;
     }
-    if let Some(rest) = id.strip_prefix("node:") {
-      if let Some((conn_id, path)) = rest.split_once(':') {
-        if std::path::Path::new(path).is_file() {
-          self.activate_explorer_connection(conn_id, cx);
-          self.open_table(path.to_string(), window, cx);
-        }
+    if let Some((conn_id, path)) = crate::reveal::parse_node_explorer_id(id) {
+      if std::path::Path::new(&path).is_file() {
+        self.activate_explorer_connection(&conn_id, cx);
+        self.open_table(path, window, cx);
       }
       return;
     }
@@ -2194,7 +2188,7 @@ impl Render for Workspace {
                             Button::new("rail-explorer")
                               .ghost()
                               .selected(sidebar_panel == SidebarPanel::Explorer)
-                              .icon(IconName::HardDrive)
+                              .icon(crate::dialect_icons::panel_database_icon())
                               .tooltip(rust_i18n::t!("app.database_explorer").to_string())
                               .on_click(cx.listener(|this, _, _, cx| {
                                 this.sidebar_panel = SidebarPanel::Explorer;

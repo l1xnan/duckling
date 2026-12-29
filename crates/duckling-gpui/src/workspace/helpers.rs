@@ -6,32 +6,21 @@ use gpui_kit::component::searchable_list::SearchableVec;
 use gpui_kit::component::select::SelectState;
 use gpui_kit::component::tree::{TreeEntry, TreeItem, TreeState};
 use gpui_kit::component::{
-  h_flex, ActiveTheme as _, IconName, IndexPath,
+  h_flex, ActiveTheme as _, Icon, IconName, IndexPath,
 };
 use gpui_kit::component::list::ListItem;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 use serde_json::{json, Value};
 
+use crate::dialect_select::DialectSelectDelegate;
 use crate::persist::SavedConnection;
 use crate::runtime::Runtime;
 use super::{
   window_tables, AppRuntime, ResultPanel, Workspace,
 };
 
-pub(in crate::workspace) const DIALECTS: &[&str] = &[
-  "duckdb",
-  "sqlite",
-  "mysql",
-  "mariadb",
-  "tidb",
-  "postgres",
-  "cockroachdb",
-  "clickhouse",
-  "folder",
-  "file",
-  "quack",
-];
+pub(in crate::workspace) use crate::dialect_icons::DIALECTS;
 
 pub(in crate::workspace) fn default_port(dialect: &str) -> &'static str {
   match dialect {
@@ -63,11 +52,11 @@ pub(in crate::workspace) fn dialect_select_for(
   window: &mut Window,
   cx: &mut App,
   dialect: &str,
-) -> Entity<SelectState<SearchableVec<&'static str>>> {
+) -> Entity<SelectState<DialectSelectDelegate>> {
   let ix = DIALECTS.iter().position(|item| *item == dialect).unwrap_or(0);
   cx.new(|cx| {
     SelectState::new(
-      SearchableVec::new(DIALECTS.to_vec()),
+      DialectSelectDelegate::new(),
       Some(IndexPath::new(ix)),
       window,
       cx,
@@ -91,7 +80,7 @@ pub(in crate::workspace) fn filled_input(
 }
 
 pub(in crate::workspace) fn selected_dialect(
-  state: &Entity<SelectState<SearchableVec<&'static str>>>,
+  state: &Entity<SelectState<DialectSelectDelegate>>,
   cx: &App,
 ) -> String {
   state
@@ -221,6 +210,51 @@ pub(in crate::workspace) fn tab_icon(panel_name: &str) -> IconName {
   }
 }
 
+pub(in crate::workspace) fn explorer_icon_element(
+  id: &str,
+  folder: bool,
+  folder_expanded: bool,
+  connections: &[SavedConnection],
+) -> impl IntoElement {
+  if let Some(conn_id) = id.strip_prefix("conn:") {
+    if let Some(conn) = connections.iter().find(|conn| conn.id == conn_id) {
+      return crate::dialect_icons::connection_icon(&conn.dialect).into_any_element();
+    }
+    return Icon::new(IconName::HardDrive).into_any_element();
+  }
+  let path = explorer_path_str(id).unwrap_or_default();
+  let path_ref = path.as_str();
+  if let Some(kind) = crate::reveal::explorer_id_node_type(id) {
+    return crate::dialect_icons::tree_type_icon(kind, path_ref, folder && folder_expanded).into_any_element();
+  }
+  if let Some(kind) = legacy_explorer_node_kind(id, path_ref, folder) {
+    return crate::dialect_icons::tree_type_icon(kind, path_ref, folder && folder_expanded).into_any_element();
+  }
+  Icon::new(explorer_icon(id, folder)).into_any_element()
+}
+
+fn legacy_explorer_node_kind(id: &str, path: &str, folder: bool) -> Option<&'static str> {
+  if id.starts_with("table:") {
+    if crate::reveal::is_browsable_data_file(path) {
+      return std::path::Path::new(path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|ext| match ext.to_ascii_lowercase().as_str() {
+          "csv" | "tsv" => "csv",
+          "parquet" => "parquet",
+          "xlsx" => "xlsx",
+          "json" | "jsonl" | "ndjson" => "json",
+          _ => "file",
+        });
+    }
+    return Some("table");
+  }
+  if id.starts_with("node:") {
+    return Some(if folder { "path" } else { "schema" });
+  }
+  None
+}
+
 pub(in crate::workspace) fn explorer_icon(id: &str, folder: bool) -> IconName {
   if id.starts_with("conn:") {
     IconName::HardDrive
@@ -234,8 +268,6 @@ pub(in crate::workspace) fn explorer_icon(id: &str, folder: bool) -> IconName {
     IconName::FileText
   } else if folder || id.starts_with("folder:") {
     IconName::Folder
-  } else if let Some(icon) = explorer_path(id).and_then(data_file_icon) {
-    icon
   } else if id.starts_with("node:") {
     IconName::Folder
   } else if id.starts_with("table:") {
@@ -245,20 +277,39 @@ pub(in crate::workspace) fn explorer_icon(id: &str, folder: bool) -> IconName {
   }
 }
 
-fn explorer_path(id: &str) -> Option<&str> {
-  id.strip_prefix("table:")
-    .or_else(|| id.strip_prefix("node:"))
-    .and_then(|rest| rest.split_once(':').map(|(_, path)| path))
+pub(in crate::workspace) fn explorer_path_str(id: &str) -> Option<String> {
+  crate::reveal::parse_table_explorer_id(id)
+    .or_else(|| crate::reveal::parse_node_explorer_id(id))
+    .map(|(_, path)| path)
 }
 
-fn data_file_icon(path: &str) -> Option<IconName> {
-  match crate::reveal::data_file_icon_kind(path)? {
-    "text" => Some(IconName::FileText),
-    _ => Some(IconName::File),
+pub(in crate::workspace) fn panel_payload_dialect(info: &PanelInfo) -> Option<String> {
+  let payload = info_panel_object(info)?.get("payload")?;
+  payload.get("dialect")?.as_str().map(str::to_string)
+}
+
+pub(in crate::workspace) fn panel_connection_id(info: &PanelInfo) -> Option<String> {
+  let payload = info_panel_object(info)?.get("payload")?;
+  payload
+    .get("connection_id")
+    .and_then(|v| v.as_str())
+    .map(str::to_string)
+}
+
+fn info_panel_object(info: &PanelInfo) -> Option<&serde_json::Map<String, Value>> {
+  match info {
+    PanelInfo::Panel(value) => value.as_object(),
+    _ => None,
   }
 }
 
-pub(in crate::workspace) fn explorer_tree_item(ix: usize, entry: &TreeEntry, selected: bool, cx: &App) -> ListItem {
+pub(in crate::workspace) fn explorer_tree_item(
+  ix: usize,
+  entry: &TreeEntry,
+  selected: bool,
+  connections: &[SavedConnection],
+  cx: &App,
+) -> ListItem {
   let folder = entry.is_folder();
   ListItem::new(ix)
     .selected(selected)
@@ -291,7 +342,12 @@ pub(in crate::workspace) fn explorer_tree_item(ix: usize, entry: &TreeEntry, sel
         .child(
           div()
             .text_color(cx.theme().muted_foreground)
-            .child(explorer_icon(entry.item().id.as_ref(), folder)),
+            .child(explorer_icon_element(
+              entry.item().id.as_ref(),
+              folder,
+              entry.is_expanded(),
+              connections,
+            )),
         )
         .child(
           div()
@@ -532,10 +588,10 @@ pub(in crate::workspace) fn tree_from_node(node: &connector::utils::TreeNode, co
 
 pub(in crate::workspace) fn sidebar_row(
   id: impl Into<SharedString>,
-  icon: IconName,
+  icon: impl IntoElement,
   label: String,
   cx: &App,
-  on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + 'static,
+  on_click: impl Fn(&gpui_kit::ClickEvent, &mut Window, &mut App) + Send + Sync + 'static,
 ) -> AnyElement {
   ListItem::new(id.into())
     .overflow_hidden()

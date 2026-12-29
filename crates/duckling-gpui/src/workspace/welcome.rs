@@ -48,7 +48,7 @@ impl Render for WelcomePanel {
               .media(
                 EmptyMedia::new()
                   .with_variant(EmptyMediaVariant::Icon)
-                  .child(IconName::HardDrive),
+                  .child(crate::dialect_icons::panel_database_icon()),
               )
               .title(EmptyTitle::new().child(rust_i18n::t!("app.welcome_title").to_string()))
               .description(
