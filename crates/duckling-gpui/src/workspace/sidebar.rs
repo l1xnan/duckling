@@ -335,7 +335,7 @@ pub(in crate::workspace) fn render_sidebar_header(_ws: &Workspace, panel: Sideba
                   .tooltip(rust_i18n::t!("app.expand_all").to_string())
                   .on_click(cx.listener(|this, _, _, cx| {
                     this.explorer_expanded = true;
-                    this.rebuild_explorer(cx);
+                    this.rebuild_explorer_with(false, cx);
                     cx.notify();
                   })),
               )
@@ -346,7 +346,7 @@ pub(in crate::workspace) fn render_sidebar_header(_ws: &Workspace, panel: Sideba
                   .tooltip(rust_i18n::t!("app.collapse_all").to_string())
                   .on_click(cx.listener(|this, _, _, cx| {
                     this.explorer_expanded = false;
-                    this.rebuild_explorer(cx);
+                    this.rebuild_explorer_with(false, cx);
                     cx.notify();
                   })),
               )
