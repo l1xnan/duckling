@@ -6,6 +6,7 @@ mod capabilities;
 mod cli_mcp;
 mod copy;
 mod dialect_icons;
+mod dialect_select;
 mod editor;
 mod editor_session;
 mod file_read;

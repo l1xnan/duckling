@@ -746,7 +746,13 @@ impl Render for SqlPanel {
             snapshot
               .connections
               .iter()
-              .map(|conn| (conn.id.clone(), connection_label(conn)))
+              .map(|conn| {
+                (
+                  conn.id.clone(),
+                  connection_label(conn),
+                  conn.dialect.clone(),
+                )
+              })
               .collect::<Vec<_>>()
           })
           .unwrap_or_default();
@@ -757,6 +763,11 @@ impl Render for SqlPanel {
           .map(|value| short_label(&value))
           .unwrap_or_else(|| rust_i18n::t!("app.select_connection").to_string());
         let dialect = self.dialect();
+        let session_dialect = self
+          .payload
+          .as_ref()
+          .map(|payload| payload.dialect.as_str())
+          .unwrap_or("duckdb");
         let tree = self.session_tree(cx);
         let databases = if crate::editor_session::dialect_shows_database(&dialect) {
           crate::editor_session::list_editor_databases(
@@ -858,15 +869,19 @@ impl Render for SqlPanel {
           .content(
             Button::new("sql-session")
               .ghost()
+              .icon(crate::dialect_icons::connection_icon(session_dialect))
               .label(session)
               .dropdown_menu({
                 let view = view.clone();
                 move |menu, _, _| {
                   let mut menu = menu.label(rust_i18n::t!("app.session").to_string());
-                  for (id, label) in &connections {
+                  for (id, label, dialect) in &connections {
                     let view = view.clone();
                     let id = id.clone();
-                    menu = menu.item(PopupMenuItem::new(label.clone()).on_click({
+                    menu = menu.item(
+                      PopupMenuItem::new(label.clone())
+                        .icon(crate::dialect_icons::connection_icon(dialect))
+                        .on_click({
                       let view = view.clone();
                       let id = id.clone();
                       move |_, _, cx| {
@@ -888,7 +903,8 @@ impl Render for SqlPanel {
                           }
                         }
                       }
-                    }));
+                    }),
+                    );
                   }
                   menu
                 }

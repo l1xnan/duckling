@@ -7,8 +7,9 @@ use gpui_kit::component::empty::{
 use gpui_kit::component::menu::{ContextMenuExt, PopupMenu, PopupMenuItem};
 use gpui_kit::component::tree::{tree, TreeState};
 use gpui_kit::component::{
-  h_flex, v_flex, IconName, StyledExt as _,
+  h_flex, v_flex, Icon, IconName, StyledExt as _,
 };
+use gpui_kit::component::dock::PanelId;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::*;
 
@@ -51,18 +52,14 @@ fn explorer_node_menu(menu: PopupMenu, id: String, view: Entity<Workspace>, cx: 
     }
     return menu;
   }
-  if let Some(rest) = id.strip_prefix("table:") {
-    if let Some((conn_id, table)) = rest.split_once(':') {
-      return table_node_menu(menu, conn_id.to_string(), table.to_string(), view, cx);
-    }
+  if let Some((conn_id, table)) = crate::reveal::parse_table_explorer_id(&id) {
+    return table_node_menu(menu, conn_id, table, view, cx);
   }
-  if let Some(rest) = id.strip_prefix("node:") {
-    if let Some((conn_id, path)) = rest.split_once(':') {
-      if crate::reveal::is_browsable_data_file(path) {
-        return table_node_menu(menu, conn_id.to_string(), path.to_string(), view, cx);
-      }
-      return schema_node_menu(menu, conn_id.to_string(), path.to_string(), view, cx);
+  if let Some((conn_id, path)) = crate::reveal::parse_node_explorer_id(&id) {
+    if crate::reveal::is_browsable_data_file(&path) {
+      return table_node_menu(menu, conn_id, path, view, cx);
     }
+    return schema_node_menu(menu, conn_id, path, view, cx);
   }
   menu
 }
@@ -750,7 +747,15 @@ pub(in crate::workspace) fn render_sidebar_body(
           .into_any_element()
       }
       SidebarPanel::Tabs => {
-        let mut rows = Vec::new();
+        use std::collections::BTreeMap;
+        #[derive(Clone)]
+        struct TabEntry {
+          id: PanelId,
+          label: String,
+          panel_name: SharedString,
+          dump_info: gpui_kit::component::dock::PanelInfo,
+        }
+        let mut groups: BTreeMap<String, (String, String, Vec<TabEntry>)> = BTreeMap::new();
         let area = ws.dock_area.read(cx);
         if let Some(tree) = area.layout(DockPlacement::Center) {
           for id in tree.panels() {
@@ -758,32 +763,89 @@ pub(in crate::workspace) fn render_sidebar_body(
               continue;
             };
             let dump = panel.dump(cx);
-            let label = tab_label(panel.panel_name(cx), &dump.info);
+            let panel_name = panel.panel_name(cx);
+            let label = tab_label(panel_name, &dump.info);
             if !query.is_empty() && !label.to_lowercase().contains(&query) {
               continue;
             }
-            let view = view.clone();
-            let menu_view = view.downgrade();
-            rows.push(
-              div()
-                .id(SharedString::from(format!("tab-row-{id:?}")))
-                .w_full()
-                .context_menu(move |menu, _, cx| {
-                  super::tab_menu::tab_context_menu(menu, id, menu_view.clone(), cx)
-                })
-                .child(sidebar_row(
-                  format!("tab:{id:?}"),
-                  tab_icon(panel.panel_name(cx)),
-                  label,
-                  cx,
-                  move |_, window, cx| {
-                    view.update(cx, |this, cx| {
-                      this.dock_area.update(cx, |area, cx| area.select_panel(id, window, cx));
-                    });
-                  },
-                ))
-                .into_any_element(),
-            );
+            let conn_id = panel_connection_id(&dump.info).unwrap_or_else(|| "__other".to_string());
+            let dialect = panel_payload_dialect(&dump.info).unwrap_or_else(|| "root".to_string());
+            let group_label = ws
+              .connections
+              .iter()
+              .find(|conn| conn.id == conn_id)
+              .map(connection_label)
+              .unwrap_or_else(|| rust_i18n::t!("app.tabs").to_string());
+            groups
+              .entry(conn_id.clone())
+              .or_insert((group_label, dialect, Vec::new()))
+              .2
+              .push(TabEntry {
+                id,
+                label,
+                panel_name: SharedString::from(panel_name),
+                dump_info: dump.info.clone(),
+              });
+          }
+        }
+        let mut rows = Vec::new();
+        for (conn_id, (group_label, dialect, tabs)) in groups {
+          let group_visible = query.is_empty()
+            || group_label.to_lowercase().contains(&query)
+            || tabs.iter().any(|tab| tab.label.to_lowercase().contains(&query));
+          if !group_visible {
+            continue;
+          }
+          let toggle_view = view.clone();
+          let group_key = conn_id.clone();
+          rows.push(
+            sidebar_row(
+              format!("tab-group:{group_key}"),
+              crate::dialect_icons::connection_icon(&dialect),
+              format!("{} ({})", group_label, tabs.len()),
+              cx,
+              move |_, _, cx| {
+                let key = group_key.clone();
+                toggle_view.update(cx, |this, cx| {
+                  if this.tab_groups_collapsed.contains(&key) {
+                    this.tab_groups_collapsed.remove(&key);
+                  } else {
+                    this.tab_groups_collapsed.insert(key);
+                  }
+                  cx.notify();
+                });
+              },
+            ),
+          );
+          if !ws.tab_groups_collapsed.contains(&conn_id) {
+            for tab in tabs {
+              let view = view.clone();
+              let menu_view = view.downgrade();
+              let id = tab.id;
+              let tab_icon_element =
+                Icon::new(tab_icon(tab.panel_name.as_ref())).into_any_element();
+              rows.push(
+                div()
+                  .id(SharedString::from(format!("tab-row-{id:?}")))
+                  .w_full()
+                  .pl_5()
+                  .context_menu(move |menu, _, cx| {
+                    super::tab_menu::tab_context_menu(menu, id, menu_view.clone(), cx)
+                  })
+                  .child(sidebar_row(
+                    format!("tab:{id:?}"),
+                    tab_icon_element,
+                    tab.label,
+                    cx,
+                    move |_, window, cx| {
+                      view.update(cx, |this, cx| {
+                        this.dock_area.update(cx, |area, cx| area.select_panel(id, window, cx));
+                      });
+                    },
+                  ))
+                  .into_any_element(),
+              );
+            }
           }
         }
         let empty = rows.is_empty();
